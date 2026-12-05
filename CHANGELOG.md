@@ -142,4 +142,6 @@ Of the 28 tasks, only `multistep_form` needs a submit to land. Its check stays "
 
 The first Flash-Lite smoke typed "Row 3 Name" because the prompt never included the row. A planned turn now puts the bound `value_equals` fields into `state.fields` and may return every action that subgoal needs. Code-like ids are omitted and the dict is scrubbed. An unplanned turn still asks for exactly one action, so the 28-task prompt is unchanged.
 
-The local brain is `Qwen/Qwen3-VL-2B-Instruct`. `HARNESS_MODEL=qwen` loads it from `models/Qwen3-VL-2B-Instruct`. Those weights are not committed.
+The local brain is `Qwen/Qwen3-VL-2B-Instruct`. The 4 GB checkpoint is in `models/Qwen3-VL-2B-Instruct` and is not committed. This machine has no GPU, so `HARNESS_MODEL=qwen` does not load that checkpoint. It posts the SoM image to a llama-server at `QWEN_URL` (default `http://127.0.0.1:8088`). The server used on 2026-12-05 was llama.cpp b12977, CPU only, with `Qwen3VL-2B-Instruct-Q4_K_M.gguf` and `mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf`.
+
+One create-user episode that day, plan `plans/create_user.json`, row Ada / ada@example.com / Admin. It did not finish. Open Users passed. The model then clicked the Name field (`no_screen_change`) and, on the one allowed retry, clicked Save (Playwright `timeout`). It never typed the row. The episode stopped before the role, review, and save checks. This is not a 28-task score. Log: `logs/stability_9003.jsonl`.

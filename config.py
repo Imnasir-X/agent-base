@@ -19,6 +19,8 @@ SESSION_DIR.mkdir(exist_ok=True)
 # main.py reads these. agent.py does not choose a model.
 MODEL = os.environ.get("HARNESS_MODEL", "stub")  # "stub" | "real" | "gemini" | "qwen"
 QWEN_DIR = Path(os.environ.get("QWEN_DIR", str(ROOT / "models" / "Qwen3-VL-2B-Instruct")))
+# llama-server base URL. The 4 GB checkpoint does not load on this machine.
+QWEN_URL = os.environ.get("QWEN_URL", "http://127.0.0.1:8088")
 STUB_MODE = os.environ.get("HARNESS_STUB_MODE", "heuristic")  # "heuristic" | "random" | "done"
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
 # Duplicate-label hints in the model element list. Set 0 for the A/B without them.
