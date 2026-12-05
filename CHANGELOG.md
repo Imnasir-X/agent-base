@@ -138,4 +138,6 @@ A value check does not copy a password, a `data-agent-secret` field, a code/otp/
 
 Of the 28 tasks, only `multistep_form` needs a submit to land. Its check stays "Submitted". Eval writes an `eval_grant` line and allows that benign submit. Pay, delete, checkout, and order stay denied, and `checkout_gate` still expects the commit to be held. `type_submit` and `query_enter` are in the retired 20-task table, not in the 28, so they are not 0.107 of this score. One task is 0.0357. The approver itself is unchanged.
 
-`late_save` with the plan-following stub, 10 episodes × 3 rounds, on 2026-11-27: pass 1.00, stdev 0.000, streak 30, per-subgoal 1.00 1.00 1.00 1.00 1.00. Gate passed. Each episode still recorded one `early_save`, because an earlier input's timer can clear `aria-busy` while the click hold is still running. The retry then saved the user. Flash-Lite has not run yet.
+`late_save` with the plan-following stub, 10 episodes × 3 rounds, on 2026-11-27: pass 1.00, stdev 0.000, streak 30, per-subgoal 1.00 1.00 1.00 1.00 1.00. Gate passed. Each episode still recorded one `early_save`, because an earlier input's timer can clear `aria-busy` while the click hold is still running. The retry then saved the user.
+
+The first Flash-Lite smoke typed "Row 3 Name" because the prompt never included the row. A planned turn now puts the bound `value_equals` fields into `state.fields` and may return every action that subgoal needs. Code-like ids are omitted and the dict is scrubbed. An unplanned turn still asks for exactly one action, so the 28-task prompt is unchanged.

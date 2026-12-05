@@ -22,6 +22,25 @@ def decide(observation, state) -> list[Action]:
     return _parse(payload)
 
 
+def _fields(state) -> dict:
+    """Bound plan values. Secret-like ids stay out, then the log scrubber runs."""
+    plan = getattr(state, "plan", None)
+    if not plan:
+        return {}
+    from logger import scrub
+    skip = {"code", "otp", "password", "secret", "pin"}
+    found = {}
+    for sub in (plan.get("spec") or {}).get("subgoals") or []:
+        for key in ("check", "review"):
+            node = sub.get(key) or {}
+            if node.get("type") != "value_equals" or not node.get("id"):
+                continue
+            if str(node["id"]).lower() in skip:
+                continue
+            found[str(node["id"])] = node.get("value")
+    return scrub(found)
+
+
 def _prompt(observation, state) -> str:
     summary = {
         "task": state.task,
@@ -29,6 +48,9 @@ def _prompt(observation, state) -> str:
         "last_3_actions": state.completed[-3:],
         "last_failure": state.last_failure,
     }
+    fields = _fields(state)
+    if fields:
+        summary["fields"] = fields
     elements = []
     for el in observation.elements:
         item = {
@@ -46,7 +68,8 @@ def _prompt(observation, state) -> str:
     return (
         "You are a GUI agent. Return only JSON {\"actions\":[{\"type\":\"click_element\",\"params\":{\"id\":1}}]}. "
         "Do not return bounding boxes. "
-        "Return exactly one next action. Use an element id from the list. Do not repeat last_failure. "
+        + ("Return the actions this subgoal needs, using state.fields. " if fields else "Return exactly one next action. ")
+        + "Use an element id from the list. Do not repeat last_failure. "
         "If requires_approval is true, return approval_needed instead of click_element. "
         "Allowed types: click_element, type, select, key, scroll, goto, wait, done, approval_needed. "
         "click_element params need id. type params need id and text. select params need id and option."

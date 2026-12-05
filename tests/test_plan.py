@@ -109,6 +109,22 @@ class TestPlanContract(unittest.TestCase):
         self.assertNotIn("1 of 2", hidden)
         config.SHOW_CONTEXT = True
 
+    def test_planned_prompt_carries_bound_values(self):
+        from model_gemini import _prompt
+        obs = type("Obs", (), {"elements": []})()
+        bare = TaskState("Click Finish", "Click Finish", 0, [], [], None, "s", None)
+        plain = _prompt(obs, bare)
+        self.assertIn("Return exactly one next action", plain)
+        self.assertNotIn("Ada", plain)
+        state = TaskState(TEMPLATE["goal"], TEMPLATE["goal"], 0, [], [], None, "s", None)
+        attach(state, TEMPLATE, slots_for(ROW, "http://127.0.0.1"))
+        shown = _prompt(obs, state)
+        self.assertIn("Ada", shown)
+        self.assertIn("ada@example.com", shown)
+        self.assertIn("Admin", shown)
+        self.assertIn("state.fields", shown)
+        self.assertNotIn("Return exactly one next action", shown)
+
     def test_stub_picks_the_first_save(self):
         from plan_stability import _decide
         obs = type("Obs", (), {"elements": [
