@@ -13,6 +13,9 @@ def load_decide():
     if config.MODEL == "gemini":
         from model_gemini import decide
         return decide
+    if config.MODEL == "qwen":
+        from model_qwen import decide
+        return decide
     from model_stub import decide
     return decide
 

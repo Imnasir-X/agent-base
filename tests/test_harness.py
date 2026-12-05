@@ -55,7 +55,7 @@ class TestShape(unittest.TestCase):
     def test_files_stay_short(self):
         for name in [
             "config.py", "main.py", "agent.py", "perception.py", "actions.py", "state.py",
-            "planner.py", "logger.py", "reward.py", "model_stub.py", "model_real.py", "model_gemini.py",
+            "planner.py", "logger.py", "reward.py", "model_stub.py", "model_real.py", "model_gemini.py", "model_qwen.py",
             "eval_checks.py", "eval_runner.py", "replay.py",
             "session.py", "login_once.py", "vault.py", "approver.py", "ask_user.py", "guard.py",
             "behavior.py", "hurdle.py", "plan.py", "plan_run.py", "plan_report.py",
@@ -63,6 +63,15 @@ class TestShape(unittest.TestCase):
             "element_context.py", "eval_grant.py",
         ]:
             self.assertLessEqual(_lines(ROOT / name), 150, name)
+
+    def test_qwen_is_the_local_brain(self):
+        self.assertEqual(config.QWEN_DIR.name, "Qwen3-VL-2B-Instruct")
+        config.MODEL = "qwen"
+        try:
+            from main import load_decide
+            self.assertEqual(load_decide().__module__, "model_qwen")
+        finally:
+            config.MODEL = "stub"
 
     def test_type_parser_and_reward(self):
         goal = "Type 'Ada' into Name, type 'ada@example.com' into Email, and submit"

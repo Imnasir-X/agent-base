@@ -8,3 +8,4 @@ runs/*.json
 .pytest_cache/
 session/
 secrets.json
+models/
