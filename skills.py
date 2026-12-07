@@ -16,9 +16,14 @@ from actions import Action, register_composite
 _SLOT = re.compile(r"^\{(\w+)\}$")
 
 
+_CACHE: dict[Path, dict] = {}
+
+
 def library(path: Path | None = None) -> dict[str, dict]:
     path = path or (config.ROOT / "skills.json")
-    return {item["name"]: item for item in json.loads(path.read_text(encoding="utf-8"))}
+    if path not in _CACHE:
+        _CACHE[path] = {item["name"]: item for item in json.loads(path.read_text(encoding="utf-8"))}
+    return _CACHE[path]
 
 
 def _fill(value, params: dict):

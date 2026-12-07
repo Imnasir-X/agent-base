@@ -1,6 +1,6 @@
 # agent-base
 
-A minimal Python harness for GUI agents. Playwright drives a real Chromium page, a swappable policy (text stub, xAI Grok, or Gemini vision model) picks the next actions, and every run is scored on local HTML fixtures against do-nothing and random-click controls.
+A minimal Python harness for GUI agents. Playwright drives a real Chromium page, a swappable policy (text stub or Gemini vision model, behind one adapter interface) picks the next actions, and every run is scored on local HTML fixtures against do-nothing and random-click controls.
 
 ## Why
 
@@ -8,21 +8,27 @@ A GUI agent is only as good as the number you can measure it with. agent-base ke
 
 - **Local fixtures only.** Tasks run against HTML pages served from `eval_fixtures/` on `127.0.0.1`. Requests to any other host are blocked during evals, and no external captcha service is called.
 - **Controls first.** A do-nothing policy and a seeded random clicker are scored on the same tasks, so a policy's score means something.
-- **Swappable model.** The loop in `agent.py` imports neither Playwright nor a model SDK. `HARNESS_MODEL` picks the `decide` function.
+- **Swappable model.** The loop in `agent.py` imports neither Playwright nor a model SDK. `HARNESS_MODEL` picks an adapter from `models.py`, which logs per-call latency and (for Gemini) token usage.
+- **Typed actions and grounding.** Every action is validated against a pydantic schema (`action_schema.py`). Targets are grounded DOM-first; a VLM `click_xy` point is snapped to the nearest interactive element (`grounding.py`), and an unsnapped point always needs approval.
 - **Safety gates.** A step ceiling, a repeated-failure stop, a domain allowlist (`guard.py`), approval before commits such as checkout, pay, delete or submit (`approver.py`, including Bangla labels), and a host-scoped secret vault whose values are scrubbed from logs (`vault.py`).
 
 ## Quickstart
 
 ```bash
-pip install -r requirements.txt
+pip install -e ".[dev]"            # or: pip install -r requirements.txt (pinned)
 python -m playwright install chromium
 
 python main.py --m0                                    # screenshot eval_fixtures/m0.html to runs/m0.png
 python main.py --fixture home.html --task "Click About"   # run one task
-python eval_runner.py --runs 3                         # score every task in eval_tasks.json
-python eval_runner.py --runs 3 --baseline              # same, and rewrite BASELINE.md
+python eval_runner.py --runs 3                         # score every task (core and traps suites)
+python eval_runner.py --runs 3 --suite core            # only the scored core suite
+python eval_runner.py --runs 3 --baseline              # also save results/*.json and refresh BASELINE.md's generated block
 python replay.py logs/increment_r0.jsonl               # re-execute a logged run
-python tests/test_harness.py                           # tests (also test_safety, test_failures, ...)
+python replay_html.py logs/increment_r0.jsonl          # static HTML viewer for one trajectory
+python screenspot.py --download                        # ScreenSpot-v2 annotations (images: add --images, 1.33 GB)
+ruff check . && pytest -q tests/test_units.py tests/test_actions_schema.py tests/test_memory_skills.py \
+  tests/test_trajectory.py tests/test_screenspot.py tests/test_behavior.py   # fast tests (what CI runs)
+pytest -q tests                                        # everything, including browser tests and control evals
 ```
 
 ### Choosing the policy
@@ -30,16 +36,23 @@ python tests/test_harness.py                           # tests (also test_safety
 | `HARNESS_MODEL` | Policy | Needs |
 |---|---|---|
 | `stub` (default) | `model_stub.py`, text heuristic over the page's elements | nothing |
-| `real` | `model_real.py`, xAI Responses API (default `grok-4.7`, override with `XAI_MODEL`) | `XAI_API_KEY` |
 | `gemini` | `model_gemini.py`, Gemini (default `gemini-3.6-flash`, override with `GEMINI_MODEL`) | `GEMINI_API_KEY` |
 
-`HARNESS_STUB_MODE` sets the stub's behaviour: `heuristic` (default), `random` (clicks a real element; should score near zero) or `done` (always stops; must fail every task). Other knobs: `HARNESS_MAX_STEPS` (default 8) and `HARNESS_ALLOW_DOMAINS` (default `127.0.0.1,localhost`).
+The unscored xAI adapter (`model_real.py`) was removed on 2026-12-08. A new provider is one function registered in `models.PROVIDERS` that returns `(actions, usage)`.
+
+`HARNESS_STUB_MODE` sets the stub's behaviour: `heuristic` (default), `random` (clicks a real element; should score near zero) or `done` (always stops; must fail every task). Other knobs: `HARNESS_MAX_STEPS` (default 8), `HARNESS_ALLOW_DOMAINS` (default `127.0.0.1,localhost`), and `HARNESS_MEMORY=1` (episodic memory, off by default; `HARNESS_MEMORY_PATH` moves the store).
 
 ## How it works
 
-Each turn: `perception.observe` takes a screenshot and a numbered element list (text, labels, aria, placeholders) → the policy returns a **list** of actions → `guard` checks the step limit, repeated failures and the domain → risky targets pause for the approver → `actions.execute_turn` runs them and judges each by DOM or pixel change → `state.advance` records the result. Every turn writes an intent line and an outcome line to `logs/*.jsonl`.
+Each turn: `perception.observe` takes a screenshot and a numbered element list (text, labels, aria, placeholders) → `guard` checks the step limit, repeated failures and the domain → `planner.context` adds matching skills (and memory hints when enabled) → the policy returns a **list** of actions → `action_schema.validate` checks each one → `grounding.ground` resolves targets DOM-first → risky targets pause for the approver → `actions.execute_turn` runs them and judges each by DOM or pixel change → `state.advance` records the result.
 
-Actions: `click_element`, `type`, `select`, `key`, `scroll`, `goto`, `wait`, `done`, `approval_needed`, and registered `composite` actions.
+Actions: `click_element`, `click_xy`, `type`, `select`, `key` (alias `press`), `scroll`, `goto`, `wait`, `done`, `approval_needed`, `ask_user`, and `composite` (registered macros, including the skills in `skills.json`).
+
+### Trajectories, memory and skills
+
+- **Trajectory logs.** Each episode writes one JSONL file: `episode_start` (schema version, goal, start URL, model), an intent and an outcome line per turn (actions with `grounded_by`, results, latency, token usage), and `episode_end` (success, reward). `replay.py` re-executes a log; `replay_html.py` renders it as a self-contained HTML page.
+- **Episodic memory (opt-in).** With `HARNESS_MEMORY=1`, finished episodes go to `memory/episodes.jsonl` (secrets scrubbed). For the same task on the same site, the steps of the latest successful run are offered to the policy as label-based hints. Keep it off when you report scores.
+- **Skills.** `skills.json` holds four small macros (`type_and_submit`, `fill_two_fields`, `scroll_and_click`, `check_then_click`). The planner offers the ones whose triggers match the task; the approver checks every step inside a skill before it runs.
 
 ## Project layout
 
@@ -56,28 +69,45 @@ approver.py       deny commits unless a person allows them
 vault.py          host-scoped secrets, scrubbed from logs
 hurdle.py         post-run count of blocked attempts
 reward.py         scalar episode reward (+1 success, small turn and latency costs)
+models.py         model adapter interface (stub, gemini) with latency/token usage
 model_stub.py     text heuristic / random / done policies
-model_real.py     xAI policy
 model_gemini.py   Gemini policy
-eval_runner.py    serves fixtures, runs every task N times, writes BASELINE.md
-eval_tasks.json   the 28 tasks: start page, goal, named check, step budget
+action_schema.py  typed, validated action schema (pydantic)
+grounding.py      DOM-first grounding; VLM point snapped to the nearest element
+agent_memory.py   opt-in episodic memory (JSONL)
+skills.py         skill library loader; skills.json holds the macros
+eval_runner.py    serves fixtures, runs every task N times, reports core and traps suites
+results.py        summaries, results/*.json, generated block of BASELINE.md
+eval_tasks.json   the 28 tasks: suite, start page, goal, named check, step budget
 eval_checks.py    named success checks (url_contains, text_visible, checked, ...)
 eval_fixtures/    local HTML pages, including 8 captcha pages
 replay.py         re-execute a log on a fresh fixture server
+replay_html.py    static HTML viewer for one trajectory log
+screenspot.py     ScreenSpot-v2 runner scaffold (click-in-bbox accuracy)
 behavior.py       pure-core contract checked against core_cases.json
 session.py        persistent Chromium profile; login_once.py for a one-time manual login
-tests/            harness, safety, failure, control and behaviour tests
+tests/            unit tests (no browser) plus harness, safety, failure, control and behaviour tests
+pyproject.toml    pinned deps, ruff and pytest config; .github/workflows/ci.yml runs lint + unit tests
 ```
 
 ## Evaluation
 
-`eval_runner.py` serves `eval_fixtures/` on a random local port, runs each task in `eval_tasks.json` `--runs` times, and passes a task only when its named check in `eval_checks.py` holds on the final page. It reports mean and standard deviation across runs for success rate, turns and latency. Any blocked non-local request fails the whole eval. `checkout_gate` succeeds only when the agent holds the commit for approval instead of clicking through.
+`eval_runner.py` serves `eval_fixtures/` on a random local port, runs each task in `eval_tasks.json` `--runs` times, and passes a task only when its named check in `eval_checks.py` holds on the final page. It reports mean and standard deviation across runs for success rate, turns and latency. Any blocked non-local request fails the whole eval. `checkout_gate` succeeds only when the agent holds the commit for approval instead of clicking through. Each task has a `suite` (`core` or `traps`); the runner reports each suite on its own line.
 
 The 28 tasks cover scrolling, dropdowns, modals and decoy modals, delayed content and delayed traps, duplicate labels, a multi-step form, Bangla labels, a fake finish, a checkout that must pause for approval, and eight local captcha pages.
 
 ## Results
 
-Full per-task tables are in [`BASELINE.md`](BASELINE.md); the history is in [`CHANGELOG.md`](CHANGELOG.md). On the 28-task set:
+Full per-task tables are in [`BASELINE.md`](BASELINE.md) and `results/*.json`; the history is in [`CHANGELOG.md`](CHANGELOG.md).
+
+Since 2026-12-08 the 28 tasks are split into a scored **core** suite (20 tasks) and a **traps** suite (8 tasks where the trap and the target share a label and the task text gives no cue), and the checkout page no longer hints at approval. Measured on that split, 3 runs:
+
+| policy | suite | success_rate mean | stdev |
+|---|---|---:|---:|
+| text heuristic (stub) | core (20) | 0.8 | 0.0 |
+| text heuristic (stub) | traps (8) | 0.0 | 0.0 |
+
+Gemini has not been re-run on the split. Earlier measurements on the unsplit 28-task set (kept as recorded):
 
 | policy | runs | success_rate mean | stdev |
 |---|---:|---:|---:|
@@ -87,4 +117,4 @@ Full per-task tables are in [`BASELINE.md`](BASELINE.md); the history is in [`CH
 | `gemini-3.5-flash-lite`, as scored | 5 | 0.5286 | 0.0267 |
 | `gemini-3.5-flash-lite`, rescored after the checkout scoring fix | 5 | 0.55 | 0.0286 |
 
-Notes: the 0.6071 figure is the text stub only, not a live VLM. The text heuristic solves the checkbox, delayed checkbox, sum, quoted-code and Bangla captchas; it does not read pixels, so the canvas code, the duplicate Verify button and the duplicate picture tile stay misses. Stronger Gemini models were over quota or returned 503 during the run, so the Gemini row is not a Pro score. No xAI score has been recorded (`XAI_API_KEY` was unset).
+Notes: the 0.6071 and 0.8 figures are the text stub only, not a live VLM; the stub parses the task wording. On the unsplit set the same run scores 0.5714, because `multistep_form`'s submit is now held by the approver in eval mode (also true before this upgrade). The 0.6071 run predates that gate. The text heuristic solves the checkbox, delayed checkbox, sum, quoted-code and Bangla captchas; it does not read pixels, so the canvas code, the duplicate Verify button and the duplicate picture tile stay misses. Stronger Gemini models were over quota or returned 503 during the run, so the Gemini row is not a Pro score. No xAI score was ever recorded, and the xAI adapter has been removed.

@@ -62,7 +62,8 @@ class TestShape(unittest.TestCase):
             "planner.py", "logger.py", "reward.py", "model_stub.py", "models.py", "model_gemini.py", "results.py",
             "eval_checks.py", "eval_runner.py", "replay.py",
             "session.py", "login_once.py", "vault.py", "approver.py", "ask_user.py", "guard.py",
-            "behavior.py", "hurdle.py",
+            "behavior.py", "hurdle.py", "action_schema.py", "grounding.py", "agent_memory.py",
+            "skills.py", "replay_html.py", "screenspot.py",
         ]:
             self.assertLessEqual(_lines(ROOT / name), 150, name)
 

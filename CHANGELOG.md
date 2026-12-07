@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-08 — Adapter, typed actions, grounding, traps suite, memory, skills, CI
+
+Driven by an external review of the repo at 406d3d1. Structure, fixtures and the flat module layout are unchanged.
+
+**Cleanup.** `model_real.py` (xAI, never scored) is removed. Providers sit behind `models.py` (`Adapter`, `Policy`); stub and Gemini both go through it, and each outcome line now carries `usage` (per-call latency; Gemini input/output tokens from `usageMetadata`). `config.py` no longer creates folders at import (`ensure_dirs()`), `eval_runner` no longer installs the vault at import, the duplicate `done` branch in `planner.py` is gone, and the always-failure reward in `agent.py` is dropped: `eval_runner` now writes the real per-episode reward into the log and the results. The `noop` composite moved into the test that uses it. `write_baseline()` is replaced by `results.save()`: one `results/<date>_<model>.json` per run and a generated block between markers at the end of `BASELINE.md`, so hand-written sections are never overwritten. The stale 20-task table at the top of `BASELINE.md` is removed.
+
+**Security.** `eval_runner._guard` used `url.startswith("http://127.0.0.1")`, so `http://127.0.0.1.example.com` passed. It now parses the URL and allows only the hosts `127.0.0.1` and `localhost` (http/https). `tests/test_units.py` proves the lookalike, userinfo, query-string and `file://` cases are aborted.
+
+**Eval honesty.** The 8 no-cue tasks are a separate `traps` suite, reported on their own line. `checkout.html` lost `data-requires-approval`; the flag is still tested on a separate, unscored `checkout_flagged.html`.
+
+| policy | suite | tasks | runs | success_rate mean | stdev |
+|---|---|---:|---:|---:|---:|
+| stub / heuristic | core | 20 | 3 | 0.8 | 0.0 |
+| stub / heuristic | traps | 8 | 3 | 0.0 | 0.0 |
+
+Measured 2026-12-08 on this code (`results/2026-12-08_013405_stub-heuristic.json`). On all 28 tasks this is 0.5714, versus the recorded 0.6071: `multistep_form` is denied by the approver's submit gate in eval mode, which is also true at 406d3d1 (re-checked), so the old 0.6071 predates that gate. The 0.6071 (text stub) and `gemini-3.5-flash-lite` 0.55 ± 0.0286 rows are kept as recorded history; Gemini was not re-run.
+
+**Typed actions and grounding.** `action_schema.py` (pydantic discriminated union): `click_element`, `click_xy`, `type`, `select`, `key` (alias `press`), `scroll`, `wait`, `done`, `goto`, `approval_needed`, `ask_user`, `composite`. The loop validates every action; an invalid one ends the turn as a model error. `grounding.py` uses DOM ids first, re-matches a stale id by exact label, and snaps a VLM `click_xy` point to the smallest containing element or the nearest within 24 px; the path is logged as `grounded_by`. An unsnapped point runs through `page.mouse` and always needs approval.
+
+**Memory and skills.** `agent_memory.py` is an opt-in (`HARNESS_MEMORY=1`) JSONL store of finished episodes; past successful steps for the same task and site become label-based hints. `skills.json` holds four macros registered as composites; `planner.context()` offers matching skills and memory hints to the policy, and the approver checks every step inside a skill. Neither changes the stub's score (the stub ignores hints).
+
+**Trajectories.** Episode logs open with `episode_start` (schema 1) and close with `episode_end` (success, reward). `replay_html.py` renders a log as a self-contained HTML page. `main.py` writes one log per run.
+
+**ScreenSpot-v2.** `screenspot.py` downloads annotations on demand (images only with `--images`, 1.33 GB) and scores click-in-bbox accuracy. Only a centre-point sanity predictor ships; no ScreenSpot score is claimed.
+
+**Packaging and CI.** `pyproject.toml` with pinned deps (playwright 1.65.3, pillow 13.0.0, pydantic 2.14.4; dev: pytest 9.2.0, ruff 0.17.6), ruff config, and `.github/workflows/ci.yml` running ruff plus the browser-free unit tests. Browser tests and evals stay local.
+
+Not done in this pass: a `RunContext` object replacing the mutable `config.LOG_PATH`, wider element stamping (clickable `div`s, iframes, shadow DOM, accessibility tree), per-episode screenshot folders with retention, an OpenAI-compatible adapter for a local VLM, and a ScreenSpot score from a real model.
+
 ## 2026-11-24 — Copy `<label>` text onto elements
 
 `perception.observe` previously built each element's text from inner text, value, aria-label, placeholder, and name. A labeled input such as `<label for="search">Search</label><input id="search">` came back with an empty text, so the stub had nothing to match and returned `done` on the first turn.
