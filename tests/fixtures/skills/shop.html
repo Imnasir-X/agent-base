@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Skill shop</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  #cookies { position: fixed; bottom: 0; left: 0; right: 0; background: #eee; padding: 10px; }
+  label { display: block; margin: 6px 0; }
+</style></head>
+<body>
+<h1>Skill shop</h1>
+<form id="profile" onsubmit="return false">
+  <label for="name">Name</label><input id="name" name="name">
+  <label for="email">Email</label><input id="email" name="email">
+  <label for="city">City</label>
+  <select id="city" name="city"><option value="">--</option><option value="dhk">Dhaka</option><option value="ctg">Chattogram</option></select>
+  <label for="when">Delivery date</label><input id="when" name="when" type="date">
+</form>
+<label for="q">Search</label><input id="q" name="q" placeholder="Search products">
+<div id="results"></div>
+<button id="slow" type="button">Load stock</button>
+<div id="stock"></div>
+<div id="cart"><span id="item">Blue mug</span> <button id="del" type="button">Delete</button></div>
+<div id="out"></div>
+<div id="cookies"><span>We use cookies</span> <button id="accept" type="button">Accept all</button></div>
+<script>
+  document.getElementById('accept').onclick = () => document.getElementById('cookies').remove();
+  document.getElementById('q').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('results').textContent = 'Results for ' + e.target.value;
+  });
+  document.getElementById('slow').onclick = () => {
+    document.getElementById('stock').textContent = 'Checking...';
+    setTimeout(() => { document.getElementById('stock').textContent = 'In stock: 7'; }, 800);
+  };
+  document.getElementById('del').onclick = () => {
+    const d = document.createElement('div');
+    d.setAttribute('role', 'dialog');
+    d.innerHTML = '<h2>Delete item?</h2><button id="yes" type="button">Yes, delete</button>';
+    document.body.appendChild(d);
+    document.getElementById('yes').onclick = () => {
+      document.getElementById('item').remove(); document.getElementById('out').textContent = 'deleted';
+    };
+  };
+</script>
+</body></html>

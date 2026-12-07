@@ -25,9 +25,10 @@ python eval_runner.py --runs 3 --suite core            # only the scored core su
 python eval_runner.py --runs 3 --baseline              # also save results/*.json and refresh BASELINE.md's generated block
 python replay.py logs/increment_r0.jsonl               # re-execute a logged run
 python replay_html.py logs/increment_r0.jsonl          # static HTML viewer for one trajectory
+python skills.py list                                  # the skill library: name(params) [approval] - description
 python screenspot.py --download                        # ScreenSpot-v2 annotations (images: add --images, 1.33 GB)
 ruff check . && pytest -q tests/test_units.py tests/test_actions_schema.py tests/test_memory_skills.py \
-  tests/test_trajectory.py tests/test_screenspot.py tests/test_behavior.py tests/test_local_vlm.py   # fast tests (what CI runs)
+  tests/test_trajectory.py tests/test_screenspot.py tests/test_behavior.py tests/test_local_vlm.py tests/test_skills_lib.py   # fast tests (what CI runs)
 pytest -q tests                                        # everything, including browser tests and control evals
 ```
 
@@ -87,13 +88,38 @@ No MAI-UI score on these fixtures has been measured yet; the adapter is covered 
 
 Each turn: `perception.observe` takes a screenshot and a numbered element list (text, labels, aria, placeholders) → `guard` checks the step limit, repeated failures and the domain → `planner.context` adds matching skills (and memory hints when enabled) → the policy returns a **list** of actions → `action_schema.validate` checks each one → `grounding.ground` resolves targets DOM-first → risky targets pause for the approver → `actions.execute_turn` runs them and judges each by DOM or pixel change → `state.advance` records the result.
 
-Actions: `click_element`, `click_xy`, `type`, `select`, `key` (alias `press`), `scroll`, `goto`, `wait`, `done`, `approval_needed`, `ask_user`, and `composite` (registered macros, including the skills in `skills.json`).
+Actions: `click_element`, `click_xy`, `type`, `select`, `key` (alias `press`), `scroll`, `goto`, `back`, `wait` (`fixed`, `network_idle`, or `text`: wait until text appears), `fill_secret` (types a vault secret by name), `done`, `approval_needed`, `ask_user`, and `composite` (registered macros, including the skills in `skills.json`).
 
 ### Trajectories, memory and skills
 
 - **Trajectory logs.** Each episode writes one JSONL file: `episode_start` (schema version, goal, start URL, model), an intent and an outcome line per turn (actions with `grounded_by`, results, latency, token usage), and `episode_end` (success, reward). `replay.py` re-executes a log; `replay_html.py` renders it as a self-contained HTML page.
 - **Episodic memory (opt-in).** With `HARNESS_MEMORY=1`, finished episodes go to `memory/episodes.jsonl` (secrets scrubbed). For the same task on the same site, the steps of the latest successful run are offered to the policy as label-based hints. Keep it off when you report scores.
-- **Skills.** `skills.json` holds four small macros (`type_and_submit`, `fill_two_fields`, `scroll_and_click`, `check_then_click`). The planner offers the ones whose triggers match the task; the approver checks every step inside a skill before it runs.
+- **Skills.** `skills.json` holds 19 parameterised macros, each registered as a composite action (`{"type": "composite", "name": "login", "params": {...}}`). `python skills.py list` prints them; `skills.describe()` returns the same lines.
+
+  | skill | params | does |
+  |---|---|---|
+  | `accept_cookies` | `id` | click a cookie/consent banner button |
+  | `close_modal` | – | press Escape to close a modal or popup |
+  | `login` | `user_id, user_secret, pass_id, pass_secret, submit_id` | fill username and password from **vault secret names**, click sign in |
+  | `logout` | `id` | click a visible log-out control, wait for the page |
+  | `search_site` | `id, query` | type a query, press Enter, wait for results |
+  | `fill_form` | `fields` (`{element_id: text}`) | type into several fields, no submit |
+  | `select_option` | `id, option` | choose a dropdown option by value or label |
+  | `pick_date` | `id, date` (`YYYY-MM-DD`) | set a date input |
+  | `paginate_next` | `id` | click next page, wait for results |
+  | `open_link` | `id` | click a link, wait for load |
+  | `go_back` | – | browser back |
+  | `wait_for_text` | `text` | wait up to 5 s for text to appear |
+  | `submit_with_approval` | `id` | click submit/send — **always approval** |
+  | `delete_item` | `id` | click delete (confirm next turn) — **always approval** |
+  | `checkout` | `id` | click checkout/pay/place order — **always approval** |
+  | `type_and_submit`, `fill_two_fields`, `scroll_and_click`, `check_then_click` | | the original four (`type_and_submit` now flagged) |
+
+  - **Typed params** (`skill_params.py`): `element_id` (int ≥ 1), `text`, `secret_ref` (a vault secret *name*; the value is looked up host-scoped at run time and never passes through the policy or the log), `date`, `field_map`. Missing params raise `KeyError`; unknown or ill-typed ones raise `SkillParamError`, and the approver treats any skill that fails to expand as risky.
+  - **Load-time checks**: every entry is validated when `skills.json` loads — name, param types, every `{placeholder}` declared, every step expanded once and checked against `action_schema`. A skill whose name or triggers contain submit, checkout, delete, pay, payment, purchase, buy, order, send or remove must set `requires_approval: true` or the library refuses to load.
+  - **Approval**: a `requires_approval` skill always pauses for a person; every other skill still has every step checked by the approver (so `search_site`'s Enter pauses too, as any Enter does).
+  - **Planner**: `planner.context()` offers at most 6 skills, ranked by name mention (e.g. "use go_back") and trigger words or phrases ("log in", "sign out").
+  - **Limits**: steps target element ids from the current observation, so a skill cannot click something that only appears mid-skill (a confirm dialog, a menu item, the next checkout page); the policy does that on the next turn. File upload, tab switching, loops (scroll-until-found) and data extraction are not expressible in the action schema and are not skills. Skills are not part of the scored eval.
 
 ## Project layout
 
@@ -118,7 +144,8 @@ mai_ui.py         MAI-UI prompt, output parser, 0-999 grid to page pixels
 action_schema.py  typed, validated action schema (pydantic)
 grounding.py      DOM-first grounding; VLM point snapped to the nearest element
 agent_memory.py   opt-in episodic memory (JSONL)
-skills.py         skill library loader; skills.json holds the macros
+skills.py         skill library: load, expand, install, planner ranking, `list` CLI; skills.json holds the macros
+skill_params.py   typed skill params and the load-time library checks
 eval_runner.py    serves fixtures, runs every task N times, reports core and traps suites
 results.py        summaries, results/*.json, generated block of BASELINE.md
 eval_tasks.json   the 28 tasks: suite, start page, goal, named check, step budget

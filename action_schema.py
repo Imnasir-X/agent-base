@@ -7,7 +7,7 @@ Types registered at runtime (fill_secret, custom actions) pass through.
 """
 from typing import Annotated, Any, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from actions import Action
 
@@ -53,8 +53,15 @@ class Scroll(_Base):
 
 class Wait(_Base):
     type: Literal["wait"]
-    kind: Literal["fixed", "network_idle"] = "fixed"
+    kind: Literal["fixed", "network_idle", "text"] = "fixed"
     milliseconds: int = Field(default=0, ge=0, le=10000)
+    text: str | None = Field(default=None, min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _needs_text(self):
+        if self.kind == "text" and not self.text:
+            raise ValueError("kind 'text' needs text")
+        return self
 
 
 class Done(_Base):
@@ -64,6 +71,17 @@ class Done(_Base):
 class Goto(_Base):
     type: Literal["goto"]
     url: str = Field(min_length=1)
+
+
+class Back(_Base):
+    type: Literal["back"]
+
+
+class FillSecret(_Base):
+    type: Literal["fill_secret"]
+    id: int = Field(ge=1)
+    secret_name: str = Field(default="", max_length=64)
+    submit: bool = False
 
 
 class ApprovalNeeded(_Base):
@@ -83,13 +101,13 @@ class Composite(_Base):
 
 
 AnyAction = Annotated[
-    Union[ClickElement, ClickXY, TypeText, Select, Press, Scroll, Wait, Done, Goto,
-          ApprovalNeeded, AskUser, Composite],
+    Union[ClickElement, ClickXY, TypeText, Select, Press, Scroll, Wait, Done, Goto, Back,
+          FillSecret, ApprovalNeeded, AskUser, Composite],
     Field(discriminator="type"),
 ]
 _ADAPTER = TypeAdapter(AnyAction)
 KNOWN = {"click_element", "click_xy", "type", "select", "key", "scroll", "wait", "done",
-         "goto", "approval_needed", "ask_user", "composite"}
+         "goto", "back", "fill_secret", "approval_needed", "ask_user", "composite"}
 ALIASES = {"press": "key", "click": "click_element", "type_text": "type"}
 
 

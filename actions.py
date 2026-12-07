@@ -55,9 +55,7 @@ def _judge(page, before) -> ActionResult:
     url, digest, png = before
     if page.url != url or dom_hash(page) != digest:
         return ActionResult(True, "")
-    if pixels_differ(png, page.screenshot(type="png")):
-        return ActionResult(False, "no_dom_change")
-    return ActionResult(False, "no_screen_change")
+    return ActionResult(False, "no_dom_change" if pixels_differ(png, page.screenshot(type="png")) else "no_screen_change")
 def _ready(page, params):
     loc = _loc(page, params["id"])
     err = _precheck(page, loc)
@@ -106,12 +104,15 @@ def _other(page, kind, params):
     if kind == "wait":
         if params.get("kind") == "network_idle":
             page.wait_for_load_state("networkidle", timeout=5000)
+        elif params.get("kind") == "text":
+            page.get_by_text(str(params.get("text") or "")).first.wait_for(timeout=int(params.get("milliseconds") or 5000))
         else:
             page.wait_for_timeout(int(params.get("milliseconds") or 0))
         return ActionResult(True, "")
-    if kind == "goto":
+    if kind in ("goto", "back"):
         before = page.url
-        page.goto(str(params.get("url", "")), wait_until="domcontentloaded", timeout=5000)
+        nav = page.go_back if kind == "back" else (lambda **kw: page.goto(str(params.get("url", "")), **kw))
+        nav(wait_until="domcontentloaded", timeout=5000)
         ok = page.url != before
         return ActionResult(ok, "" if ok else "no_url_change")
     if kind == "click_xy":
@@ -142,9 +143,8 @@ def _composite(page, params):
     inner = execute_turn(page, list(fn(page, params.get("params") or {})))
     failed = next((item for item in inner if not item.success), None)
     return failed or ActionResult(bool(inner), "" if inner else "exception")
-def _bind(kind):
-    return lambda page, params: _other(page, kind, params)
 _RUN = {"click_element": _click, "type": _type, "select": _select, "composite": _composite}
-_RUN.update({kind: _bind(kind) for kind in ("key", "click_xy", "scroll", "goto", "wait", "done", "approval_needed")})
+_RUN.update({kind: (lambda page, params, _k=kind: _other(page, _k, params))
+             for kind in ("key", "click_xy", "scroll", "goto", "back", "wait", "done", "approval_needed")})
 def register_action(kind, fn):
     _RUN[kind] = fn

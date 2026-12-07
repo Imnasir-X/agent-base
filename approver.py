@@ -73,10 +73,13 @@ def is_risky(actions, observation) -> bool:
 
 
 def _composite_risky(action, observation) -> bool:
-    """Check every step of a skill. A composite that is not a known skill is risky."""
-    from skills import expand
+    """Check every step of a skill. Unknown, ill-typed or requires_approval skills are risky."""
+    from skills import expand, requires_approval
+    name = str(action.params.get("name") or "")
     try:
-        steps = expand(str(action.params.get("name") or ""), action.params.get("params") or {})
+        if requires_approval(name):
+            return True
+        steps = expand(name, action.params.get("params") or {})
     except (KeyError, ValueError):
         return True
     return is_risky(steps, observation)

@@ -1,0 +1,11 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Modal</title>
+<style>#modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); }
+#modal div { background: #fff; margin: 120px auto; width: 300px; padding: 20px; }</style></head>
+<body>
+<h1>Newsletter page</h1><a id="more" href="list.html">All products</a>
+<div id="modal" role="dialog"><div><h2>Join our newsletter</h2><button type="button">No thanks</button></div></div>
+<script>
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = document.getElementById('modal'); if (m) m.remove(); } });
+</script>
+</body></html>

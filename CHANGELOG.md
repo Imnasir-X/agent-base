@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-08 — Skill library: 15 new parameterised skills, typed params, ranking, safety flags
+
+`skills.json` grows from 4 to 19 macros: `accept_cookies`, `close_modal`, `login`, `logout`, `search_site`, `fill_form`, `select_option`, `pick_date`, `paginate_next`, `open_link`, `go_back`, `wait_for_text`, `submit_with_approval`, `delete_item`, `checkout`. Still one flat JSON file (75 lines).
+
+- **Typed params** (`skill_params.py`, new): params are declared as `{"name": "type"}` with `element_id`, `text`, `secret_ref`, `date` and `field_map`. Values are coerced or refused (`SkillParamError`) before any step is built; unknown params are refused. `login` takes vault secret **names** and expands to `fill_secret` steps, so a password never appears in the policy's output or the log.
+- **Load-time checks**: name, param types, declared placeholders, a dry expansion of every step through `action_schema`, no duplicates. A skill whose name or triggers contain submit/checkout/delete/pay/payment/purchase/buy/order/send/remove must set `requires_approval: true` or the library refuses to load. `type_and_submit` is now flagged (it was already gated by its Enter).
+- **Approver**: a `requires_approval` skill is always risky; an unknown skill or one whose params fail validation is risky; otherwise every step is checked as before.
+- **Expansion**: `{"for_each": <field_map>, "steps": [...]}` repeats steps with `{key}`/`{value}` (used by `fill_form`).
+- **Two minimal actions**, needed by `go_back` and `wait_for_text`: `back` (`page.go_back`, success when the URL changes) and `wait` kind `text` (waits for visible text, up to `milliseconds`, default 5000). `fill_secret` is now a typed schema entry too (`id`, `secret_name`, `submit`); its executor is still registered by `vault.install()`.
+- **Planner**: `skills.for_task` ranks by name mention (+3) and trigger words or phrases (+1 each), returns at most 6, and includes `requires_approval`.
+- **CLI**: `python skills.py list | show NAME | check`; `skills.describe()` for code.
+- Left out on purpose: `upload_file`, `switch_tab`, `scroll_until_found`, `extract_table`/`read_text` (the action schema cannot express them), `scroll_to_bottom` (a `key End` that only scrolls is judged a no-DOM-change failure by `actions._judge`), and two-click `logout`/`delete`/`checkout` (the second target does not exist when ids are taken, so the confirm happens next turn).
+- Tests: `tests/test_skills_lib.py` (10, no browser, added to CI) and `tests/test_skills_browser.py` (6, Chromium, on `tests/fixtures/skills/`): cookies + `fill_form` + `select_option` + `pick_date`, `wait_for_text` (hit and timeout), `close_modal` + `open_link` + `paginate_next` + `go_back`, `login` from host-scoped vault secrets then `logout`, `login` refused for a secret bound to another host, and `delete_item` paused by the eval-mode approver. Full suite 98 passed (was 82).
+- The scored eval is untouched: no new eval tasks, the stub ignores skills, and the heuristic still measures core 0.8 / traps 0.0 (`tests/test_controls.py`, re-run on this code).
+
 ## 2026-12-08 — Local VLM adapter for MAI-UI-2B
 
 `HARNESS_MODEL=local` (alias `mai-ui`) runs the policy on a local OpenAI-compatible server, by default llama.cpp's `llama-server` with [MAI-UI-2B](https://huggingface.co/Tongyi-MAI/MAI-UI-2B) Q4_K_M from [mradermacher/MAI-UI-2B-GGUF](https://huggingface.co/mradermacher/MAI-UI-2B-GGUF). No SDK: stdlib `urllib`, no new dependencies.
