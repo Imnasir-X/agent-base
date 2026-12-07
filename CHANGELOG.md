@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-08 — Local VLM adapter for MAI-UI-2B
+
+`HARNESS_MODEL=local` (alias `mai-ui`) runs the policy on a local OpenAI-compatible server, by default llama.cpp's `llama-server` with [MAI-UI-2B](https://huggingface.co/Tongyi-MAI/MAI-UI-2B) Q4_K_M from [mradermacher/MAI-UI-2B-GGUF](https://huggingface.co/mradermacher/MAI-UI-2B-GGUF). No SDK: stdlib `urllib`, no new dependencies.
+
+- `mai_ui.py` (pure) holds MAI-UI's system prompt, the parser and the coordinate conversion. Format taken from the official repo ([Tongyi-MAI/MAI-UI](https://github.com/Tongyi-MAI/MAI-UI), `MAI-UI/src/prompt.py` and `mai_naivigation_agent.py`): `<thinking>…</thinking><tool_call>{"name": "mobile_use", "arguments": {...}}</tool_call>`, coordinates on a 0–999 grid (`SCALE_FACTOR = 999`, a 4-number box means its centre). The prompt is the official ask-user variant minus the Android app list and the `open` action, plus one line saying the screen is a web page.
+- `model_local_vlm.py` sends the raw (secret-masked) screenshot as base64, the task and up to `HARNESS_VLM_HISTORY` (3) earlier replies as assistant turns, at temperature 0. A `click` becomes page-pixel `click_xy`, which `grounding.py` snaps to the element under it. `type` goes to the last clicked element; `swipe` up/down, `system_button enter`, `wait`, `terminate`, `answer` and `ask_user` are mapped; anything else is unsupported.
+- Safety: unparseable or unsupported output becomes a 1 s `wait` (reason in `usage.fallback`), and a second in a row becomes `ask_user`. It never becomes a click. Transport errors and timeouts (`HARNESS_VLM_TIMEOUT`, 120 s) are retried once, then the turn ends as a model error. Loopback URLs bypass `HTTP(S)_PROXY`.
+- `models.Usage` gains `fallback`; each outcome line logs latency, prompt and completion tokens.
+- `tests/test_local_vlm.py` (12 tests, mocked HTTP, no browser, added to CI): grid-to-pixel conversion and edges, box centres, `</think>` replies, every mapped action, nine malformed replies, wait-then-ask fallback, history replay and reset, typing after a click that changed no DOM, retry-then-raise, proxy bypass, and the `models` registration. Full suite: 82 passed.
+- README: "Run locally with MAI-UI-2B" (download, `llama-server` flags, memory estimate, settings, Ollama note).
+
+Checked end to end against a fake OpenAI-compatible server: a `[127, 41]` click on `home.html` was snapped to the About link (`grounded_by: vlm_snap`) and the page moved to `about.html`. MAI-UI itself has not been run here, so no MAI-UI score is claimed. The memory figure (about 3–3.5 GB for `llama-server`) is an estimate from file sizes and the KV-cache shape, not a measurement.
+
 ## 2026-12-08 — Adapter, typed actions, grounding, traps suite, memory, skills, CI
 
 Driven by an external review of the repo at 406d3d1. Structure, fixtures and the flat module layout are unchanged.

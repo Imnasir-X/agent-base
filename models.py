@@ -3,7 +3,8 @@
 An adapter is called like the old decide(observation, state) -> list[Action]
 and keeps the usage of its last call (latency, tokens when the provider
 reports them) on .last_usage, which the loop writes to the turn log.
-Providers: "stub" (text heuristic / random / done) and "gemini".
+Providers: "stub" (text heuristic / random / done), "gemini", and "local"
+(alias "mai-ui"): MAI-UI-2B or another VLM on a local OpenAI-compatible server.
 """
 import time
 from dataclasses import asdict, dataclass
@@ -16,6 +17,7 @@ class Usage:
     input_tokens: int | None = None
     output_tokens: int | None = None
     model: str = ""
+    fallback: str | None = None  # why a provider replaced unusable output with a safe action
 
 
 class Policy(Protocol):
@@ -54,7 +56,12 @@ def _gemini(observation, state):
     return decide_with_usage(observation, state)
 
 
-PROVIDERS = {"stub": _stub, "gemini": _gemini}
+def _local(observation, state):
+    from model_local_vlm import decide_with_usage
+    return decide_with_usage(observation, state)
+
+
+PROVIDERS = {"stub": _stub, "gemini": _gemini, "local": _local, "mai-ui": _local}
 
 
 def load(name: str) -> Adapter:

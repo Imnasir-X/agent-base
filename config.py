@@ -16,7 +16,7 @@ SESSION_DIR = ROOT / "session"
 RESULTS_DIR = ROOT / "results"
 
 # main.py reads these. agent.py does not choose a model.
-MODEL = os.environ.get("HARNESS_MODEL", "stub")  # "stub" | "gemini" (see models.py)
+MODEL = os.environ.get("HARNESS_MODEL", "stub")  # "stub" | "gemini" | "local" (see models.py)
 STUB_MODE = os.environ.get("HARNESS_STUB_MODE", "heuristic")  # "heuristic" | "random" | "done"
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
 

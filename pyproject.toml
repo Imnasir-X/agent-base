@@ -24,7 +24,7 @@ dev = [
 py-modules = [
     "action_schema", "actions", "agent", "agent_memory", "approver", "ask_user", "behavior",
     "config", "eval_checks", "eval_runner", "grounding", "guard", "hurdle", "logger", "login_once",
-    "main", "model_gemini", "model_stub", "models", "perception", "planner", "replay", "replay_html",
+    "mai_ui", "main", "model_gemini", "model_local_vlm", "model_stub", "models", "perception", "planner", "replay", "replay_html",
     "results", "reward", "screenspot", "session", "skills", "state", "vault",
 ]
 

@@ -1,6 +1,6 @@
 # agent-base
 
-A minimal Python harness for GUI agents. Playwright drives a real Chromium page, a swappable policy (text stub or Gemini vision model, behind one adapter interface) picks the next actions, and every run is scored on local HTML fixtures against do-nothing and random-click controls.
+A minimal Python harness for GUI agents. Playwright drives a real Chromium page, a swappable policy (text stub, Gemini, or a local VLM such as MAI-UI-2B, behind one adapter interface) picks the next actions, and every run is scored on local HTML fixtures against do-nothing and random-click controls.
 
 ## Why
 
@@ -27,7 +27,7 @@ python replay.py logs/increment_r0.jsonl               # re-execute a logged run
 python replay_html.py logs/increment_r0.jsonl          # static HTML viewer for one trajectory
 python screenspot.py --download                        # ScreenSpot-v2 annotations (images: add --images, 1.33 GB)
 ruff check . && pytest -q tests/test_units.py tests/test_actions_schema.py tests/test_memory_skills.py \
-  tests/test_trajectory.py tests/test_screenspot.py tests/test_behavior.py   # fast tests (what CI runs)
+  tests/test_trajectory.py tests/test_screenspot.py tests/test_behavior.py tests/test_local_vlm.py   # fast tests (what CI runs)
 pytest -q tests                                        # everything, including browser tests and control evals
 ```
 
@@ -37,10 +37,51 @@ pytest -q tests                                        # everything, including b
 |---|---|---|
 | `stub` (default) | `model_stub.py`, text heuristic over the page's elements | nothing |
 | `gemini` | `model_gemini.py`, Gemini (default `gemini-3.6-flash`, override with `GEMINI_MODEL`) | `GEMINI_API_KEY` |
+| `local` (alias `mai-ui`) | `model_local_vlm.py` + `mai_ui.py`, MAI-UI-2B (or another VLM) on a local OpenAI-compatible server | a running `llama-server`; see below |
 
 The unscored xAI adapter (`model_real.py`) was removed on 2026-12-08. A new provider is one function registered in `models.PROVIDERS` that returns `(actions, usage)`.
 
 `HARNESS_STUB_MODE` sets the stub's behaviour: `heuristic` (default), `random` (clicks a real element; should score near zero) or `done` (always stops; must fail every task). Other knobs: `HARNESS_MAX_STEPS` (default 8), `HARNESS_ALLOW_DOMAINS` (default `127.0.0.1,localhost`), and `HARNESS_MEMORY=1` (episodic memory, off by default; `HARNESS_MEMORY_PATH` moves the store).
+
+### Run locally with MAI-UI-2B
+
+[MAI-UI-2B](https://huggingface.co/Tongyi-MAI/MAI-UI-2B) (Tongyi-MAI, Apache-2.0, Qwen3-VL architecture) is a 2B GUI agent that reads a screenshot and answers with one action. This path runs it on CPU on an 8 GB RAM laptop with no API key, through llama.cpp's OpenAI-compatible server and the [mradermacher/MAI-UI-2B-GGUF](https://huggingface.co/mradermacher/MAI-UI-2B-GGUF) quants.
+
+1. **Download** the Q4_K_M weights (1.11 GB) and the vision projector (`mmproj-Q8_0`, about 0.5 GB):
+
+   ```bash
+   pip install -U huggingface_hub
+   hf download mradermacher/MAI-UI-2B-GGUF MAI-UI-2B.Q4_K_M.gguf MAI-UI-2B.mmproj-Q8_0.gguf --local-dir models/mai-ui-2b
+   # older huggingface_hub: huggingface-cli download <same arguments>
+   ```
+
+2. **Serve** it with [llama.cpp](https://github.com/ggml-org/llama.cpp) (build from source, `brew install llama.cpp`, or `winget install llama.cpp`):
+
+   ```bash
+   llama-server -m models/mai-ui-2b/MAI-UI-2B.Q4_K_M.gguf \
+     --mmproj models/mai-ui-2b/MAI-UI-2B.mmproj-Q8_0.gguf \
+     -c 4096 --host 127.0.0.1 --port 8080
+   curl http://127.0.0.1:8080/v1/models   # should list the model
+   ```
+
+   `-m`, `--mmproj`, `-c`, `--host` and `--port` are the flags in llama.cpp's server README. `-c 4096` fits one 1100x800 screenshot (about 850 image tokens at Qwen3-VL's 32 px per token) plus the prompt and three earlier replies.
+
+3. **Run the eval** against it:
+
+   ```bash
+   HARNESS_MODEL=local python eval_runner.py --suite core --runs 3 --baseline
+   HARNESS_MODEL=local python main.py --fixture home.html --task "Click About"   # one task
+   ```
+
+**Memory (estimate, not measured).** Weights 1.1 GB + projector 0.5 GB + a 4096-token f16 KV cache about 0.45 GB (28 layers × 8 KV heads × 128 dims) + compute buffers for the vision encoder: roughly 3 to 3.5 GB for `llama-server`. Chromium and Python add about 1 GB more, so close other heavy apps on an 8 GB machine. Each step is one CPU inference over a full screenshot, so expect seconds to tens of seconds per step; `HARNESS_VLM_TIMEOUT` defaults to 120 s.
+
+**Settings.** `HARNESS_VLM_URL` (default `http://127.0.0.1:8080/v1`), `HARNESS_VLM_MODEL` (default `MAI-UI-2B`; llama-server serves its one loaded model whatever the name), `HARNESS_VLM_TIMEOUT` (seconds, default 120), `HARNESS_VLM_HISTORY` (earlier replies replayed, default 3). Requests to a loopback URL skip `HTTP(S)_PROXY`.
+
+**What the adapter does.** It sends MAI-UI's own system prompt (from `MAI-UI/src/prompt.py`, with the Android app list and `open` action removed), the task, up to three earlier replies as assistant turns, and the raw screenshot (secret fields already blacked out; not the numbered overlay), at temperature 0. MAI-UI answers `<thinking>…</thinking><tool_call>{"name": "mobile_use", "arguments": {"action": "click", "coordinate": [x, y]}}</tool_call>` with coordinates on a **0–999 grid** over the image (`SCALE_FACTOR = 999` in the official agent). `mai_ui.py` maps `x / 999 × width` to page pixels and returns `click_xy`; `grounding.py` then snaps the point to the element under it (or within 24 px). `type` goes to the element clicked last, `swipe up/down` becomes a scroll (assumed: a swipe moves the finger, so swipe up scrolls the page down; not confirmed in the MAI-UI sources), `system_button enter` the Enter key, `terminate`/`answer` become `done`, and `ask_user` stays `ask_user`. Output that cannot be parsed or mapped (`long_press`, `drag`, `double_click`, sideways swipes, points off the grid) becomes a 1 s `wait`, and a second one in a row becomes `ask_user`; it is never turned into a click. A server that is down or times out is retried once, then the turn ends as a model error. Each outcome line logs latency, prompt and completion tokens, and the fallback reason.
+
+**Ollama.** MAI-UI is not in the Ollama library. Its Hugging Face page lists `ollama run hf.co/mradermacher/MAI-UI-2B-GGUF:Q4_K_M`; if you use that, point the adapter at `HARNESS_VLM_URL=http://127.0.0.1:11434/v1 HARNESS_VLM_MODEL=hf.co/mradermacher/MAI-UI-2B-GGUF:Q4_K_M`. Whether Ollama loads the separate vision projector for this import has not been tested here, so llama.cpp is the supported path.
+
+No MAI-UI score on these fixtures has been measured yet; the adapter is covered by mocked-HTTP unit tests and one end-to-end run against a fake server.
 
 ## How it works
 
@@ -69,9 +110,11 @@ approver.py       deny commits unless a person allows them
 vault.py          host-scoped secrets, scrubbed from logs
 hurdle.py         post-run count of blocked attempts
 reward.py         scalar episode reward (+1 success, small turn and latency costs)
-models.py         model adapter interface (stub, gemini) with latency/token usage
+models.py         model adapter interface (stub, gemini, local) with latency/token usage
 model_stub.py     text heuristic / random / done policies
 model_gemini.py   Gemini policy
+model_local_vlm.py local VLM policy over an OpenAI-compatible server (llama.cpp)
+mai_ui.py         MAI-UI prompt, output parser, 0-999 grid to page pixels
 action_schema.py  typed, validated action schema (pydantic)
 grounding.py      DOM-first grounding; VLM point snapped to the nearest element
 agent_memory.py   opt-in episodic memory (JSONL)
