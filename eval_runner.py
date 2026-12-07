@@ -11,6 +11,7 @@ import statistics
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
 
 import config
 from agent import run_episode
@@ -20,6 +21,9 @@ from main import load_decide
 from results import summarize
 from reward import reward
 from state import TaskState
+
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+
 
 class _Quiet(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
@@ -33,9 +37,17 @@ def serve(port: int = 0):
     return httpd
 
 
+def local_url(url: str) -> bool:
+    """True only for http(s) URLs whose parsed host is exactly a local host."""
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and (parsed.hostname or "").lower() in LOCAL_HOSTS
+
+
 def _guard(route, blocked: dict):
-    url = route.request.url
-    if url.startswith("http://127.0.0.1") or url.startswith("http://localhost"):
+    if local_url(route.request.url):
         route.continue_()
         return
     blocked["n"] += 1

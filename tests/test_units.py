@@ -10,6 +10,37 @@ sys.path.insert(0, str(ROOT))
 
 import models
 import results
+from eval_runner import _guard, local_url
+
+
+class _Route:
+    def __init__(self, url):
+        self.request = type("Req", (), {"url": url})()
+        self.done = None
+
+    def continue_(self):
+        self.done = "continue"
+
+    def abort(self):
+        self.done = "abort"
+
+
+class TestEvalGuard(unittest.TestCase):
+    def test_lookalike_hosts_are_rejected(self):
+        for url in ("http://127.0.0.1.example.com/x", "http://localhost.evil.test/",
+                    "http://127.0.0.1@evil.test/", "https://evil.test/?h=127.0.0.1", "file:///etc/passwd"):
+            blocked = {"n": 0}
+            route = _Route(url)
+            _guard(route, blocked)
+            self.assertEqual(route.done, "abort", url)
+            self.assertEqual(blocked["n"], 1, url)
+
+    def test_exact_local_hosts_pass(self):
+        for url in ("http://127.0.0.1:8123/home.html", "http://localhost/a", "http://LOCALHOST:9/b"):
+            self.assertTrue(local_url(url), url)
+            route = _Route(url)
+            _guard(route, {"n": 0})
+            self.assertEqual(route.done, "continue", url)
 
 
 class TestModelAdapter(unittest.TestCase):
