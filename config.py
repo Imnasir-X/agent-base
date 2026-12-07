@@ -1,6 +1,7 @@
 """Paths, model switch, and feature flags. Set before a run, not mid-turn.
 
-LOG_PATH is assigned by main or eval_runner before an episode. The only
+LOG_PATH is assigned by main or eval_runner before an episode. Importing
+this module has no side effects; entry points call ensure_dirs(). The only
 mutable global that changes during a run is actions.COMPOSITES, and that
 registry is documented in actions.py.
 """
@@ -12,12 +13,10 @@ FIXTURES = ROOT / "eval_fixtures"
 LOG_DIR = ROOT / "logs"
 RUN_DIR = ROOT / "runs"
 SESSION_DIR = ROOT / "session"
-LOG_DIR.mkdir(exist_ok=True)
-RUN_DIR.mkdir(exist_ok=True)
-SESSION_DIR.mkdir(exist_ok=True)
+RESULTS_DIR = ROOT / "results"
 
 # main.py reads these. agent.py does not choose a model.
-MODEL = os.environ.get("HARNESS_MODEL", "stub")  # "stub" | "real" | "gemini"
+MODEL = os.environ.get("HARNESS_MODEL", "stub")  # "stub" | "gemini" (see models.py)
 STUB_MODE = os.environ.get("HARNESS_STUB_MODE", "heuristic")  # "heuristic" | "random" | "done"
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
 
@@ -28,9 +27,10 @@ PIXEL_DIFF_THRESHOLD = 0.01
 EVAL_RUNS = 3
 VIEWPORT = {"width": 1100, "height": 800}
 
-# SpaceXAI via the xAI API. Image understanding sample uses grok-4.7.
-# https://docs.x.ai/developers/model-capabilities/images/understanding
-XAI_BASE_URL = os.environ.get("XAI_BASE_URL", "https://api.x.ai/v1")
-XAI_MODEL = os.environ.get("XAI_MODEL", "grok-4.7")
-
 LOG_PATH = LOG_DIR / "turns.jsonl"
+
+
+def ensure_dirs() -> None:
+    """Create the output folders. Called by entry points, never at import."""
+    for path in (LOG_DIR, RUN_DIR, SESSION_DIR, RESULTS_DIR):
+        path.mkdir(exist_ok=True)

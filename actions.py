@@ -1,6 +1,6 @@
 """Action list in, result list out. Clicks use [data-agent-id], not coordinates.
 
-COMPOSITES is the one mutable global. register_composite writes it at import.
+COMPOSITES is the one mutable global. register_composite and skills.install write it.
 A turn only reads it.
 """
 from dataclasses import dataclass
@@ -21,9 +21,6 @@ def register_composite(name: str):
         COMPOSITES[name] = fn
         return fn
     return decorator
-@register_composite("noop")
-def _noop(page, params):
-    return [Action("wait", {"kind": "fixed", "milliseconds": 0})]
 def execute_turn(page, actions: list[Action]) -> list[ActionResult]:
     return [_safe(page, action) for action in actions]
 def _safe(page, action: Action) -> ActionResult:

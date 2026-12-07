@@ -6,8 +6,6 @@ without an interface change. This version does not inspect it.
 
 
 def next_subgoal(state, observation) -> str:
-    if observation is not None and state.completed:
-        return "done"
     if state.completed:
         return "done"
     return state.task

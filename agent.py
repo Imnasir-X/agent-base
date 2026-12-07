@@ -1,6 +1,7 @@
 """The loop. It does not import Playwright, a model SDK, or the filesystem.
 
-decide, observe, execute_turn, log, advance, planner, and reward are the only calls.
+decide, observe, execute_turn, log, advance, and planner are the only calls.
+Success and reward are judged after the run by the caller (eval_runner).
 approver is None for ordinary actions. Targets marked requires_approval still pause.
 """
 import time
@@ -11,7 +12,6 @@ import guard
 from logger import log_turn_end, log_turn_start, remember, scrub
 from perception import observe
 from planner import next_subgoal
-from reward import reward as score_episode
 from state import advance
 
 
@@ -97,7 +97,8 @@ def run_episode(page, state, decide, approver=None, max_steps: int = 5, answerer
             error = scrub(str(exc))
         finally:
             latency = int((time.perf_counter() - started) * 1000)
-            log_turn_end(turn_id, state.step, results, latency, len(actions), error)
+            usage = getattr(decide, "last_usage", None)
+            log_turn_end(turn_id, state.step, results, latency, len(actions), error, usage)
         latency_total += latency
         turns += 1
         taken.extend({"type": a.type, "params": dict(a.params)} for a in actions)
@@ -106,9 +107,7 @@ def run_episode(page, state, decide, approver=None, max_steps: int = 5, answerer
             break
         if _finished(actions, results):
             break
-    episode = {"success": False, "num_turns": turns, "latency_ms": latency_total, "actions": scrub(taken)}
-    episode["reward"] = score_episode(episode)
-    return episode
+    return {"success": False, "num_turns": turns, "latency_ms": latency_total, "actions": scrub(taken)}
 
 
 def _finished(actions, results) -> bool:

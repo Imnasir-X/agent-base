@@ -1,0 +1,63 @@
+"""One small model adapter interface. main.load_decide() returns an adapter.
+
+An adapter is called like the old decide(observation, state) -> list[Action]
+and keeps the usage of its last call (latency, tokens when the provider
+reports them) on .last_usage, which the loop writes to the turn log.
+Providers: "stub" (text heuristic / random / done) and "gemini".
+"""
+import time
+from dataclasses import asdict, dataclass
+from typing import Callable, Protocol
+
+
+@dataclass
+class Usage:
+    latency_ms: int = 0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    model: str = ""
+
+
+class Policy(Protocol):
+    name: str
+    last_usage: dict | None
+
+    def __call__(self, observation, state) -> list: ...
+
+
+class Adapter:
+    """Wrap a provider function that returns (actions, usage_dict_or_None)."""
+
+    def __init__(self, name: str, call: Callable):
+        self.name = name
+        self._call = call
+        self.last_usage: dict | None = None
+
+    def __call__(self, observation, state) -> list:
+        started = time.perf_counter()
+        self.last_usage = None
+        actions, extra = self._call(observation, state)
+        usage = Usage(int((time.perf_counter() - started) * 1000), model=self.name)
+        for key, value in (extra or {}).items():
+            setattr(usage, key, value)
+        self.last_usage = asdict(usage)
+        return actions
+
+
+def _stub(observation, state):
+    from model_stub import decide
+    return decide(observation, state), None
+
+
+def _gemini(observation, state):
+    from model_gemini import decide_with_usage
+    return decide_with_usage(observation, state)
+
+
+PROVIDERS = {"stub": _stub, "gemini": _gemini}
+
+
+def load(name: str) -> Adapter:
+    if name not in PROVIDERS:
+        raise ValueError(f"unknown HARNESS_MODEL {name!r}; choose one of {sorted(PROVIDERS)}")
+    return Adapter(name, PROVIDERS[name])

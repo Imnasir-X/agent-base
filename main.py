@@ -7,14 +7,9 @@ from state import TaskState
 
 
 def load_decide():
-    if config.MODEL == "real":
-        from model_real import decide
-        return decide
-    if config.MODEL == "gemini":
-        from model_gemini import decide
-        return decide
-    from model_stub import decide
-    return decide
+    """Return the model adapter named by config.MODEL (see models.py)."""
+    import models
+    return models.load(config.MODEL)
 
 
 def _browser():
@@ -30,6 +25,7 @@ def _server():
 def capture_m0():
     """Open the local m0 fixture and save runs/m0.png. No live sites."""
     from session import open_context
+    config.ensure_dirs()
     httpd = _server()
     port = httpd.server_address[1]
     dest = config.RUN_DIR / "m0.png"
@@ -49,6 +45,7 @@ def run_task(fixture: str, task: str, max_steps: int = 5) -> dict:
     from ask_user import answer
     from session import open_context
     from vault import install
+    config.ensure_dirs()
     install()
     httpd = _server()
     port = httpd.server_address[1]

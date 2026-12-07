@@ -12,15 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import config
-from actions import Action, ActionResult, execute_turn
+from actions import Action, ActionResult, execute_turn, register_composite
 from agent import approved, run_episode
 from eval_checks import run_check
-from model_real import parse_actions
 from model_stub import _TYPE, _math_pair, decide
 from perception import observe
 from PIL import Image
 from reward import reward
 from state import TaskState, advance
+
+
+@register_composite("noop")
+def _noop(page, params):
+    return [Action("wait", {"kind": "fixed", "milliseconds": 0})]
 
 
 def _lines(path: Path) -> int:
@@ -31,7 +35,7 @@ class TestShape(unittest.TestCase):
     def test_modules_import_and_hints(self):
         modules = [
             "agent", "actions", "perception", "state", "logger", "reward",
-            "model_stub", "model_real", "planner", "eval_checks", "eval_runner", "main",
+            "model_stub", "models", "results", "planner", "eval_checks", "eval_runner", "main",
         ]
         for name in modules:
             __import__(name)
@@ -55,7 +59,7 @@ class TestShape(unittest.TestCase):
     def test_files_stay_short(self):
         for name in [
             "config.py", "main.py", "agent.py", "perception.py", "actions.py", "state.py",
-            "planner.py", "logger.py", "reward.py", "model_stub.py", "model_real.py", "model_gemini.py",
+            "planner.py", "logger.py", "reward.py", "model_stub.py", "models.py", "model_gemini.py", "results.py",
             "eval_checks.py", "eval_runner.py", "replay.py",
             "session.py", "login_once.py", "vault.py", "approver.py", "ask_user.py", "guard.py",
             "behavior.py", "hurdle.py",
@@ -70,8 +74,6 @@ class TestShape(unittest.TestCase):
         self.assertAlmostEqual(reward({"success": True, "num_turns": 2, "latency_ms": 2000, "actions": []}), 0.985)
 
     def test_parse_actions_and_approver(self):
-        payload = {"output_text": json.dumps({"actions": [{"type": "done", "params": {}}]})}
-        self.assertEqual(parse_actions(payload)[0].type, "done")
         from model_gemini import _parse
         gemini = {"candidates": [{"content": {"parts": [{"text": "{\"actions\":[{\"type\":\"done\",\"params\":{}}]}"}]}}]}
         self.assertEqual(_parse(gemini)[0].type, "done")

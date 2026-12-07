@@ -1,6 +1,9 @@
 """Run every local fixture task several times and report mean and stdev.
 
 Page traffic to anything but localhost is aborted. Fixtures are served here.
+Tasks carry a "suite": "core" is the scored set; "traps" holds pages where
+the trap and the target share a label and the task text gives no cue, so
+they are reported on their own line and never folded into the core score.
 """
 import argparse
 import json
@@ -14,10 +17,9 @@ from agent import run_episode
 from approver import approve
 from eval_checks import finish
 from main import load_decide
+from results import summarize
 from reward import reward
 from state import TaskState
-from vault import install as install_vault
-install_vault()
 
 class _Quiet(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
@@ -40,8 +42,16 @@ def _guard(route, blocked: dict):
     route.abort()
 
 
-def run_eval(runs: int = 3) -> dict:
+def load_tasks(suite: str | None = None) -> list[dict]:
     tasks = json.loads((config.ROOT / "eval_tasks.json").read_text(encoding="utf-8"))
+    return [task for task in tasks if suite in (None, "all") or task.get("suite", "core") == suite]
+
+
+def run_eval(runs: int = 3, suite: str = "all") -> dict:
+    from vault import install as install_vault
+    config.ensure_dirs()
+    install_vault()
+    tasks = load_tasks(suite)
     httpd = serve()
     port = httpd.server_address[1]
     decide = load_decide()
@@ -58,92 +68,45 @@ def run_eval(runs: int = 3) -> dict:
     httpd.shutdown()
     if blocked["n"]:
         raise RuntimeError(f"blocked {blocked['n']} non-local requests")
-    return _summary(tasks, rows, runs)
+    return summarize(tasks, rows, runs, model_label())
+
+
+def model_label() -> str:
+    return config.GEMINI_MODEL if config.MODEL == "gemini" else f"{config.MODEL}:{config.STUB_MODE}"
 
 
 def _one(context, port, task, run_i, decide, blocked) -> dict:
+    from logger import log_episode
     config.LOG_PATH = config.LOG_DIR / f"{task['name']}_r{run_i}.jsonl"
     if config.LOG_PATH.exists():
         config.LOG_PATH.unlink()
     page = context.new_page()
     page.route("**/*", lambda route: _guard(route, blocked))
     page.goto(f"http://127.0.0.1:{port}/{task['start']}")
-    label = config.GEMINI_MODEL if config.MODEL == "gemini" else f"{config.MODEL}:{config.STUB_MODE}"
-    state = TaskState(task["goal"], task["goal"], 0, [], [], None, label, None)
+    state = TaskState(task["goal"], task["goal"], 0, [], [], None, model_label(), None)
+    log_episode("episode_start", {"task": task["name"], "goal": task["goal"], "start": page.url, "model": model_label()})
     episode = run_episode(page, state, decide, approve, int(task.get("max_steps") or config.MAX_STEPS))
     ok = finish(page, task, state)
     episode["success"] = bool(ok)
-    episode["reward"] = reward(episode)
+    score = reward(episode)
+    log_episode("episode_end", {"success": bool(ok), "reward": score, "turns": episode["num_turns"],
+                                "latency_ms": episode["latency_ms"], "final_url": page.url})
     page.close()
-    return {"name": task["name"], "run": run_i, "success": int(ok),
-            "turns": episode["num_turns"], "latency": episode["latency_ms"]}
-
-
-def _summary(tasks, rows, runs: int) -> dict:
-    per_run = []
-    for run_i in range(runs):
-        subset = [row for row in rows if row["run"] == run_i]
-        per_run.append((
-            sum(row["success"] for row in subset) / len(subset),
-            sum(row["turns"] for row in subset) / len(subset),
-            sum(row["latency"] for row in subset) / len(subset),
-        ))
-
-    def pack(index):
-        vals = [item[index] for item in per_run]
-        spread = statistics.pstdev(vals) if len(vals) > 1 else 0.0
-        return {"mean": round(statistics.mean(vals), 4), "stdev": round(spread, 4)}
-
-    by_task = []
-    for task in tasks:
-        subset = [row for row in rows if row["name"] == task["name"]]
-        by_task.append({
-            "name": task["name"],
-            "successes": sum(row["success"] for row in subset),
-            "runs": runs,
-            "avg_turns": round(statistics.mean(row["turns"] for row in subset), 3),
-            "avg_latency_ms": round(statistics.mean(row["latency"] for row in subset), 1),
-        })
-    return {
-        "n_tasks": len(tasks),
-        "runs_per_task": runs,
-        "success_rate": pack(0),
-        "avg_turns": pack(1),
-        "avg_latency_ms": pack(2),
-        "tasks": by_task,
-    }
-
-
-def write_baseline(stats: dict, path=None) -> None:
-    path = path or (config.ROOT / "BASELINE.md")
-    s, t, lat = stats["success_rate"], stats["avg_turns"], stats["avg_latency_ms"]
-    lines = [
-        "# Baseline",
-        "",
-        f"Tasks: {stats['n_tasks']}. Runs per task: {stats['runs_per_task']}. Model: {config.MODEL} / {config.STUB_MODE}.",
-        "",
-        f"- success_rate mean {s['mean']} stdev {s['stdev']}",
-        f"- avg_turns mean {t['mean']} stdev {t['stdev']}",
-        f"- avg_latency_ms mean {lat['mean']} stdev {lat['stdev']}",
-        "",
-        "| task | successes | avg_turns | avg_latency_ms |",
-        "|---|---:|---:|---:|",
-    ]
-    for row in stats["tasks"]:
-        lines.append(f"| {row['name']} | {row['successes']}/{row['runs']} | {row['avg_turns']} | {row['avg_latency_ms']} |")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"name": task["name"], "suite": task.get("suite", "core"), "run": run_i, "success": int(ok),
+            "turns": episode["num_turns"], "latency": episode["latency_ms"], "reward": round(score, 4)}
 
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate the harness on local fixtures")
     parser.add_argument("--runs", type=int, default=config.EVAL_RUNS)
-    parser.add_argument("--baseline", action="store_true")
+    parser.add_argument("--suite", default="all", choices=("all", "core", "traps"))
+    parser.add_argument("--baseline", action="store_true", help="save results/*.json and refresh BASELINE.md")
     args = parser.parse_args()
-    stats = run_eval(args.runs)
-    print(json.dumps({k: stats[k] for k in ("n_tasks", "runs_per_task", "success_rate", "avg_turns", "avg_latency_ms")}, indent=2))
+    stats = run_eval(args.runs, args.suite)
+    print(json.dumps({k: stats[k] for k in ("model", "runs_per_task", "suites")}, indent=2))
     if args.baseline:
-        write_baseline(stats)
-        print(f"wrote {config.ROOT / 'BASELINE.md'}")
+        from results import save
+        print("wrote", *save(stats))
 
 
 if __name__ == "__main__":

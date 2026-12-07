@@ -133,6 +133,7 @@ def observe(page) -> Observation:
         pass
     page.wait_for_timeout(config.SETTLE_MS)
     elements = page.evaluate(STAMP_JS)
+    config.RUN_DIR.mkdir(exist_ok=True)
     stamp = time.time_ns()
     raw_path = config.RUN_DIR / f"{stamp}_raw.png"
     som_path = config.RUN_DIR / f"{stamp}_som.png"

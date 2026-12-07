@@ -59,7 +59,7 @@ def log_turn_start(turn_id: str, state, observation, actions) -> None:
 
 
 def log_turn_end(turn_id: str, step: int, results, latency_ms: int,
-                 num_actions: int, error: str | None = None) -> None:
+                 num_actions: int, error: str | None = None, usage: dict | None = None) -> None:
     _write({
         "kind": "outcome",
         "turn_id": turn_id,
@@ -68,6 +68,7 @@ def log_turn_end(turn_id: str, step: int, results, latency_ms: int,
         "num_actions": num_actions,
         "latency_ms": latency_ms,
         "error": error,
+        "usage": usage,
     })
 
 
@@ -82,3 +83,11 @@ def log_verdict(passed: bool, policy: str, blocked: int) -> None:
         "policy": policy,
         "blocked_attempts": int(blocked),
     })
+
+
+SCHEMA_VERSION = 1
+
+
+def log_episode(kind: str, data: dict) -> None:
+    """episode_start / episode_end lines that bracket a trajectory log."""
+    _write({"kind": kind, "schema": SCHEMA_VERSION, **data})

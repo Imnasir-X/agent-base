@@ -14,12 +14,21 @@ from actions import Action
 
 
 def decide(observation, state) -> list[Action]:
+    return decide_with_usage(observation, state)[0]
+
+
+def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
+    """Actions plus token usage from usageMetadata, for models.Adapter."""
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set")
-    image = base64.b64encode(open(observation.som_screenshot_path, "rb").read()).decode()
+    with open(observation.som_screenshot_path, "rb") as handle:
+        image = base64.b64encode(handle.read()).decode()
     payload = _post(key, image, _prompt(observation, state))
-    return _parse(payload)
+    meta = payload.get("usageMetadata") or {}
+    usage = {"input_tokens": meta.get("promptTokenCount"), "output_tokens": meta.get("candidatesTokenCount"),
+             "model": config.GEMINI_MODEL}
+    return _parse(payload), usage
 
 
 def _prompt(observation, state) -> str:

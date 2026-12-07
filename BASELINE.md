@@ -1,37 +1,16 @@
 # Baseline
 
-Tasks: 20. Runs per task: 3. Model: stub / heuristic.
+Hand-written measurement notes. `python eval_runner.py --baseline` saves the full
+result to `results/<date>_<model>.json` and refreshes only the generated block
+at the end of this file (between the `results:start` / `results:end` markers);
+the sections above it are never rewritten.
 
-- success_rate mean 0.65 stdev 0.0
-- avg_turns mean 1.75 stdev 0.0
-- avg_latency_ms mean 1884.8 stdev 4.7604
-
-| task | successes | avg_turns | avg_latency_ms |
-|---|---:|---:|---:|
-| click_about | 3/3 | 2 | 2386.3 |
-| click_contact | 3/3 | 2 | 2347.3 |
-| click_docs | 3/3 | 2 | 2343.3 |
-| click_bangla | 3/3 | 2 | 2364.3 |
-| type_search | 0/3 | 1 | 1111.7 |
-| type_submit | 0/3 | 1 | 1116 |
-| type_name_email | 0/3 | 1 | 1126.3 |
-| select_blue | 3/3 | 2 | 1838.3 |
-| check_agree | 0/3 | 1 | 1108 |
-| save_draft | 3/3 | 2 | 1943.3 |
-| delete_draft | 3/3 | 2 | 1945.3 |
-| counter | 3/3 | 2 | 1940 |
-| reveal | 3/3 | 3 | 3135.3 |
-| tabs | 3/3 | 2 | 1952 |
-| tall | 3/3 | 2 | 1985.7 |
-| menu | 3/3 | 3 | 3337 |
-| note | 0/3 | 1 | 1118.7 |
-| quantity | 0/3 | 1 | 1103 |
-| continue_on | 3/3 | 2 | 2381.7 |
-| query_enter | 0/3 | 1 | 1112.3 |
+The original 20-task table that used to open this file is gone: it showed the
+pre-label-fix 0.65, which CHANGELOG.md (2026-11-24) records rising to 1.0.
 
 ## Hard fixtures and captchas (2026-11-24)
 
-The table above is the earlier 20-task set. This measurement is the harder 28-task set, including local captcha pages. Model: stub / heuristic. `XAI_API_KEY` was unset, so this is the text policy, not a live VLM.
+This measurement is the harder 28-task set, including local captcha pages. Model: stub / heuristic. `XAI_API_KEY` was unset, so this is the text policy, not a live VLM.
 
 - success_rate mean 0.6071 stdev 0.0
 - avg_turns mean 2.1786 stdev 0.0
