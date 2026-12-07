@@ -45,18 +45,26 @@ def run_task(fixture: str, task: str, max_steps: int = 5) -> dict:
     from ask_user import answer
     from session import open_context
     from vault import install
+    import skills
     config.ensure_dirs()
     install()
+    skills.install()
     httpd = _server()
     port = httpd.server_address[1]
-    config.LOG_PATH = config.LOG_DIR / "task.jsonl"
+    import time
+    from logger import log_episode
+    config.LOG_PATH = config.LOG_DIR / f"task_{time.strftime('%Y%m%d_%H%M%S')}.jsonl"
     with _browser() as playwright:
         context = open_context(playwright, True)
         page = context.new_page()
         page.goto(f"http://127.0.0.1:{port}/{fixture}")
         state = TaskState(task, task, 0, [], [], None, config.MODEL, None)
+        log_episode("episode_start", {"task": fixture, "goal": task, "start": page.url, "model": config.MODEL})
         episode = run_episode(page, state, load_decide(), approve, max_steps, answer)
         episode["url"] = page.url
+        episode["log"] = str(config.LOG_PATH)
+        log_episode("episode_end", {"turns": episode["num_turns"], "latency_ms": episode["latency_ms"],
+                                    "final_url": page.url})
         context.close()
     httpd.shutdown()
     return episode
