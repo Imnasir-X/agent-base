@@ -87,6 +87,11 @@ class TestShape(unittest.TestCase):
     def test_twenty_tasks(self):
         tasks = json.loads((ROOT / "eval_tasks.json").read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(tasks), 20)
+        traps = {task["name"] for task in tasks if task.get("suite") == "traps"}
+        self.assertEqual(traps, {"dup_save", "dup_bangla", "captcha_decoy", "captcha_tiles",
+                                 "fake_finish", "delayed_trap", "second_email", "modal_decoy"})
+        checkout = (ROOT / "eval_fixtures" / "checkout.html").read_text(encoding="utf-8")
+        self.assertNotIn("data-requires-approval", checkout)
 
 
 class TestBrowser(unittest.TestCase):

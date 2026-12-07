@@ -78,7 +78,9 @@ class TestFailures(unittest.TestCase):
         self.assertTrue(obs.dom_hash)
 
     def test_checkout_pauses_until_approver_allows(self):
-        page = self.page("checkout.html")
+        # checkout_flagged.html keeps data-requires-approval, so this tests the
+        # site-declared flag with no approver. The scored checkout.html has no flag.
+        page = self.page("checkout_flagged.html")
         log = config.LOG_DIR / "checkout_pause.jsonl"
         if log.exists():
             log.unlink()
@@ -95,7 +97,7 @@ class TestFailures(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         report = json.loads(proc.stdout)
         self.assertTrue(any(item.get("skipped") == "not_approved" for item in report))
-        allowed = self.page("checkout.html")
+        allowed = self.page("checkout_flagged.html")
         state_ok = TaskState("Click Checkout", "Click Checkout", 0, [], [], None, "stub", None)
         run_episode(allowed, state_ok, decide, lambda actions: True, 3)
         self.assertEqual(allowed.locator("#out").inner_text(), "Order placed")

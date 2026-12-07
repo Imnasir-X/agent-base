@@ -1,4 +1,7 @@
-"""Do-nothing must score 0. Random must score near 0. Heuristic stays in the 50-70% band."""
+"""Do-nothing must score 0. Random must score near 0. The heuristic's core score stays in band.
+
+The traps suite (no visible cue between trap and target) is reported separately and not scored here.
+"""
 import random
 import sys
 import unittest
@@ -35,11 +38,13 @@ class TestControls(unittest.TestCase):
     def test_heuristic_scores_in_band(self):
         config.STUB_MODE = "heuristic"
         stats = run_eval(1)
-        rate = stats["success_rate"]["mean"]
+        rate = stats["suites"]["core"]["success_rate"]["mean"]
         detail = [(row["name"], row["successes"]) for row in stats["tasks"]]
-        print("heuristic", stats["success_rate"], detail)
-        self.assertGreaterEqual(rate, 0.5, detail)
-        self.assertLessEqual(rate, 0.7, detail)
+        print("heuristic", stats["suites"], detail)
+        # 2026-12-08: core is 20 tasks once the 8 no-cue tasks moved to traps.
+        self.assertGreaterEqual(rate, 0.7, detail)
+        self.assertLessEqual(rate, 0.95, detail)
+        self.assertIn("traps", stats["suites"])
 
 
 if __name__ == "__main__":
