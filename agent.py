@@ -1,6 +1,6 @@
 """The loop. It does not import Playwright, a model SDK, or the filesystem.
 
-decide, observe, execute_turn, log, advance, and planner are the only calls.
+decide, validate, ground, observe, execute_turn, log, advance, and planner are the calls.
 Success and reward are judged after the run by the caller (eval_runner).
 approver is None for ordinary actions. Targets marked requires_approval still pause.
 """
@@ -8,6 +8,8 @@ import time
 import uuid
 
 from actions import execute_turn
+from action_schema import validate_all
+from grounding import ground_all
 import guard
 from logger import log_turn_end, log_turn_start, remember, scrub
 from perception import observe
@@ -77,7 +79,7 @@ def run_episode(page, state, decide, approver=None, max_steps: int = 5, answerer
         actions = []
         error = None
         try:
-            actions = list(decide(obs, state))
+            actions = ground_all(validate_all(decide(obs, state)), obs.elements)
         except Exception as exc:
             error = "model:" + scrub(str(exc))[:300]
         turn_id = uuid.uuid4().hex[:12]

@@ -51,6 +51,8 @@ def is_risky(actions, observation) -> bool:
         params = action.params or {}
         if action.type in ("type", "fill_secret") and params.get("submit"):
             return True
+        if action.type == "click_xy":
+            return True  # a raw point that grounding could not snap: target unknown
         if action.type == "key" and str(params.get("key") or "").lower() in ("enter", "return"):
             return True
         if action.type not in ("click_element", "approval_needed"):

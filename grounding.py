@@ -1,0 +1,59 @@
+"""Ground a model's target onto the page. Pure: no browser imports.
+
+DOM first: a click_element whose id is on the page is used as is; a stale id
+with a label is re-matched by text. VLM fallback: a click_xy point is snapped
+to the smallest interactive element containing it, or the nearest one within
+SNAP_RADIUS pixels. An unsnapped point stays click_xy, which the approver
+treats as risky. The path taken is written to params["grounded_by"].
+"""
+from actions import Action
+
+SNAP_RADIUS = 24
+
+
+def _gap(x: float, y: float, el: dict) -> float:
+    dx = max(el["x"] - x, 0, x - (el["x"] + el["w"]))
+    dy = max(el["y"] - y, 0, y - (el["y"] + el["h"]))
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def snap(x: float, y: float, elements, radius: float = SNAP_RADIUS) -> dict | None:
+    boxes = [el for el in elements or [] if all(key in el for key in ("x", "y", "w", "h"))]
+    inside = [el for el in boxes if _gap(x, y, el) == 0]
+    if inside:
+        return min(inside, key=lambda el: el["w"] * el["h"])
+    near = sorted(boxes, key=lambda el: _gap(x, y, el))
+    if near and _gap(x, y, near[0]) <= radius:
+        return near[0]
+    return None
+
+
+def _by_text(label: str, elements) -> dict | None:
+    want = (label or "").strip().lower()
+    if not want:
+        return None
+    exact = [el for el in elements if (el.get("text") or "").strip().lower() == want]
+    return exact[0] if len(exact) == 1 else None
+
+
+def ground(action: Action, elements) -> Action:
+    params = dict(action.params or {})
+    elements = list(elements or [])
+    if action.type == "click_element":
+        if any(el.get("id") == params.get("id") for el in elements):
+            return Action("click_element", {**params, "grounded_by": "dom"})
+        match = _by_text(params.get("text", ""), elements)
+        if match:
+            return Action("click_element", {**params, "id": match["id"], "grounded_by": "dom_text"})
+        return Action("click_element", {**params, "grounded_by": "dom_missing"})
+    if action.type == "click_xy":
+        match = snap(float(params["x"]), float(params["y"]), elements)
+        if match:
+            return Action("click_element", {"id": match["id"], "text": match.get("text", ""),
+                                            "x": params["x"], "y": params["y"], "grounded_by": "vlm_snap"})
+        return Action("click_xy", {**params, "grounded_by": "vlm_xy"})
+    return action
+
+
+def ground_all(actions, elements) -> list[Action]:
+    return [ground(action, elements) for action in actions]

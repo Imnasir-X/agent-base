@@ -11,6 +11,7 @@ import urllib.request
 
 import config
 from actions import Action
+from action_schema import InvalidAction, validate_all
 
 
 def decide(observation, state) -> list[Action]:
@@ -50,8 +51,9 @@ def _prompt(observation, state) -> str:
         "Do not return bounding boxes. "
         "Return exactly one next action. Use an element id from the list. Do not repeat last_failure. "
         "If requires_approval is true, return approval_needed instead of click_element. "
-        "Allowed types: click_element, type, select, key, scroll, goto, wait, done, approval_needed. "
+        "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, done, approval_needed. "
         "click_element params need id. type params need id and text. select params need id and option. "
+        "Only if the target has no id in the list, use click_xy with screenshot pixel x and y. "
         f"State: {json.dumps(summary, ensure_ascii=False)}. "
         f"Elements: {json.dumps(elements, ensure_ascii=False)}."
     )
@@ -116,12 +118,9 @@ def _parse(payload: dict) -> list[Action]:
         raws = [data]
     else:
         raise ValueError(f"model shape: {text[:180]}")
-    actions = []
-    for raw in raws:
-        if not isinstance(raw, dict) or "type" not in raw:
-            raise ValueError(f"model action: {text[:180]}")
-        params = raw.get("params") if isinstance(raw.get("params"), dict) else {}
-        actions.append(Action(str(raw["type"]), dict(params)))
-    if not actions:
+    if not raws:
         raise ValueError("model returned no actions")
-    return actions
+    try:
+        return validate_all(raws)
+    except InvalidAction as exc:
+        raise ValueError(f"model action: {exc}") from None

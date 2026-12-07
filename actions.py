@@ -1,8 +1,6 @@
-"""Action list in, result list out. Clicks use [data-agent-id], not coordinates.
-
-COMPOSITES is the one mutable global. register_composite and skills.install write it.
-A turn only reads it.
-"""
+"""Action list in, result list out. Clicks use [data-agent-id]; click_xy (page.mouse)
+runs only when grounding.py could not snap the point. COMPOSITES is the one mutable
+global; register_composite and skills.install write it, a turn only reads it."""
 from dataclasses import dataclass
 from typing import Any, Callable
 import config
@@ -116,6 +114,11 @@ def _other(page, kind, params):
         page.goto(str(params.get("url", "")), wait_until="domcontentloaded", timeout=5000)
         ok = page.url != before
         return ActionResult(ok, "" if ok else "no_url_change")
+    if kind == "click_xy":
+        before = _snap(page)
+        page.mouse.click(float(params["x"]), float(params["y"]))
+        page.wait_for_timeout(100)
+        return _judge(page, before)
     if kind == "key":
         before = _snap(page)
         page.keyboard.press(str(params.get("key", "Enter")))
@@ -142,6 +145,6 @@ def _composite(page, params):
 def _bind(kind):
     return lambda page, params: _other(page, kind, params)
 _RUN = {"click_element": _click, "type": _type, "select": _select, "composite": _composite}
-_RUN.update({kind: _bind(kind) for kind in ("key", "scroll", "goto", "wait", "done", "approval_needed")})
+_RUN.update({kind: _bind(kind) for kind in ("key", "click_xy", "scroll", "goto", "wait", "done", "approval_needed")})
 def register_action(kind, fn):
     _RUN[kind] = fn
