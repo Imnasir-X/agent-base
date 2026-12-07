@@ -35,7 +35,8 @@ class TestApproverUnit(unittest.TestCase):
         checkout = _obs([{"id": 1, "text": "Checkout"}])
         confirm = _obs([{"id": 2, "text": "Confirm"}])
         order = _obs([{"id": 3, "text": "Confirm order"}])
-        click = lambda eid: [Action("click_element", {"id": eid})]
+        def click(eid):
+            return [Action("click_element", {"id": eid})]
         self.assertTrue(is_risky(click(1), checkout))
         self.assertFalse(is_risky(click(2), confirm))
         self.assertTrue(is_risky(click(3), order))
