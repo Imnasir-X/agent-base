@@ -15,6 +15,7 @@ class TaskState:
     pending_approval: list | None
     model_name: str
     last_failure: dict | None
+    hints: dict | None = None  # planner.context(): skills and memory for the prompt
 
 
 def advance(state: TaskState, actions: list[Action], results: list[ActionResult]) -> None:

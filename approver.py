@@ -51,6 +51,10 @@ def is_risky(actions, observation) -> bool:
         params = action.params or {}
         if action.type in ("type", "fill_secret") and params.get("submit"):
             return True
+        if action.type == "composite":
+            if _composite_risky(action, observation):
+                return True
+            continue
         if action.type == "click_xy":
             return True  # a raw point that grounding could not snap: target unknown
         if action.type == "key" and str(params.get("key") or "").lower() in ("enter", "return"):
@@ -66,6 +70,16 @@ def is_risky(actions, observation) -> bool:
         if _danger(f"{el.get('context') or ''} {el.get('form_action') or ''}"):
             return True
     return False
+
+
+def _composite_risky(action, observation) -> bool:
+    """Check every step of a skill. A composite that is not a known skill is risky."""
+    from skills import expand
+    try:
+        steps = expand(str(action.params.get("name") or ""), action.params.get("params") or {})
+    except (KeyError, ValueError):
+        return True
+    return is_risky(steps, observation)
 
 
 def approve(actions, observation, mode: str | None = None) -> bool:

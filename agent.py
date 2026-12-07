@@ -13,7 +13,7 @@ from grounding import ground_all
 import guard
 from logger import log_turn_end, log_turn_start, remember, scrub
 from perception import observe
-from planner import next_subgoal
+from planner import context, next_subgoal
 from state import advance
 
 
@@ -76,6 +76,8 @@ def run_episode(page, state, decide, approver=None, max_steps: int = 5, answerer
             log_turn_end(turn_id, state.step, [], int((time.perf_counter() - started) * 1000), 0, stop)
             break
         state.subgoal = next_subgoal(state, obs)
+        if state.hints is None:
+            state.hints = context(state.task, obs.url)
         actions = []
         error = None
         try:

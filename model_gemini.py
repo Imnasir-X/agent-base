@@ -38,6 +38,8 @@ def _prompt(observation, state) -> str:
         "subgoal": state.subgoal,
         "last_3_actions": state.completed[-3:],
         "last_failure": state.last_failure,
+        "skills": (state.hints or {}).get("skills", []),
+        "past_successful_steps": (state.hints or {}).get("memory", []),
     }
     elements = [
         {
@@ -53,6 +55,7 @@ def _prompt(observation, state) -> str:
         "If requires_approval is true, return approval_needed instead of click_element. "
         "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, done, approval_needed. "
         "click_element params need id. type params need id and text. select params need id and option. "
+        "A skill may be called as {\"type\":\"composite\",\"name\":...,\"params\":{...}}. "
         "Only if the target has no id in the list, use click_xy with screenshot pixel x and y. "
         f"State: {json.dumps(summary, ensure_ascii=False)}. "
         f"Elements: {json.dumps(elements, ensure_ascii=False)}."

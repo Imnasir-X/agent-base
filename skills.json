@@ -1,0 +1,16 @@
+[
+  {"name": "type_and_submit", "description": "Type text into one field, then press Enter to submit.",
+   "triggers": ["submit", "enter", "search"], "params": ["id", "text"],
+   "steps": [{"type": "type", "params": {"id": "{id}", "text": "{text}", "submit": true}}]},
+  {"name": "fill_two_fields", "description": "Type into two fields in order, without submitting.",
+   "triggers": ["type", "into", "fill"], "params": ["id1", "text1", "id2", "text2"],
+   "steps": [{"type": "type", "params": {"id": "{id1}", "text": "{text1}"}},
+             {"type": "type", "params": {"id": "{id2}", "text": "{text2}"}}]},
+  {"name": "scroll_and_click", "description": "Scroll an element into view, then click it.",
+   "triggers": ["finish", "bottom", "scroll", "more"], "params": ["id"],
+   "steps": [{"type": "scroll", "params": {"id": "{id}"}}, {"type": "click_element", "params": {"id": "{id}"}}]},
+  {"name": "check_then_click", "description": "Tick a checkbox, then click a button.",
+   "triggers": ["agree", "terms", "human", "check"], "params": ["box_id", "button_id"],
+   "steps": [{"type": "click_element", "params": {"id": "{box_id}"}},
+             {"type": "click_element", "params": {"id": "{button_id}"}}]}
+]

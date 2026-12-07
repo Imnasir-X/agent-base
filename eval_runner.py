@@ -7,7 +7,6 @@ they are reported on their own line and never folded into the core score.
 """
 import argparse
 import json
-import statistics
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -60,9 +59,11 @@ def load_tasks(suite: str | None = None) -> list[dict]:
 
 
 def run_eval(runs: int = 3, suite: str = "all") -> dict:
+    import skills
     from vault import install as install_vault
     config.ensure_dirs()
     install_vault()
+    skills.install()
     tasks = load_tasks(suite)
     httpd = serve()
     port = httpd.server_address[1]
@@ -95,6 +96,7 @@ def _one(context, port, task, run_i, decide, blocked) -> dict:
     page = context.new_page()
     page.route("**/*", lambda route: _guard(route, blocked))
     page.goto(f"http://127.0.0.1:{port}/{task['start']}")
+    start_url = page.url
     state = TaskState(task["goal"], task["goal"], 0, [], [], None, model_label(), None)
     log_episode("episode_start", {"task": task["name"], "goal": task["goal"], "start": page.url, "model": model_label()})
     episode = run_episode(page, state, decide, approve, int(task.get("max_steps") or config.MAX_STEPS))
@@ -103,9 +105,16 @@ def _one(context, port, task, run_i, decide, blocked) -> dict:
     score = reward(episode)
     log_episode("episode_end", {"success": bool(ok), "reward": score, "turns": episode["num_turns"],
                                 "latency_ms": episode["latency_ms"], "final_url": page.url})
+    _remember(task["goal"], start_url, state, ok)
     page.close()
     return {"name": task["name"], "suite": task.get("suite", "core"), "run": run_i, "success": int(ok),
             "turns": episode["num_turns"], "latency": episode["latency_ms"], "reward": round(score, 4)}
+
+
+def _remember(goal, url, state, ok) -> None:
+    import agent_memory
+    if agent_memory.enabled():
+        agent_memory.record(goal, url, state.completed, bool(ok))
 
 
 def main():
