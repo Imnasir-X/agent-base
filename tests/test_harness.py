@@ -11,16 +11,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import config
-from actions import Action, ActionResult, execute_turn
-from agent import approved, run_episode
-from eval_checks import run_check
-from model_real import parse_actions
-from model_stub import _TYPE, _math_pair, decide
-from perception import observe
+from agent_base import config
+from agent_base.actions import Action, ActionResult, execute_turn
+from agent_base.agent import approved, run_episode
+from agent_base.eval_checks import run_check
+from agent_base.model_real import parse_actions
+from agent_base.model_stub import _TYPE, _math_pair, decide
+from agent_base.perception import observe
 from PIL import Image
-from reward import reward
-from state import TaskState, advance
+from agent_base.reward import reward
+from agent_base.state import TaskState, advance
 
 
 def _lines(path: Path) -> int:
@@ -32,15 +32,16 @@ class TestShape(unittest.TestCase):
         modules = [
             "agent", "actions", "perception", "state", "logger", "reward",
             "model_stub", "model_real", "planner", "eval_checks", "eval_runner", "main",
+            "grounding", "mai_ui", "model_local_vlm", "model_ollama", "eval_reporting",
         ]
         for name in modules:
-            __import__(name)
+            __import__(f"agent_base.{name}")
         self.assertIsNot(inspect.signature(observe).return_annotation, inspect.Signature.empty)
         self.assertIsNot(inspect.signature(decide).return_annotation, inspect.Signature.empty)
         self.assertIsNot(inspect.signature(execute_turn).return_annotation, inspect.Signature.empty)
 
     def test_agent_has_no_playwright_or_sdk(self):
-        tree = ast.parse((ROOT / "agent.py").read_text(encoding="utf-8"))
+        tree = ast.parse((ROOT / "src" / "agent_base" / "agent.py").read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom):
                 self.assertNotIn("playwright", node.module or "")
@@ -56,20 +57,30 @@ class TestShape(unittest.TestCase):
         for name in [
             "config.py", "main.py", "agent.py", "perception.py", "actions.py", "state.py",
             "planner.py", "logger.py", "reward.py", "model_stub.py", "model_real.py", "model_gemini.py", "model_qwen.py",
-            "eval_checks.py", "eval_runner.py", "replay.py",
+            "eval_checks.py", "eval_runner.py", "eval_reporting.py", "replay.py",
+            "grounding.py", "mai_ui.py", "model_local_vlm.py",
+            "model_ollama.py",
             "session.py", "login_once.py", "vault.py", "approver.py", "ask_user.py", "guard.py",
             "behavior.py", "hurdle.py", "plan.py", "plan_run.py", "plan_report.py",
             "planner_prompt.py", "plan_stability.py", "plan_gate.py",
             "element_context.py", "eval_grant.py",
         ]:
-            self.assertLessEqual(_lines(ROOT / name), 150, name)
+            self.assertLessEqual(_lines(ROOT / "src" / "agent_base" / name), 150, name)
 
     def test_qwen_is_the_local_brain(self):
         self.assertEqual(config.QWEN_DIR.name, "Qwen3-VL-2B-Instruct")
         config.MODEL = "qwen"
         try:
-            from main import load_decide
-            self.assertEqual(load_decide().__module__, "model_qwen")
+            from agent_base.main import load_decide
+            self.assertEqual(load_decide().__module__, "agent_base.model_qwen")
+        finally:
+            config.MODEL = "stub"
+
+    def test_ollama_is_the_local_brain(self):
+        config.MODEL = "ollama"
+        try:
+            from agent_base.main import load_decide
+            self.assertEqual(load_decide().__module__, "agent_base.model_ollama")
         finally:
             config.MODEL = "stub"
 
@@ -83,9 +94,14 @@ class TestShape(unittest.TestCase):
     def test_parse_actions_and_approver(self):
         payload = {"output_text": json.dumps({"actions": [{"type": "done", "params": {}}]})}
         self.assertEqual(parse_actions(payload)[0].type, "done")
-        from model_gemini import _parse
+        from agent_base.model_gemini import _parse
+        from agent_base.model_qwen import _reply, decide as qwen_decide
         gemini = {"candidates": [{"content": {"parts": [{"text": "{\"actions\":[{\"type\":\"done\",\"params\":{}}]}"}]}}]}
         self.assertEqual(_parse(gemini)[0].type, "done")
+        qwen = {"choices": [{"message": {"content": "{\"next_action\":\"click_element\",\"params\":{\"id\":2}}"}}]}
+        normalized = _reply(qwen)
+        self.assertEqual(_parse({"candidates": [{"content": {"parts": [{"text": normalized}]}}]})[0].params["id"], 2)
+        self.assertEqual(qwen_decide(None, type("S", (), {"subgoal": "done"})())[0].type, "done")
         bare = {"candidates": [{"content": {"parts": [{"text": "[{\"type\":\"click_element\",\"params\":{\"id\":2}}]"}]}}]}
         self.assertEqual(_parse(bare)[0].params["id"], 2)
         single = {"candidates": [{"content": {"parts": [{"text": "{\"action\":{\"type\":\"click_element\",\"params\":{\"id\":19}}}"}]}}]}
@@ -94,14 +110,16 @@ class TestShape(unittest.TestCase):
         self.assertFalse(approved([Action("click_element", {"id": 1})], lambda actions: False))
 
     def test_twenty_tasks(self):
-        tasks = json.loads((ROOT / "eval_tasks.json").read_text(encoding="utf-8"))
+        tasks = json.loads(
+            (ROOT / "data" / "evaluation" / "eval_tasks.json").read_text(encoding="utf-8")
+        )
         self.assertGreaterEqual(len(tasks), 20)
 
 
 class TestBrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from eval_runner import serve
+        from agent_base.eval_runner import serve
         from playwright.sync_api import sync_playwright
         cls.httpd = serve()
         cls.port = cls.httpd.server_address[1]
@@ -151,6 +169,20 @@ class TestBrowser(unittest.TestCase):
         typed = execute_turn(page, [Action("type", {"id": box["id"], "text": "hello"})])[0]
         self.assertTrue(typed.success, typed.reason)
         self.assertEqual(page.locator("#search").input_value(), "hello")
+
+    def test_unplanned_episode_finishes_after_done(self):
+        page = self.page("home.html")
+
+        def finish_after_click(obs, state):
+            if state.step:
+                return [Action("done", {})]
+            about = next(el for el in obs.elements if "About" in el["text"])
+            return [Action("click_element", {"id": about["id"]})]
+
+        state = TaskState("Click About", "Click About", 0, [], [], None, "test", None)
+        episode = run_episode(page, state, finish_after_click, None, 3)
+        self.assertTrue(episode["success"])
+        self.assertIn("about.html", page.url)
 
     def test_m3_som_and_stable_hash(self):
         page = self.page("home.html")

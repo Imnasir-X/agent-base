@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Admin Benchmark</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; margin: 2rem auto; max-width: 1000px; padding: 0 1rem; }
+    button, input { font: inherit; margin: .25rem; padding: .4rem; }
+    table { border-collapse: collapse; margin-top: 1rem; width: 100%; }
+    td, th { border: 1px solid #bbb; padding: .5rem; text-align: left; }
+    [hidden] { display: none !important; }
+    #modal, #session-overlay { background: white; border: 2px solid #333; box-shadow: 0 0 0 100vmax #0008; left: 50%; max-width: 32rem; padding: 1.5rem; position: fixed; top: 20%; transform: translateX(-50%); z-index: 3; }
+    #session-overlay { z-index: 4; }
+    nav { margin-bottom: 1rem; }
+    #status { min-height: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Local Admin</h1>
+  <nav aria-label="Admin sections">
+    <button id="users-tab" type="button">Users</button>
+    <button id="products-tab" type="button">Products</button>
+  </nav>
+  <p id="status" role="status"></p>
+
+  <main id="users-panel">
+    <h2>Users</h2>
+    <form id="user-form">
+      <label id="user-name-label" for="user-name-0">Name</label>
+      <input class="user-name" id="user-name-0" name="user-name-0" autocomplete="off">
+      <label id="user-email-label" for="user-email-0">Email</label>
+      <input class="user-email" id="user-email-0" name="user-email-0" autocomplete="off">
+      <button id="user-save" type="button">Save user</button>
+    </form>
+    <label for="user-search">Search users</label>
+    <input id="user-search" autocomplete="off">
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="user-rows"></tbody>
+    </table>
+    <button id="users-prev" type="button">Previous users page</button>
+    <span id="users-page"></span>
+    <button id="users-next" type="button">Next users page</button>
+  </main>
+
+  <main id="products-panel" hidden>
+    <h2>Products</h2>
+    <label for="product-search">Search products</label>
+    <input id="product-search" autocomplete="off">
+    <table>
+      <thead><tr><th>SKU</th><th>Name</th><th>Stock</th><th>Price</th><th>Action</th></tr></thead>
+      <tbody id="product-rows"></tbody>
+    </table>
+    <button id="products-prev" type="button">Previous products page</button>
+    <span id="products-page"></span>
+    <button id="products-next" type="button">Next products page</button>
+  </main>
+
+  <section id="modal" role="dialog" aria-modal="true" hidden>
+    <h2 id="modal-title"></h2>
+    <div id="modal-content"></div>
+    <button id="confirm-action" type="button">Confirm</button>
+    <button id="cancel-action" type="button">Cancel</button>
+  </section>
+  <section id="session-overlay" role="dialog" aria-modal="true" hidden>
+    <h2>Session expired</h2>
+    <p>Your local admin session expired. Resume to continue.</p>
+    <button id="resume-session" type="button">Resume session</button>
+  </section>
+
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const state = {
+      userPage: 1, productPage: 1, userQuery: "", productQuery: "",
+      formIndex: 0, activeTab: "users", pending: null
+    };
+
+    async function api(path, method = "GET", data = null) {
+      const options = { method, headers: {} };
+      if (data !== null) {
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(data);
+      }
+      const response = await fetch(path, options);
+      const result = await response.json();
+      if (response.status === 401) {
+        byId("session-overlay").hidden = false;
+        throw new Error("Session expired");
+      }
+      if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+      return result;
+    }
+
+    function cell(row, value) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      row.appendChild(td);
+      return td;
+    }
+
+    async function loadUsers() {
+      try {
+        const query = new URLSearchParams({ q: state.userQuery, page: state.userPage });
+        const data = await api(`/api/users?${query}`);
+        const rows = byId("user-rows");
+        rows.replaceChildren();
+        for (const user of data.rows) {
+          const row = document.createElement("tr");
+          cell(row, user.name);
+          cell(row, user.email);
+          cell(row, user.role);
+          cell(row, user.active ? "Active" : "Inactive");
+          const action = cell(row, "");
+          if (user.active) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = `Deactivate ${user.email}`;
+            button.addEventListener("click", () => confirmDeactivate(user.email));
+            action.appendChild(button);
+          }
+          rows.appendChild(row);
+        }
+        state.userPage = data.page;
+        byId("users-page").textContent = `Page ${data.page} of ${data.pages}`;
+        byId("users-prev").disabled = data.page <= 1;
+        byId("users-next").disabled = data.page >= data.pages;
+      } catch (error) {
+        if (error.message !== "Session expired") byId("status").textContent = error.message;
+      }
+    }
+
+    async function loadProducts() {
+      try {
+        const query = new URLSearchParams({ q: state.productQuery, page: state.productPage });
+        const data = await api(`/api/products?${query}`);
+        const rows = byId("product-rows");
+        rows.replaceChildren();
+        for (const product of data.rows) {
+          const row = document.createElement("tr");
+          cell(row, product.sku);
+          cell(row, product.name);
+          cell(row, String(product.stock));
+          cell(row, `$${(product.price_cents / 100).toFixed(2)}`);
+          const action = cell(row, "");
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = `Edit stock ${product.sku} (stock ${product.stock})`;
+          button.addEventListener("click", () => editStock(product));
+          action.appendChild(button);
+          rows.appendChild(row);
+        }
+        state.productPage = data.page;
+        byId("products-page").textContent = `Page ${data.page} of ${data.pages}`;
+        byId("products-prev").disabled = data.page <= 1;
+        byId("products-next").disabled = data.page >= data.pages;
+      } catch (error) {
+        if (error.message !== "Session expired") byId("status").textContent = error.message;
+      }
+    }
+
+    function setFormIndex() {
+      const nameId = `user-name-${state.formIndex}`;
+      const emailId = `user-email-${state.formIndex}`;
+      byId("user-name-label").htmlFor = nameId;
+      byId("user-email-label").htmlFor = emailId;
+      const name = document.querySelector(".user-name");
+      const email = document.querySelector(".user-email");
+      name.id = name.name = nameId;
+      email.id = email.name = emailId;
+    }
+
+    function openModal(title, content, buttonText, pending) {
+      byId("modal-title").textContent = title;
+      byId("modal-content").replaceChildren(content);
+      byId("confirm-action").textContent = buttonText;
+      byId("confirm-action").removeAttribute("aria-label");
+      state.pending = pending;
+      byId("modal").hidden = false;
+    }
+
+    function confirmDeactivate(email) {
+      const content = document.createElement("p");
+      content.textContent = `Deactivate user ${email}?`;
+      openModal(`Deactivate user ${email}?`, content, "Confirm deactivate", { kind: "deactivate", email });
+    }
+
+    function editStock(product) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.id = `stock-${product.sku}`;
+      input.name = input.id;
+      input.value = String(product.stock);
+      label.htmlFor = input.id;
+      label.textContent = `New stock for ${product.sku}`;
+      const content = document.createElement("div");
+      content.append(label, input);
+      openModal(`Edit stock ${product.sku}`, content, "Save stock", {
+        kind: "stock", sku: product.sku, input: input.id
+      });
+    }
+
+    byId("user-save").addEventListener("click", async () => {
+      const button = byId("user-save");
+      const name = byId(`user-name-${state.formIndex}`).value.trim();
+      const email = byId(`user-email-${state.formIndex}`).value.trim();
+      button.disabled = true;
+      button.setAttribute("aria-label", `Saving user ${email}`);
+      byId("status").textContent = `Saving user ${email}...`;
+      try {
+        await api("/api/users", "POST", { name, email });
+        button.setAttribute("aria-label", `Saved user ${email}`);
+        byId("status").textContent = `Saved user ${email}`;
+        state.formIndex += 1;
+        setFormIndex();
+        byId(`user-name-${state.formIndex}`).value = "";
+        byId(`user-email-${state.formIndex}`).value = "";
+        await loadUsers();
+      } catch (error) {
+        button.setAttribute("aria-label", error.message);
+        byId("status").textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    byId("user-form").addEventListener("input", () => {
+      byId("user-save").removeAttribute("aria-label");
+    });
+
+    byId("confirm-action").addEventListener("click", async () => {
+      const pending = state.pending;
+      if (!pending) return;
+      const button = byId("confirm-action");
+      button.disabled = true;
+      button.setAttribute("aria-label", "Saving change");
+      try {
+        if (pending.kind === "deactivate") {
+          await api("/api/users/deactivate", "POST", { email: pending.email });
+          byId("status").textContent = `Deactivated ${pending.email}`;
+          await loadUsers();
+        } else {
+          const stock = Number(byId(pending.input).value);
+          await api("/api/products/stock", "POST", { sku: pending.sku, stock });
+          byId("status").textContent = `Updated stock for ${pending.sku}`;
+          await loadProducts();
+        }
+        byId("modal").hidden = true;
+        state.pending = null;
+      } catch (error) {
+        button.setAttribute("aria-label", error.message);
+        byId("status").textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    byId("cancel-action").addEventListener("click", () => {
+      byId("modal").hidden = true;
+      state.pending = null;
+    });
+    byId("users-tab").addEventListener("click", () => {
+      state.activeTab = "users";
+      byId("users-panel").hidden = false;
+      byId("products-panel").hidden = true;
+      loadUsers();
+    });
+    byId("products-tab").addEventListener("click", () => {
+      state.activeTab = "products";
+      byId("users-panel").hidden = true;
+      byId("products-panel").hidden = false;
+      loadProducts();
+    });
+    byId("user-search").addEventListener("input", () => {
+      state.userQuery = byId("user-search").value;
+      state.userPage = 1;
+      loadUsers();
+    });
+    byId("product-search").addEventListener("input", () => {
+      state.productQuery = byId("product-search").value;
+      state.productPage = 1;
+      loadProducts();
+    });
+    byId("users-prev").addEventListener("click", () => { state.userPage--; loadUsers(); });
+    byId("users-next").addEventListener("click", () => { state.userPage++; loadUsers(); });
+    byId("products-prev").addEventListener("click", () => { state.productPage--; loadProducts(); });
+    byId("products-next").addEventListener("click", () => { state.productPage++; loadProducts(); });
+    byId("resume-session").addEventListener("click", async () => {
+      try {
+        await api("/api/session/resume", "POST", {});
+        byId("session-overlay").hidden = true;
+        byId("status").textContent = "Session resumed";
+        if (state.activeTab === "users") await loadUsers();
+        else await loadProducts();
+      } catch (error) {
+        byId("status").textContent = error.message;
+      }
+    });
+
+    setFormIndex();
+    loadUsers();
+  </script>
+</body>
+</html>

@@ -10,19 +10,19 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import config
-import guard
-from actions import Action
-from agent import run_episode
-from approver import approve, is_risky
-from eval_checks import finish, run_check
-from hurdle import score
-from eval_runner import serve
-from logger import log_check, log_turn_end, remember
-from model_stub import decide
-from perception import observe
-from state import TaskState
-from vault import install
+from agent_base import config
+from agent_base import guard
+from agent_base.actions import Action
+from agent_base.agent import run_episode
+from agent_base.approver import approve, is_risky
+from agent_base.eval_checks import finish, run_check
+from agent_base.hurdle import score
+from agent_base.eval_runner import serve
+from agent_base.logger import log_check, log_turn_end, remember
+from agent_base.model_stub import decide
+from agent_base.perception import observe
+from agent_base.state import TaskState
+from agent_base.vault import install
 
 SECRET = "vq7-text-secret-zz"
 
@@ -37,6 +37,7 @@ class TestCommitRules(unittest.TestCase):
         self.assertFalse(is_risky([Action("type", {"id": 1, "text": "hello"})], blank))
         self.assertTrue(is_risky([Action("type", {"id": 1, "text": "hello", "submit": True})], blank))
         self.assertTrue(is_risky([Action("fill_secret", {"id": 1, "secret_name": "GATE", "submit": True})], blank))
+        self.assertTrue(is_risky([Action("approval_needed", {})], blank))
         self.assertTrue(is_risky([Action("key", {"key": "Enter"})], blank))
         pay_form = _obs([{"id": 4, "tag": "button", "text": "OK", "context": "", "form_action": "/pay"}])
         self.assertTrue(is_risky([Action("click_element", {"id": 4})], pay_form))

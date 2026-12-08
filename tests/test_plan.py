@@ -12,17 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(ROOT))
 
-import config
-from actions import Action
-from agent import run_episode
-from approver import approve
-from plan import attach, slots_for, validate
-from plan_report import measure
-from planner_prompt import PROMPT
-from state import TaskState
+from agent_base import config
+from agent_base.actions import Action
+from agent_base.agent import run_episode
+from agent_base.approver import approve
+from agent_base.plan import attach, on_fail, on_pass, slots_for, validate
+from agent_base.plan_report import measure
+from agent_base.planner_prompt import PROMPT
+from agent_base.state import TaskState
 
 ROW = {"name": "Ada", "email": "ada@example.com", "role": "Admin"}
-TEMPLATE = json.loads((ROOT / "plans" / "create_user.json").read_text(encoding="utf-8"))
+TEMPLATE = json.loads(
+    (ROOT / "data" / "plans" / "create_user.json").read_text(encoding="utf-8")
+)
 
 
 def _find(obs, pred):
@@ -65,7 +67,9 @@ def _decide(page, names, calls, outs):
 class TestPlanContract(unittest.TestCase):
     def test_template_and_prompt_and_measure(self):
         self.assertEqual(validate(TEMPLATE), [])
-        tasks = json.loads((ROOT / "eval_tasks.json").read_text(encoding="utf-8"))
+        tasks = json.loads(
+            (ROOT / "data" / "evaluation" / "eval_tasks.json").read_text(encoding="utf-8")
+        )
         self.assertNotIn("users.html", json.dumps(tasks))
         self.assertIn("value_equals", PROMPT)
         self.assertIn("Do not emit {notes.field}", PROMPT)
@@ -81,7 +85,7 @@ class TestPlanContract(unittest.TestCase):
         self.assertEqual(report["subgoal_pass_rate"], {"Fill": 1.0, "Save": 0.5})
         self.assertEqual(report["fixture_pass_rate"], 0.5)
         self.assertEqual(report["fixture_stdev"], 0.5)
-        from plan_report import missing_slots, try_attach
+        from agent_base.plan_report import missing_slots, try_attach
         state = TaskState("Goal", "Goal", 0, [], [], None, "s", None)
         bad = {"subgoals": [{"text": "A", "check": {"type": "nope"}}]}
         self.assertFalse(try_attach(state, bad, {}))
@@ -93,7 +97,7 @@ class TestPlanContract(unittest.TestCase):
         self.assertEqual(state.subgoal, "A")
 
     def test_prompt_can_hide_duplicate_place(self):
-        from model_gemini import _prompt
+        from agent_base.model_gemini import _prompt
         obs = type("Obs", (), {"elements": [
             {"id": 1, "tag": "button", "text": "Save", "under": "Draft copy", "in": "user", "pos": "1 of 2"},
             {"id": 2, "tag": "button", "text": "Save", "under": "Users", "in": "user", "pos": "2 of 2"},
@@ -110,7 +114,7 @@ class TestPlanContract(unittest.TestCase):
         config.SHOW_CONTEXT = True
 
     def test_planned_prompt_carries_bound_values(self):
-        from model_gemini import _prompt
+        from agent_base.model_gemini import _prompt
         obs = type("Obs", (), {"elements": []})()
         bare = TaskState("Click Finish", "Click Finish", 0, [], [], None, "s", None)
         plain = _prompt(obs, bare)
@@ -126,7 +130,7 @@ class TestPlanContract(unittest.TestCase):
         self.assertNotIn("Return exactly one next action", shown)
 
     def test_stub_picks_the_first_save(self):
-        from plan_stability import _decide
+        from agent_base.plan_stability import _decide
         obs = type("Obs", (), {"elements": [
             {"id": 7, "tag": "button", "text": "Save"},
             {"id": 8, "tag": "button", "text": "Save"},
@@ -136,7 +140,7 @@ class TestPlanContract(unittest.TestCase):
         self.assertEqual(action.params["id"], 7)
 
     def test_eval_grants_only_an_opted_in_benign_submit(self):
-        from eval_grant import approve_task
+        from agent_base.eval_grant import approve_task
         path = config.LOG_DIR / "eval_grant_test.jsonl"
         if path.exists():
             path.unlink()
@@ -152,6 +156,16 @@ class TestPlanContract(unittest.TestCase):
             "id": 1, "tag": "button", "text": "Pay", "submit": True, "context": "", "form_action": "",
         }]})()
         self.assertFalse(approve_task(task, submit, pay))
+        labels = (
+            "Publish", "Remove", "Confirm", "Delete?", "Pay৳500",
+            "\u09a1\u09bf\u09b2\u09bf\u099f",
+        )
+        for label in labels:
+            risky = type("Obs", (), {"elements": [{
+                "id": 1, "tag": "button", "text": label, "submit": True,
+                "context": "", "form_action": "",
+            }]})()
+            self.assertFalse(approve_task(task, submit, risky), label)
         other = {"name": "checkout_gate"}
         checkout = type("Obs", (), {"elements": [{
             "id": 1, "tag": "button", "text": "Checkout", "context": "", "form_action": "",
@@ -163,7 +177,7 @@ class TestPlanRun(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from playwright.sync_api import sync_playwright
-        from eval_runner import serve
+        from agent_base.eval_runner import serve
         cls.httpd = serve()
         cls.port = cls.httpd.server_address[1]
         cls.play = sync_playwright().start()
@@ -221,9 +235,25 @@ class TestPlanRun(unittest.TestCase):
         self.assertEqual(calls[0], "Fill name and email from row 3")
         self.assertEqual(calls[1], "Fill name and email from row 3")
 
+    def test_retry_budget_resets_after_each_subgoal_passes(self):
+        state = TaskState("Goal", "Goal", 0, [], [], None, "s", None)
+        first_check = {"type": "text_visible", "text": "First"}
+        attach(state, {"goal": "Goal", "subgoals": [
+            {"text": "First", "check": first_check},
+            {"text": "Second", "check": {"type": "text_visible", "text": "Second"}},
+        ]}, {})
+
+        self.assertEqual(on_fail(state, "check"), "continue")
+        self.assertEqual(state.plan["replans"], 1)
+        self.assertEqual(on_pass(state, first_check), "continue")
+        self.assertEqual(state.plan["replans"], 1)
+        self.assertEqual(state.plan["subgoal_retries"], 0)
+        self.assertEqual(on_fail(state, "check"), "continue")
+        self.assertEqual(state.plan["replans"], 2)
+
     def test_secret_fields_do_not_stay_in_notes(self):
-        from logger import remember
-        from plan_run import _keep
+        from agent_base.logger import remember
+        from agent_base.plan_run import _keep
         page = self.browser.new_context().new_page()
         self.addCleanup(page.context.close)
         page.set_content("<input id='code' type='password' value='4419'><input id='name' value='Ada'>")
@@ -255,10 +285,10 @@ class TestPlanRun(unittest.TestCase):
             "roleBox.addEventListener('change', function(){ seen.push('change'); saveButton.disabled=false; });"
             "window.__seen=seen;</script>"
         )
-        from perception import observe
+        from agent_base.perception import observe
         obs = observe(page)
         picked = next(el for el in obs.elements if el["tag"] == "select")
-        from actions import execute_turn
+        from agent_base.actions import execute_turn
         execute_turn(page, [Action("select", {"id": picked["id"], "option": "Admin"})])
         self.assertEqual(page.evaluate("window.__seen"), ["input", "change"])
         self.assertTrue(page.locator("#save").is_enabled())
@@ -342,7 +372,7 @@ class TestPlanRun(unittest.TestCase):
         self.assertEqual(page.locator("#out").inner_text(), "Saved")
 
     def test_duplicate_labels_carry_place(self):
-        from perception import observe
+        from agent_base.perception import observe
         page = self.browser.new_context().new_page()
         self.addCleanup(page.context.close)
         page.set_content(
@@ -360,7 +390,7 @@ class TestPlanRun(unittest.TestCase):
         self.assertNotIn("pos", cancel)
 
     def test_stub_fails_duplicate_save(self):
-        from plan_stability import _decide
+        from agent_base.plan_stability import _decide
         script = """
         window.__decoy_hits = window.__decoy_hits || [];
         document.addEventListener('DOMContentLoaded', () => {

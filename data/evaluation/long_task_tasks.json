@@ -1,0 +1,58 @@
+{
+  "bulk_users": {
+    "goal": "Create every listed user, then deactivate exactly the two named existing users.",
+    "scenario": {
+      "save_delay_ms": 150
+    },
+    "create_users": [
+      {"name": "Nadia Ali", "email": "nadia.ali@example.test"},
+      {"name": "Rafi Karim", "email": "rafi.karim@example.test"},
+      {"name": "Mina Das", "email": "mina.das@example.test"},
+      {"name": "Arif Hasan", "email": "arif.hasan@example.test"},
+      {"name": "Tania Noor", "email": "tania.noor@example.test"},
+      {"name": "Imran Chowdhury", "email": "imran.chowdhury@example.test"},
+      {"name": "Sadia Rahman", "email": "sadia.rahman@example.test"},
+      {"name": "Fahim Ahmed", "email": "fahim.ahmed@example.test"}
+    ],
+    "deactivate": ["seed05@example.test", "seed19@example.test"]
+  },
+  "save_retry": {
+    "goal": "Create every listed user. If a save reports a temporary failure, retry it once.",
+    "scenario": {
+      "save_delay_ms": 500,
+      "fail_save_attempts": [2]
+    },
+    "create_users": [
+      {"name": "Retry One", "email": "retry01@example.test"},
+      {"name": "Retry Two", "email": "retry02@example.test"},
+      {"name": "Retry Three", "email": "retry03@example.test"},
+      {"name": "Retry Four", "email": "retry04@example.test"},
+      {"name": "Retry Five", "email": "retry05@example.test"}
+    ]
+  },
+  "session_recovery": {
+    "goal": "Create every listed user. Resume the session if it expires, then continue.",
+    "scenario": {
+      "expire_after_mutations": 3
+    },
+    "create_users": [
+      {"name": "Session One", "email": "session01@example.test"},
+      {"name": "Session Two", "email": "session02@example.test"},
+      {"name": "Session Three", "email": "session03@example.test"},
+      {"name": "Session Four", "email": "session04@example.test"},
+      {"name": "Session Five", "email": "session05@example.test"}
+    ]
+  },
+  "product_stock": {
+    "goal": "Set stock to the requested amount for each listed product and leave all other products unchanged.",
+    "scenario": {
+      "save_delay_ms": 200
+    },
+    "products": [
+      {"sku": "SKU-0007", "stock": 42},
+      {"sku": "SKU-0012", "stock": 17},
+      {"sku": "SKU-0024", "stock": 0},
+      {"sku": "SKU-0028", "stock": 61}
+    ]
+  }
+}

@@ -10,18 +10,18 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import config
-from actions import Action
-from agent import run_episode
-from approver import approve, is_risky
-from ask_user import answer
-from eval_checks import run_check
-from eval_runner import serve
-from login_once import login_once
-from model_stub import decide
+from agent_base import config
+from agent_base.actions import Action
+from agent_base.agent import run_episode
+from agent_base.approver import approve, is_risky
+from agent_base.ask_user import answer
+from agent_base.eval_checks import run_check
+from agent_base.eval_runner import serve
+from agent_base.login_once import login_once
+from agent_base.model_stub import decide
 from PIL import Image
-from state import TaskState
-from vault import install, lookup
+from agent_base.state import TaskState
+from agent_base.vault import install, lookup
 
 SECRET = "vq7-gate-secret-zz"
 
@@ -37,11 +37,19 @@ class TestApproverUnit(unittest.TestCase):
         order = _obs([{"id": 3, "text": "Confirm order"}])
         click = lambda eid: [Action("click_element", {"id": eid})]
         self.assertTrue(is_risky(click(1), checkout))
-        self.assertFalse(is_risky(click(2), confirm))
+        self.assertTrue(is_risky(click(2), confirm))
         self.assertTrue(is_risky(click(3), order))
         self.assertTrue(is_risky([Action("click_element", {"text": "Submit order"})], _obs([])))
         self.assertFalse(approve(click(1), checkout, mode="eval"))
-        self.assertTrue(approve(click(2), confirm, mode="eval"))
+        self.assertFalse(approve(click(2), confirm, mode="eval"))
+
+    def test_punctuation_currency_and_bangla_risk_labels(self):
+        labels = ("Publish", "Remove", "Confirm", "Delete?", "Pay৳500", "ডিলিট")
+        for index, label in enumerate(labels, start=1):
+            observation = _obs([{"id": index, "text": label}])
+            action = [Action("click_element", {"id": index})]
+            self.assertTrue(is_risky(action, observation), label)
+            self.assertFalse(approve(action, observation, mode="eval"), label)
 
     def test_eval_does_not_read_stdin(self):
         checkout = _obs([{"id": 1, "text": "Pay now"}])
@@ -97,7 +105,7 @@ class TestSession(unittest.TestCase):
 
             login_once(url, filler=filler)
             from playwright.sync_api import sync_playwright
-            from session import open_context
+            from agent_base.session import open_context
             with sync_playwright() as playwright:
                 context = open_context(playwright, True)
                 page = context.pages[0] if context.pages else context.new_page()

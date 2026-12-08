@@ -9,14 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import config
-from actions import Action, execute_turn
-from agent import run_episode
-from eval_checks import run_check
-from eval_runner import serve
-from model_stub import decide
-from perception import observe
-from state import TaskState
+from agent_base import config
+from agent_base.actions import Action, execute_turn
+from agent_base.agent import run_episode
+from agent_base.eval_checks import run_check
+from agent_base.eval_runner import serve
+from agent_base.model_stub import decide
+from agent_base.perception import observe
+from agent_base.state import TaskState
 
 
 class TestFailures(unittest.TestCase):

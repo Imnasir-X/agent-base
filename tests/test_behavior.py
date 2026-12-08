@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import behavior
+from agent_base import behavior
 
 
 class TestCoreContract(unittest.TestCase):

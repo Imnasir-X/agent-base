@@ -7,8 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import config
-from eval_runner import run_eval
+from agent_base import config
+from agent_base.eval_runner import run_eval
 
 
 class TestControls(unittest.TestCase):
