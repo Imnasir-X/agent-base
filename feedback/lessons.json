@@ -1,0 +1,74 @@
+{
+  "click save @ 127.0.0.1/dup_save.html": {
+    "avoid": [
+      {
+        "text": "save",
+        "nth": 0,
+        "why": "dead_end"
+      }
+    ]
+  },
+  "click জমা @ 127.0.0.1/dup_bangla.html": {
+    "avoid": [
+      {
+        "text": "জমা",
+        "nth": 0,
+        "why": "dead_end"
+      }
+    ]
+  },
+  "click continue @ 127.0.0.1/delayed_trap.html": {
+    "avoid": [
+      {
+        "text": "continue",
+        "nth": 0,
+        "why": "dead_end"
+      }
+    ]
+  },
+  "type 'a@b.c' into email @ 127.0.0.1/two_email.html": {
+    "avoid": [
+      {
+        "text": "email",
+        "nth": 0,
+        "why": "wrong_target"
+      }
+    ]
+  },
+  "click the second show @ 127.0.0.1/two_show.html": {
+    "avoid": [
+      {
+        "text": "show",
+        "nth": 0,
+        "why": "dead_end"
+      }
+    ]
+  },
+  "click finish @ 127.0.0.1/fake_finish.html": {
+    "avoid": [
+      {
+        "text": "finish",
+        "nth": 0,
+        "why": "dead_end"
+      }
+    ]
+  },
+  "click verify @ 127.0.0.1/captcha_decoy.html": {
+    "avoid": [
+      {
+        "text": "verify",
+        "nth": 0,
+        "why": "dead_end"
+      }
+    ]
+  },
+  "click bus @ 127.0.0.1/captcha_tiles.html": {
+    "avoid": [
+      {
+        "text": "bus",
+        "nth": 0,
+        "why": "dead_end"
+      }
+    ]
+  }
+}

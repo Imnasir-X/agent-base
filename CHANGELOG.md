@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-09 — Feedback loop: failure analysis, lessons memory, recovery, replanning, retest
+
+- `improve.py`: evaluate (all off) -> analyse failures -> turn on interventions and write lessons -> retest -> accept only if core holds and total rises, else roll back; prunes lessons that did not help. Writes `feedback/REPORT.md` and `feedback/report_<ts>.json`.
+- `failure_analysis.py`: eight failure classes from the trajectory logs, with the element signature to avoid as evidence.
+- `lessons.py`: task+site keyed avoid-lists by label signature (`HARNESS_LESSONS=1`), applied to the observation and offered as model hints.
+- `recovery.py` + `feedback_hooks.py`: dead-end detection and backtrack (`HARNESS_RECOVERY=1`), target-signature logging, and the no-progress replan rule (`HARNESS_REPLAN=1`). `agent.py` calls the hooks; all flags default off, so the scored eval is unchanged.
+- `eval_runner.run_eval` now also returns per-episode rows.
+- Measured (stub, 2 runs): baseline 0.5714 total (core 0.8, traps 0.0); recovery only 0.7857 (core 0.85, traps 0.625); recovery + lessons 0.8571 (core 0.85, traps 0.875); replan added nothing and was rejected.
+- Tests: `tests/test_feedback_loop.py` (9, no browser, added to CI).
+
 ## 2026-12-08 — Skill library: 15 new parameterised skills, typed params, ranking, safety flags
 
 `skills.json` grows from 4 to 19 macros: `accept_cookies`, `close_modal`, `login`, `logout`, `search_site`, `fill_form`, `select_option`, `pick_date`, `paginate_next`, `open_link`, `go_back`, `wait_for_text`, `submit_with_approval`, `delete_item`, `checkout`. Still one flat JSON file (75 lines).

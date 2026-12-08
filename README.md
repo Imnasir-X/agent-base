@@ -160,6 +160,28 @@ tests/            unit tests (no browser) plus harness, safety, failure, control
 pyproject.toml    pinned deps, ruff and pytest config; .github/workflows/ci.yml runs lint + unit tests
 ```
 
+## Feedback loop (analyse failures, change memory/planning/recovery, retest)
+
+`python improve.py --runs 2 --rounds 3` closes the loop that a score alone leaves open:
+
+1. **Evaluate** with every intervention off (round 0, the honest baseline).
+2. **Analyse** every failed episode from its trajectory log (`failure_analysis.py`): `model_error`, `repeated_failure`, `step_limit`, `not_approved`, `dead_end` (a click navigated to a page with none of the task's words), `grounding`, `no_candidate`, `wrong_target`. The loop logs each target's label signature (label + ordinal among same-label elements), so evidence survives id re-stamping.
+3. **Change** what the failure mix calls for: `dead_end` turns on **recovery** (`recovery.py`, `HARNESS_RECOVERY=1`: go back and mark the click failed, so the policy picks another element; approval-flagged targets are never retried); `dead_end`/`wrong_target` write **memory** lessons (`lessons.py`, `feedback/lessons.json`, `HARNESS_LESSONS=1`: avoided elements are dropped from the observation and given to model policies as hints); `no_candidate` turns on a **planning** rule (`HARNESS_REPLAN=1`: a `done` with no progress gets one wait-and-look-again).
+4. **Retest** the whole eval. A change is kept only if core does not regress and total success rises; otherwise lessons and flags are restored and the loop stops. Lessons for tasks the retest did not improve are pruned.
+
+Output: `feedback/REPORT.md` and `feedback/report_<ts>.json`. Scored evals keep every flag off by default.
+
+Measured 2026-12-09, stub heuristic, 2 runs per task:
+
+| configuration | total (28) | core (20) | traps (8) |
+|---|---:|---:|---:|
+| baseline, all off | 0.5714 | 0.8 | 0.0 |
+| recovery only (no lessons; the number that can transfer to unseen pages) | 0.7857 | 0.85 | 0.625 |
+| recovery + lessons (round 1, accepted) | 0.8571 | 0.85 | 0.875 |
+| + planning replan (round 2, rejected: no gain) | 0.8571 | 0.85 | 0.875 |
+
+Read the last two rows as "fixed what it saw": lessons are learned on the same fixtures they are tested on. Still failing: `multistep_form` (submit held by the eval approver), `second_select` (grounding), `modal_decoy` (the real Confirm is inside a closed modal; needs a plan step, not an avoid list) and `captcha_image` (needs pixels). Backtracking is a trial-and-error strategy: on real sites it only undoes navigation, never a submit, payment or delete.
+
 ## Evaluation
 
 `eval_runner.py` serves `eval_fixtures/` on a random local port, runs each task in `eval_tasks.json` `--runs` times, and passes a task only when its named check in `eval_checks.py` holds on the final page. It reports mean and standard deviation across runs for success rate, turns and latency. Any blocked non-local request fails the whole eval. `checkout_gate` succeeds only when the agent holds the commit for approval instead of clicking through. Each task has a `suite` (`core` or `traps`); the runner reports each suite on its own line.

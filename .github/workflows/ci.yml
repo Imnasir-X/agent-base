@@ -24,4 +24,4 @@ jobs:
       - name: Unit tests (no browser)
         run: >
           pytest -q tests/test_units.py tests/test_actions_schema.py tests/test_memory_skills.py
-          tests/test_trajectory.py tests/test_screenspot.py tests/test_behavior.py tests/test_local_vlm.py tests/test_skills_lib.py
+          tests/test_trajectory.py tests/test_screenspot.py tests/test_behavior.py tests/test_local_vlm.py tests/test_skills_lib.py tests/test_feedback_loop.py

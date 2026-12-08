@@ -11,6 +11,9 @@ from actions import execute_turn
 from action_schema import validate_all
 from grounding import ground_all
 import guard
+import recovery
+import feedback_hooks as hooks
+import lessons
 from logger import log_turn_end, log_turn_start, remember, scrub
 from perception import observe
 from planner import context, next_subgoal
@@ -69,6 +72,8 @@ def run_episode(page, state, decide, approver=None, max_steps: int = 5, answerer
     while state.step < max_steps and state.step < guard.ceiling():
         started = time.perf_counter()
         obs = observe(page)
+        if lessons.enabled():
+            obs = lessons.apply(obs, state.task)
         stop = guard.blocked(state, obs)
         if stop:
             turn_id = uuid.uuid4().hex[:12]
@@ -96,7 +101,12 @@ def run_episode(page, state, decide, approver=None, max_steps: int = 5, answerer
                 state.pending_approval = [{"type": a.type, "params": dict(a.params)} for a in actions]
                 error = "not_approved"
             else:
+                before_url = page.url
                 results = execute_turn(page, actions)
+                hooks.log_targets(actions, obs, before_url, page.url)
+                if recovery.enabled() and hooks.clicked(actions, results) and not _risky(actions, obs):
+                    if recovery.check_and_backtrack(page, before_url, state.task):
+                        results = hooks.mark_dead_end(actions, results, obs)
         except Exception as exc:
             error = scrub(str(exc))
         finally:
@@ -110,7 +120,8 @@ def run_episode(page, state, decide, approver=None, max_steps: int = 5, answerer
         if (error or "").startswith("model:") or error == "waiting_user":
             break
         if _finished(actions, results):
-            break
+            if not hooks.replan_empty_finish(state, taken):
+                break
     return {"success": False, "num_turns": turns, "latency_ms": latency_total, "actions": scrub(taken)}
 
 
@@ -121,3 +132,4 @@ def _finished(actions, results) -> bool:
         if index >= len(results) or results[index].success:
             return True
     return False
+

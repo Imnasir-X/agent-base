@@ -81,7 +81,9 @@ def run_eval(runs: int = 3, suite: str = "all") -> dict:
     httpd.shutdown()
     if blocked["n"]:
         raise RuntimeError(f"blocked {blocked['n']} non-local requests")
-    return summarize(tasks, rows, runs, model_label())
+    stats = summarize(tasks, rows, runs, model_label())
+    stats["rows"] = rows
+    return stats
 
 
 def model_label() -> str:
