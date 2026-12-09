@@ -1,2 +1,4 @@
-playwright>=1.40
-pillow>=10
+# Pinned runtime deps; pyproject.toml is the source of truth (pip install -e ".[dev]").
+playwright==1.65.3
+pillow==13.0.0
+pydantic==2.14.4

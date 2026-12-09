@@ -139,6 +139,7 @@ def observe(page) -> Observation:
     page.wait_for_timeout(config.SETTLE_MS)
     from agent_base.element_context import annotate
     elements = annotate(page, page.evaluate(STAMP_JS))
+    config.RUN_DIR.mkdir(exist_ok=True)
     stamp = time.time_ns()
     raw_path = config.RUN_DIR / f"{stamp}_raw.png"
     som_path = config.RUN_DIR / f"{stamp}_som.png"

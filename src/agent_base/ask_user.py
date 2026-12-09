@@ -14,6 +14,7 @@ def _question(actions) -> str:
 
 def answer(actions, observation=None) -> str:
     question = _question(actions)
+    config.LOG_DIR.mkdir(exist_ok=True)
     path = config.LOG_DIR / "question.txt"
     path.write_text(question, encoding="utf-8")
     print(question, flush=True)

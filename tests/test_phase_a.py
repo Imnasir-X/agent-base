@@ -35,7 +35,8 @@ class TestApproverUnit(unittest.TestCase):
         checkout = _obs([{"id": 1, "text": "Checkout"}])
         confirm = _obs([{"id": 2, "text": "Confirm"}])
         order = _obs([{"id": 3, "text": "Confirm order"}])
-        click = lambda eid: [Action("click_element", {"id": eid})]
+        def click(eid):
+            return [Action("click_element", {"id": eid})]
         self.assertTrue(is_risky(click(1), checkout))
         self.assertTrue(is_risky(click(2), confirm))
         self.assertTrue(is_risky(click(3), order))
@@ -216,13 +217,14 @@ class TestBrowserPhaseA(unittest.TestCase):
         run_episode(allowed, state_ok, decide, lambda actions, obs: True, 3)
         self.assertEqual(allowed.locator("#out").inner_text(), "Order placed")
 
-    def test_bare_confirm_still_runs(self):
+    def test_bare_confirm_requires_approval(self):
         page = self.page("modal_ok.html")
         self._log("phase_confirm.jsonl")
         config.STUB_MODE = "heuristic"
         state = TaskState("Click Open then click Confirm", "Click Open then click Confirm", 0, [], [], None, "stub", None)
         run_episode(page, state, decide, approve, 4)
-        self.assertTrue(run_check(page, "text_visible", {"text": "Confirmed"}))
+        self.assertFalse(run_check(page, "text_visible", {"text": "Confirmed"}))
+        self.assertTrue(state.pending_approval)
 
     def test_ask_user_answer_finishes_and_skips_the_intent_log(self):
         page = self.page("code_gate.html")

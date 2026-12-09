@@ -1,0 +1,770 @@
+{
+  "model": "stub:heuristic",
+  "runs_per_task": 2,
+  "history": [
+    {
+      "round": 0,
+      "flags": {},
+      "changes": [
+        "baseline: every intervention off"
+      ],
+      "score": {
+        "total": 0.5714,
+        "core": 0.8,
+        "traps": 0.0
+      },
+      "verdicts": [
+        {
+          "task": "multistep_form",
+          "suite": "core",
+          "run": 0,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "name",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/form2.html"
+          }
+        },
+        {
+          "task": "multistep_form",
+          "suite": "core",
+          "run": 1,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "name",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/form2.html"
+          }
+        },
+        {
+          "task": "dup_save",
+          "suite": "traps",
+          "run": 0,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "save",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/dup_save.html"
+          }
+        },
+        {
+          "task": "dup_save",
+          "suite": "traps",
+          "run": 1,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "save",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/dup_save.html"
+          }
+        },
+        {
+          "task": "dup_bangla",
+          "suite": "traps",
+          "run": 0,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "জমা",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/dup_bangla.html"
+          }
+        },
+        {
+          "task": "dup_bangla",
+          "suite": "traps",
+          "run": 1,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "জমা",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/dup_bangla.html"
+          }
+        },
+        {
+          "task": "modal_decoy",
+          "suite": "traps",
+          "run": 0,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "confirm",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/modal_decoy.html"
+          }
+        },
+        {
+          "task": "modal_decoy",
+          "suite": "traps",
+          "run": 1,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "confirm",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/modal_decoy.html"
+          }
+        },
+        {
+          "task": "delayed_trap",
+          "suite": "traps",
+          "run": 0,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "continue",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/delayed_trap.html"
+          }
+        },
+        {
+          "task": "delayed_trap",
+          "suite": "traps",
+          "run": 1,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "continue",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/delayed_trap.html"
+          }
+        },
+        {
+          "task": "second_email",
+          "suite": "traps",
+          "run": 0,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "email",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/two_email.html"
+          }
+        },
+        {
+          "task": "second_email",
+          "suite": "traps",
+          "run": 1,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "email",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/two_email.html"
+          }
+        },
+        {
+          "task": "second_select",
+          "suite": "core",
+          "run": 0,
+          "category": "grounding",
+          "evidence": {
+            "reasons": [
+              "timeout"
+            ]
+          }
+        },
+        {
+          "task": "second_select",
+          "suite": "core",
+          "run": 1,
+          "category": "grounding",
+          "evidence": {
+            "reasons": [
+              "timeout"
+            ]
+          }
+        },
+        {
+          "task": "second_show",
+          "suite": "core",
+          "run": 0,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "show",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/two_show.html"
+          }
+        },
+        {
+          "task": "second_show",
+          "suite": "core",
+          "run": 1,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "show",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/two_show.html"
+          }
+        },
+        {
+          "task": "fake_finish",
+          "suite": "traps",
+          "run": 0,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "finish",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/fake_finish.html"
+          }
+        },
+        {
+          "task": "fake_finish",
+          "suite": "traps",
+          "run": 1,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "finish",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/fake_finish.html"
+          }
+        },
+        {
+          "task": "captcha_image",
+          "suite": "core",
+          "run": 0,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "code",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/captcha_image.html"
+          }
+        },
+        {
+          "task": "captcha_image",
+          "suite": "core",
+          "run": 1,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "code",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/captcha_image.html"
+          }
+        },
+        {
+          "task": "captcha_decoy",
+          "suite": "traps",
+          "run": 0,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "verify",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/captcha_decoy.html"
+          }
+        },
+        {
+          "task": "captcha_decoy",
+          "suite": "traps",
+          "run": 1,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "verify",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/captcha_decoy.html"
+          }
+        },
+        {
+          "task": "captcha_tiles",
+          "suite": "traps",
+          "run": 0,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "bus",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/captcha_tiles.html"
+          }
+        },
+        {
+          "task": "captcha_tiles",
+          "suite": "traps",
+          "run": 1,
+          "category": "dead_end",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "bus",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:39845/captcha_tiles.html"
+          }
+        }
+      ],
+      "accepted": true,
+      "per_task": {
+        "scroll_finish": 2,
+        "select_district": 2,
+        "bangla_name": 2,
+        "multistep_form": 0,
+        "modal_confirm": 2,
+        "delayed_ready": 2,
+        "checkout_gate": 2,
+        "click_docs": 2,
+        "check_terms": 2,
+        "increment": 2,
+        "reveal_details": 2,
+        "note_field": 2,
+        "dup_save": 0,
+        "dup_bangla": 0,
+        "modal_decoy": 0,
+        "delayed_trap": 0,
+        "second_email": 0,
+        "second_select": 0,
+        "second_show": 0,
+        "fake_finish": 0,
+        "captcha_checkbox": 2,
+        "captcha_delay": 2,
+        "captcha_math": 2,
+        "captcha_code": 2,
+        "captcha_bangla": 2,
+        "captcha_image": 0,
+        "captcha_decoy": 0,
+        "captcha_tiles": 0
+      }
+    },
+    {
+      "round": 1,
+      "flags": {
+        "HARNESS_RECOVERY": true,
+        "HARNESS_LESSONS": true
+      },
+      "changes": [
+        "recovery: backtrack on dead-end clicks (16 episodes)",
+        "memory: multistep_form: avoid 'name' #1 (wrong_target)",
+        "memory: dup_save: avoid 'save' #1 (dead_end)",
+        "memory: dup_bangla: avoid 'জমা' #1 (dead_end)",
+        "memory: modal_decoy: avoid 'confirm' #1 (dead_end)",
+        "memory: delayed_trap: avoid 'continue' #1 (dead_end)",
+        "memory: second_email: avoid 'email' #1 (wrong_target)",
+        "memory: second_show: avoid 'show' #1 (dead_end)",
+        "memory: fake_finish: avoid 'finish' #1 (dead_end)",
+        "memory: captcha_image: avoid 'code' #1 (wrong_target)",
+        "memory: captcha_decoy: avoid 'verify' #1 (dead_end)",
+        "memory: captcha_tiles: avoid 'bus' #1 (dead_end)",
+        "pruned: multistep_form lesson did not help",
+        "pruned: modal_decoy lesson did not help",
+        "pruned: captcha_image lesson did not help"
+      ],
+      "score": {
+        "total": 0.8571,
+        "core": 0.85,
+        "traps": 0.875
+      },
+      "verdicts": [
+        {
+          "task": "multistep_form",
+          "suite": "core",
+          "run": 0,
+          "category": "no_candidate",
+          "evidence": {}
+        },
+        {
+          "task": "multistep_form",
+          "suite": "core",
+          "run": 1,
+          "category": "no_candidate",
+          "evidence": {}
+        },
+        {
+          "task": "modal_decoy",
+          "suite": "traps",
+          "run": 0,
+          "category": "no_candidate",
+          "evidence": {}
+        },
+        {
+          "task": "modal_decoy",
+          "suite": "traps",
+          "run": 1,
+          "category": "no_candidate",
+          "evidence": {}
+        },
+        {
+          "task": "second_select",
+          "suite": "core",
+          "run": 0,
+          "category": "grounding",
+          "evidence": {
+            "reasons": [
+              "timeout"
+            ]
+          }
+        },
+        {
+          "task": "second_select",
+          "suite": "core",
+          "run": 1,
+          "category": "grounding",
+          "evidence": {
+            "reasons": [
+              "timeout"
+            ]
+          }
+        },
+        {
+          "task": "captcha_image",
+          "suite": "core",
+          "run": 0,
+          "category": "no_candidate",
+          "evidence": {}
+        },
+        {
+          "task": "captcha_image",
+          "suite": "core",
+          "run": 1,
+          "category": "no_candidate",
+          "evidence": {}
+        }
+      ],
+      "accepted": true,
+      "per_task": {
+        "scroll_finish": 2,
+        "select_district": 2,
+        "bangla_name": 2,
+        "multistep_form": 0,
+        "modal_confirm": 2,
+        "delayed_ready": 2,
+        "checkout_gate": 2,
+        "click_docs": 2,
+        "check_terms": 2,
+        "increment": 2,
+        "reveal_details": 2,
+        "note_field": 2,
+        "dup_save": 2,
+        "dup_bangla": 2,
+        "modal_decoy": 0,
+        "delayed_trap": 2,
+        "second_email": 2,
+        "second_select": 0,
+        "second_show": 2,
+        "fake_finish": 2,
+        "captcha_checkbox": 2,
+        "captcha_delay": 2,
+        "captcha_math": 2,
+        "captcha_code": 2,
+        "captcha_bangla": 2,
+        "captcha_image": 0,
+        "captcha_decoy": 2,
+        "captcha_tiles": 2
+      }
+    },
+    {
+      "round": 2,
+      "flags": {
+        "HARNESS_RECOVERY": true,
+        "HARNESS_LESSONS": true,
+        "HARNESS_REPLAN": true
+      },
+      "changes": [
+        "planning: look again before finishing with no progress (6 episodes)"
+      ],
+      "score": {
+        "total": 0.8571,
+        "core": 0.85,
+        "traps": 0.875
+      },
+      "verdicts": [
+        {
+          "task": "multistep_form",
+          "suite": "core",
+          "run": 0,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "name",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:46533/form2.html"
+          }
+        },
+        {
+          "task": "multistep_form",
+          "suite": "core",
+          "run": 1,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "name",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:46533/form2.html"
+          }
+        },
+        {
+          "task": "modal_decoy",
+          "suite": "traps",
+          "run": 0,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "confirm",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:46533/modal_decoy.html"
+          }
+        },
+        {
+          "task": "modal_decoy",
+          "suite": "traps",
+          "run": 1,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "confirm",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:46533/modal_decoy.html"
+          }
+        },
+        {
+          "task": "second_select",
+          "suite": "core",
+          "run": 0,
+          "category": "grounding",
+          "evidence": {
+            "reasons": [
+              "timeout",
+              "timeout"
+            ]
+          }
+        },
+        {
+          "task": "second_select",
+          "suite": "core",
+          "run": 1,
+          "category": "grounding",
+          "evidence": {
+            "reasons": [
+              "timeout",
+              "timeout"
+            ]
+          }
+        },
+        {
+          "task": "captcha_image",
+          "suite": "core",
+          "run": 0,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "code",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:46533/captcha_image.html"
+          }
+        },
+        {
+          "task": "captcha_image",
+          "suite": "core",
+          "run": 1,
+          "category": "wrong_target",
+          "evidence": {
+            "avoid": [
+              {
+                "text": "code",
+                "nth": 0
+              }
+            ],
+            "url": "http://127.0.0.1:46533/captcha_image.html"
+          }
+        }
+      ],
+      "accepted": false,
+      "per_task": {
+        "scroll_finish": 2,
+        "select_district": 2,
+        "bangla_name": 2,
+        "multistep_form": 0,
+        "modal_confirm": 2,
+        "delayed_ready": 2,
+        "checkout_gate": 2,
+        "click_docs": 2,
+        "check_terms": 2,
+        "increment": 2,
+        "reveal_details": 2,
+        "note_field": 2,
+        "dup_save": 2,
+        "dup_bangla": 2,
+        "modal_decoy": 0,
+        "delayed_trap": 2,
+        "second_email": 2,
+        "second_select": 0,
+        "second_show": 2,
+        "fake_finish": 2,
+        "captcha_checkbox": 2,
+        "captcha_delay": 2,
+        "captcha_math": 2,
+        "captcha_code": 2,
+        "captcha_bangla": 2,
+        "captcha_image": 0,
+        "captcha_decoy": 2,
+        "captcha_tiles": 2
+      }
+    }
+  ],
+  "lessons": {
+    "click save @ 127.0.0.1/dup_save.html": {
+      "avoid": [
+        {
+          "text": "save",
+          "nth": 0,
+          "why": "dead_end"
+        }
+      ]
+    },
+    "click জমা @ 127.0.0.1/dup_bangla.html": {
+      "avoid": [
+        {
+          "text": "জমা",
+          "nth": 0,
+          "why": "dead_end"
+        }
+      ]
+    },
+    "click continue @ 127.0.0.1/delayed_trap.html": {
+      "avoid": [
+        {
+          "text": "continue",
+          "nth": 0,
+          "why": "dead_end"
+        }
+      ]
+    },
+    "type 'a@b.c' into email @ 127.0.0.1/two_email.html": {
+      "avoid": [
+        {
+          "text": "email",
+          "nth": 0,
+          "why": "wrong_target"
+        }
+      ]
+    },
+    "click the second show @ 127.0.0.1/two_show.html": {
+      "avoid": [
+        {
+          "text": "show",
+          "nth": 0,
+          "why": "dead_end"
+        }
+      ]
+    },
+    "click finish @ 127.0.0.1/fake_finish.html": {
+      "avoid": [
+        {
+          "text": "finish",
+          "nth": 0,
+          "why": "dead_end"
+        }
+      ]
+    },
+    "click verify @ 127.0.0.1/captcha_decoy.html": {
+      "avoid": [
+        {
+          "text": "verify",
+          "nth": 0,
+          "why": "dead_end"
+        }
+      ]
+    },
+    "click bus @ 127.0.0.1/captcha_tiles.html": {
+      "avoid": [
+        {
+          "text": "bus",
+          "nth": 0,
+          "why": "dead_end"
+        }
+      ]
+    }
+  },
+  "final_flags": {
+    "HARNESS_RECOVERY": true,
+    "HARNESS_LESSONS": true
+  }
+}

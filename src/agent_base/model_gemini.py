@@ -11,34 +11,26 @@ import urllib.request
 
 from agent_base import config
 from agent_base.actions import Action
+from agent_base.planner_prompt import plan_fields
+from action_schema import InvalidAction, validate_all
 
 
 def decide(observation, state) -> list[Action]:
+    return decide_with_usage(observation, state)[0]
+
+
+def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
+    """Actions plus token usage from usageMetadata, for models.Adapter."""
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set")
-    image = base64.b64encode(open(observation.som_screenshot_path, "rb").read()).decode()
+    with open(observation.som_screenshot_path, "rb") as handle:
+        image = base64.b64encode(handle.read()).decode()
     payload = _post(key, image, _prompt(observation, state))
-    return _parse(payload)
-
-
-def _fields(state) -> dict:
-    """Bound plan values. Secret-like ids stay out, then the log scrubber runs."""
-    plan = getattr(state, "plan", None)
-    if not plan:
-        return {}
-    from agent_base.logger import scrub
-    skip = {"code", "otp", "password", "secret", "pin"}
-    found = {}
-    for sub in (plan.get("spec") or {}).get("subgoals") or []:
-        for key in ("check", "review"):
-            node = sub.get(key) or {}
-            if node.get("type") != "value_equals" or not node.get("id"):
-                continue
-            if str(node["id"]).lower() in skip:
-                continue
-            found[str(node["id"])] = node.get("value")
-    return scrub(found)
+    meta = payload.get("usageMetadata") or {}
+    usage = {"input_tokens": meta.get("promptTokenCount"), "output_tokens": meta.get("candidatesTokenCount"),
+             "model": config.GEMINI_MODEL}
+    return _parse(payload), usage
 
 
 def _prompt(observation, state) -> str:
@@ -47,8 +39,10 @@ def _prompt(observation, state) -> str:
         "subgoal": state.subgoal,
         "last_3_actions": state.completed[-3:],
         "last_failure": state.last_failure,
+        "skills": (state.hints or {}).get("skills", []),
+        "past_successful_steps": (state.hints or {}).get("memory", []),
     }
-    fields = _fields(state)
+    fields = plan_fields(state)
     if fields:
         summary["fields"] = fields
     elements = []
@@ -71,8 +65,10 @@ def _prompt(observation, state) -> str:
         + ("Return the actions this subgoal needs, using state.fields. " if fields else "Return exactly one next action. ")
         + "Use an element id from the list. Do not repeat last_failure. "
         "If requires_approval is true, return approval_needed instead of click_element. "
-        "Allowed types: click_element, type, select, key, scroll, goto, wait, done, approval_needed. "
-        "click_element params need id. type params need id and text. select params need id and option."
+        "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, done, approval_needed, composite. "
+        "click_element params need id. type params need id and text. select params need id and option. "
+        "A skill may be called as {\"type\":\"composite\",\"name\":\"skill_name\",\"params\":{...}}. "
+        "Only use click_xy when a target has no id in the observed element list."
         + hint
         + f" State: {json.dumps(summary, ensure_ascii=False)}. "
         f"Elements: {json.dumps(elements, ensure_ascii=False)}."
@@ -138,12 +134,9 @@ def _parse(payload: dict) -> list[Action]:
         raws = [data]
     else:
         raise ValueError(f"model shape: {text[:180]}")
-    actions = []
-    for raw in raws:
-        if not isinstance(raw, dict) or "type" not in raw:
-            raise ValueError(f"model action: {text[:180]}")
-        params = raw.get("params") if isinstance(raw.get("params"), dict) else {}
-        actions.append(Action(str(raw["type"]), dict(params)))
-    if not actions:
+    if not raws:
         raise ValueError("model returned no actions")
-    return actions
+    try:
+        return validate_all(raws)
+    except InvalidAction as exc:
+        raise ValueError(f"model action: {exc}") from None

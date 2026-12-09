@@ -1,5 +1,78 @@
 # Changelog
 
+## 2026-12-09 — Require approval for bare confirmation labels
+
+- Bare `Confirm` labels now require approval even without risky dialog context, including email-confirmation buttons.
+- The long-task browser test supplies an explicit approval only for the exact deactivation confirmation and target included in its task.
+- Plan failure handling defaults missing retry counters to zero for legacy contract states.
+
+## 2026-12-09 — Feedback loop: failure analysis, lessons memory, recovery, replanning, retest
+
+- `improve.py`: evaluate (all off) -> analyse failures -> turn on interventions and write lessons -> retest -> accept only if core holds and total rises, else roll back; prunes lessons that did not help. Writes `feedback/REPORT.md` and `feedback/report_<ts>.json`.
+- `failure_analysis.py`: eight failure classes from the trajectory logs, with the element signature to avoid as evidence.
+- `lessons.py`: task+site keyed avoid-lists by label signature (`HARNESS_LESSONS=1`), applied to the observation and offered as model hints.
+- `recovery.py` + `feedback_hooks.py`: dead-end detection and backtrack (`HARNESS_RECOVERY=1`), target-signature logging, and the no-progress replan rule (`HARNESS_REPLAN=1`). `agent.py` calls the hooks; all flags default off, so the scored eval is unchanged.
+- `eval_runner.run_eval` now also returns per-episode rows.
+- Measured (stub, 2 runs): baseline 0.5714 total (core 0.8, traps 0.0); recovery only 0.7857 (core 0.85, traps 0.625); recovery + lessons 0.8571 (core 0.85, traps 0.875); replan added nothing and was rejected.
+- Tests: `tests/test_feedback_loop.py` (9, no browser, added to CI).
+
+## 2026-12-08 — Skill library: 15 new parameterised skills, typed params, ranking, safety flags
+
+`skills.json` grows from 4 to 19 macros: `accept_cookies`, `close_modal`, `login`, `logout`, `search_site`, `fill_form`, `select_option`, `pick_date`, `paginate_next`, `open_link`, `go_back`, `wait_for_text`, `submit_with_approval`, `delete_item`, `checkout`. Still one flat JSON file (75 lines).
+
+- **Typed params** (`skill_params.py`, new): params are declared as `{"name": "type"}` with `element_id`, `text`, `secret_ref`, `date` and `field_map`. Values are coerced or refused (`SkillParamError`) before any step is built; unknown params are refused. `login` takes vault secret **names** and expands to `fill_secret` steps, so a password never appears in the policy's output or the log.
+- **Load-time checks**: name, param types, declared placeholders, a dry expansion of every step through `action_schema`, no duplicates. A skill whose name or triggers contain submit/checkout/delete/pay/payment/purchase/buy/order/send/remove must set `requires_approval: true` or the library refuses to load. `type_and_submit` is now flagged (it was already gated by its Enter).
+- **Approver**: a `requires_approval` skill is always risky; an unknown skill or one whose params fail validation is risky; otherwise every step is checked as before.
+- **Expansion**: `{"for_each": <field_map>, "steps": [...]}` repeats steps with `{key}`/`{value}` (used by `fill_form`).
+- **Two minimal actions**, needed by `go_back` and `wait_for_text`: `back` (`page.go_back`, success when the URL changes) and `wait` kind `text` (waits for visible text, up to `milliseconds`, default 5000). `fill_secret` is now a typed schema entry too (`id`, `secret_name`, `submit`); its executor is still registered by `vault.install()`.
+- **Planner**: `skills.for_task` ranks by name mention (+3) and trigger words or phrases (+1 each), returns at most 6, and includes `requires_approval`.
+- **CLI**: `python skills.py list | show NAME | check`; `skills.describe()` for code.
+- Left out on purpose: `upload_file`, `switch_tab`, `scroll_until_found`, `extract_table`/`read_text` (the action schema cannot express them), `scroll_to_bottom` (a `key End` that only scrolls is judged a no-DOM-change failure by `actions._judge`), and two-click `logout`/`delete`/`checkout` (the second target does not exist when ids are taken, so the confirm happens next turn).
+- Tests: `tests/test_skills_lib.py` (10, no browser, added to CI) and `tests/test_skills_browser.py` (6, Chromium, on `tests/fixtures/skills/`): cookies + `fill_form` + `select_option` + `pick_date`, `wait_for_text` (hit and timeout), `close_modal` + `open_link` + `paginate_next` + `go_back`, `login` from host-scoped vault secrets then `logout`, `login` refused for a secret bound to another host, and `delete_item` paused by the eval-mode approver. Full suite 98 passed (was 82).
+- The scored eval is untouched: no new eval tasks, the stub ignores skills, and the heuristic still measures core 0.8 / traps 0.0 (`tests/test_controls.py`, re-run on this code).
+
+## 2026-12-08 — Local VLM adapter for MAI-UI-2B
+
+`HARNESS_MODEL=local` (alias `mai-ui`) runs the policy on a local OpenAI-compatible server, by default llama.cpp's `llama-server` with [MAI-UI-2B](https://huggingface.co/Tongyi-MAI/MAI-UI-2B) Q4_K_M from [mradermacher/MAI-UI-2B-GGUF](https://huggingface.co/mradermacher/MAI-UI-2B-GGUF). No SDK: stdlib `urllib`, no new dependencies.
+
+- `mai_ui.py` (pure) holds MAI-UI's system prompt, the parser and the coordinate conversion. Format taken from the official repo ([Tongyi-MAI/MAI-UI](https://github.com/Tongyi-MAI/MAI-UI), `MAI-UI/src/prompt.py` and `mai_naivigation_agent.py`): `<thinking>…</thinking><tool_call>{"name": "mobile_use", "arguments": {...}}</tool_call>`, coordinates on a 0–999 grid (`SCALE_FACTOR = 999`, a 4-number box means its centre). The prompt is the official ask-user variant minus the Android app list and the `open` action, plus one line saying the screen is a web page.
+- `model_local_vlm.py` sends the raw (secret-masked) screenshot as base64, the task and up to `HARNESS_VLM_HISTORY` (3) earlier replies as assistant turns, at temperature 0. A `click` becomes page-pixel `click_xy`, which `grounding.py` snaps to the element under it. `type` goes to the last clicked element; `swipe` up/down, `system_button enter`, `wait`, `terminate`, `answer` and `ask_user` are mapped; anything else is unsupported.
+- Safety: unparseable or unsupported output becomes a 1 s `wait` (reason in `usage.fallback`), and a second in a row becomes `ask_user`. It never becomes a click. Transport errors and timeouts (`HARNESS_VLM_TIMEOUT`, 120 s) are retried once, then the turn ends as a model error. Loopback URLs bypass `HTTP(S)_PROXY`.
+- `models.Usage` gains `fallback`; each outcome line logs latency, prompt and completion tokens.
+- `tests/test_local_vlm.py` (12 tests, mocked HTTP, no browser, added to CI): grid-to-pixel conversion and edges, box centres, `</think>` replies, every mapped action, nine malformed replies, wait-then-ask fallback, history replay and reset, typing after a click that changed no DOM, retry-then-raise, proxy bypass, and the `models` registration. Full suite: 82 passed.
+- README: "Run locally with MAI-UI-2B" (download, `llama-server` flags, memory estimate, settings, Ollama note).
+
+Checked end to end against a fake OpenAI-compatible server: a `[127, 41]` click on `home.html` was snapped to the About link (`grounded_by: vlm_snap`) and the page moved to `about.html`. MAI-UI itself has not been run here, so no MAI-UI score is claimed. The memory figure (about 3–3.5 GB for `llama-server`) is an estimate from file sizes and the KV-cache shape, not a measurement.
+
+## 2026-12-08 — Adapter, typed actions, grounding, traps suite, memory, skills, CI
+
+Driven by an external review of the repo at 406d3d1. Structure, fixtures and the flat module layout are unchanged.
+
+**Cleanup.** `model_real.py` (xAI, never scored) is removed. Providers sit behind `models.py` (`Adapter`, `Policy`); stub and Gemini both go through it, and each outcome line now carries `usage` (per-call latency; Gemini input/output tokens from `usageMetadata`). `config.py` no longer creates folders at import (`ensure_dirs()`), `eval_runner` no longer installs the vault at import, the duplicate `done` branch in `planner.py` is gone, and the always-failure reward in `agent.py` is dropped: `eval_runner` now writes the real per-episode reward into the log and the results. The `noop` composite moved into the test that uses it. `write_baseline()` is replaced by `results.save()`: one `results/<date>_<model>.json` per run and a generated block between markers at the end of `BASELINE.md`, so hand-written sections are never overwritten. The stale 20-task table at the top of `BASELINE.md` is removed.
+
+**Security.** `eval_runner._guard` used `url.startswith("http://127.0.0.1")`, so `http://127.0.0.1.example.com` passed. It now parses the URL and allows only the hosts `127.0.0.1` and `localhost` (http/https). `tests/test_units.py` proves the lookalike, userinfo, query-string and `file://` cases are aborted.
+
+**Eval honesty.** The 8 no-cue tasks are a separate `traps` suite, reported on their own line. `checkout.html` lost `data-requires-approval`; the flag is still tested on a separate, unscored `checkout_flagged.html`.
+
+| policy | suite | tasks | runs | success_rate mean | stdev |
+|---|---|---:|---:|---:|---:|
+| stub / heuristic | core | 20 | 3 | 0.8 | 0.0 |
+| stub / heuristic | traps | 8 | 3 | 0.0 | 0.0 |
+
+Measured 2026-12-08 on this code (`results/2026-12-08_013405_stub-heuristic.json`). On all 28 tasks this is 0.5714, versus the recorded 0.6071: `multistep_form` is denied by the approver's submit gate in eval mode, which is also true at 406d3d1 (re-checked), so the old 0.6071 predates that gate. The 0.6071 (text stub) and `gemini-3.5-flash-lite` 0.55 ± 0.0286 rows are kept as recorded history; Gemini was not re-run.
+
+**Typed actions and grounding.** `action_schema.py` (pydantic discriminated union): `click_element`, `click_xy`, `type`, `select`, `key` (alias `press`), `scroll`, `wait`, `done`, `goto`, `approval_needed`, `ask_user`, `composite`. The loop validates every action; an invalid one ends the turn as a model error. `grounding.py` uses DOM ids first, re-matches a stale id by exact label, and snaps a VLM `click_xy` point to the smallest containing element or the nearest within 24 px; the path is logged as `grounded_by`. An unsnapped point runs through `page.mouse` and always needs approval.
+
+**Memory and skills.** `agent_memory.py` is an opt-in (`HARNESS_MEMORY=1`) JSONL store of finished episodes; past successful steps for the same task and site become label-based hints. `skills.json` holds four macros registered as composites; `planner.context()` offers matching skills and memory hints to the policy, and the approver checks every step inside a skill. Neither changes the stub's score (the stub ignores hints).
+
+**Trajectories.** Episode logs open with `episode_start` (schema 1) and close with `episode_end` (success, reward). `replay_html.py` renders a log as a self-contained HTML page. `main.py` writes one log per run.
+
+**ScreenSpot-v2.** `screenspot.py` downloads annotations on demand (images only with `--images`, 1.33 GB) and scores click-in-bbox accuracy. Only a centre-point sanity predictor ships; no ScreenSpot score is claimed.
+
+**Packaging and CI.** `pyproject.toml` with pinned deps (playwright 1.65.3, pillow 13.0.0, pydantic 2.14.4; dev: pytest 9.2.0, ruff 0.17.6), ruff config, and `.github/workflows/ci.yml` running ruff plus the browser-free unit tests. Browser tests and evals stay local.
+
+Not done in this pass: a `RunContext` object replacing the mutable `config.LOG_PATH`, wider element stamping (clickable `div`s, iframes, shadow DOM, accessibility tree), per-episode screenshot folders with retention, an OpenAI-compatible adapter for a local VLM, and a ScreenSpot score from a real model.
+
 ## 2026-11-24 — Copy `<label>` text onto elements
 
 `perception.observe` previously built each element's text from inner text, value, aria-label, placeholder, and name. A labeled input such as `<label for="search">Search</label><input id="search">` came back with an empty text, so the stub had nothing to match and returned `done` on the first turn.

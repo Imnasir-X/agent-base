@@ -35,3 +35,22 @@ Placeholders are {row.field} and {base} only. Do not emit {notes.field}.
 Do not put a secret, a password, or a card number in the plan.
 Do not add a second copy of the plan. One replan is the harness's job.
 """.strip()
+
+
+def plan_fields(state) -> dict:
+    """Return non-secret values bound by the active plan for an action prompt."""
+    plan = getattr(state, "plan", None)
+    if not plan:
+        return {}
+    from agent_base.logger import scrub
+
+    private_ids = {"code", "otp", "password", "secret", "pin"}
+    values = {}
+    for subgoal in (plan.get("spec") or {}).get("subgoals") or []:
+        for check in (subgoal.get("check"), subgoal.get("review")):
+            if not check or check.get("type") != "value_equals" or not check.get("id"):
+                continue
+            element_id = str(check["id"])
+            if element_id.lower() not in private_ids:
+                values[element_id] = check.get("value")
+    return scrub(values)

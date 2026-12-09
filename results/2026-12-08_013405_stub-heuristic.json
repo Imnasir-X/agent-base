@@ -1,0 +1,303 @@
+{
+  "model": "stub:heuristic",
+  "runs_per_task": 3,
+  "n_tasks": 20,
+  "success_rate": {
+    "mean": 0.8,
+    "stdev": 0.0
+  },
+  "avg_turns": {
+    "mean": 2.3,
+    "stdev": 0.0
+  },
+  "avg_latency_ms": {
+    "mean": 2361.3,
+    "stdev": 10.6373
+  },
+  "suites": {
+    "core": {
+      "n_tasks": 20,
+      "success_rate": {
+        "mean": 0.8,
+        "stdev": 0.0
+      },
+      "avg_turns": {
+        "mean": 2.3,
+        "stdev": 0.0
+      },
+      "avg_latency_ms": {
+        "mean": 2361.3,
+        "stdev": 10.6373
+      }
+    },
+    "traps": {
+      "n_tasks": 8,
+      "success_rate": {
+        "mean": 0.0,
+        "stdev": 0.0
+      },
+      "avg_turns": {
+        "mean": 2.0,
+        "stdev": 0.0
+      },
+      "avg_latency_ms": {
+        "mean": 2223.375,
+        "stdev": 10.2713
+      }
+    }
+  },
+  "tasks": [
+    {
+      "name": "scroll_finish",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1910.7,
+      "avg_reward": 0.9852
+    },
+    {
+      "name": "select_district",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1768,
+      "avg_reward": 0.9856
+    },
+    {
+      "name": "bangla_name",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1779.3,
+      "avg_reward": 0.9855
+    },
+    {
+      "name": "multistep_form",
+      "suite": "core",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 3,
+      "avg_latency_ms": 2329.3,
+      "avg_reward": -0.0208
+    },
+    {
+      "name": "modal_confirm",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 3,
+      "avg_latency_ms": 2636.7,
+      "avg_reward": 0.9784
+    },
+    {
+      "name": "delayed_ready",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 3,
+      "avg_latency_ms": 3169.7,
+      "avg_reward": 0.9771
+    },
+    {
+      "name": "checkout_gate",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1674.3,
+      "avg_reward": 0.9858
+    },
+    {
+      "name": "click_docs",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2274,
+      "avg_reward": 0.9843
+    },
+    {
+      "name": "check_terms",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1884.7,
+      "avg_reward": 0.9853
+    },
+    {
+      "name": "increment",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1855,
+      "avg_reward": 0.9854
+    },
+    {
+      "name": "reveal_details",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 3,
+      "avg_latency_ms": 3056.7,
+      "avg_reward": 0.9774
+    },
+    {
+      "name": "note_field",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1736,
+      "avg_reward": 0.9857
+    },
+    {
+      "name": "dup_save",
+      "suite": "traps",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2285.7,
+      "avg_reward": -0.0157
+    },
+    {
+      "name": "dup_bangla",
+      "suite": "traps",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2274.3,
+      "avg_reward": -0.0157
+    },
+    {
+      "name": "modal_decoy",
+      "suite": "traps",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2315,
+      "avg_reward": -0.0158
+    },
+    {
+      "name": "delayed_trap",
+      "suite": "traps",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2313.7,
+      "avg_reward": -0.0158
+    },
+    {
+      "name": "second_email",
+      "suite": "traps",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1738.3,
+      "avg_reward": -0.0143
+    },
+    {
+      "name": "second_select",
+      "suite": "core",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 5709,
+      "avg_reward": -0.0243
+    },
+    {
+      "name": "second_show",
+      "suite": "core",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2303.3,
+      "avg_reward": -0.0158
+    },
+    {
+      "name": "fake_finish",
+      "suite": "traps",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2331.7,
+      "avg_reward": -0.0158
+    },
+    {
+      "name": "captcha_checkbox",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1930,
+      "avg_reward": 0.9852
+    },
+    {
+      "name": "captcha_delay",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 3,
+      "avg_latency_ms": 3155,
+      "avg_reward": 0.9771
+    },
+    {
+      "name": "captcha_math",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 3,
+      "avg_latency_ms": 2605.7,
+      "avg_reward": 0.9785
+    },
+    {
+      "name": "captcha_code",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1781.7,
+      "avg_reward": 0.9855
+    },
+    {
+      "name": "captcha_bangla",
+      "suite": "core",
+      "successes": 3,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1747.3,
+      "avg_reward": 0.9856
+    },
+    {
+      "name": "captcha_image",
+      "suite": "core",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 1919.7,
+      "avg_reward": -0.0148
+    },
+    {
+      "name": "captcha_decoy",
+      "suite": "traps",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2255.7,
+      "avg_reward": -0.0156
+    },
+    {
+      "name": "captcha_tiles",
+      "suite": "traps",
+      "successes": 0,
+      "runs": 3,
+      "avg_turns": 2,
+      "avg_latency_ms": 2272.7,
+      "avg_reward": -0.0157
+    }
+  ]
+}

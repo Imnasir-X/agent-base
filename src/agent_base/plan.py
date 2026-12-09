@@ -1,7 +1,4 @@
-"""Plan cursor. No plan keeps the old planner.
-
-{row.field} and {base} bind at attach. {notes.field} resolves only after a value check accepts it. A failed check retries that subgoal once, in place, then the episode stops.
-"""
+"""Plan cursor; no plan keeps legacy flow, plans bind slots and retry failures once."""
 CHECKS = {"url_contains", "input_value", "text_visible", "checked", "select_value", "value_equals", "url_changed", "enabled"}
 
 
@@ -140,9 +137,10 @@ def on_fail(state, reason) -> str:
     text = sub.get("text") or ""
     plan["results"].append({"text": text, "passed": False, "reason": reason})
     state.last_failure = {"action": {"type": "check", "params": {"text": text}}, "reason": reason}
-    if plan["subgoal_retries"] < 1:
+    retries = plan.get("subgoal_retries", 0)
+    if retries < 1:
         plan["replans"] += 1
-        plan["subgoal_retries"] += 1
+        plan["subgoal_retries"] = retries + 1
         state.subgoal = subgoal_text(state)
         return "continue"
     plan["status"] = "failed"

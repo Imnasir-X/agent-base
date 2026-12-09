@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-base"
+version = "0.2.0"
+description = "A minimal, honestly evaluated harness for GUI agents (Playwright + swappable VLM policy)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "playwright==1.65.3",
+    "pillow==13.0.0",
+    "pydantic==2.14.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.setuptools]
+packages = ["agent_base"]
+package-dir = {agent_base = "src/agent_base"}
+py-modules = [
+    "action_schema", "actions", "agent", "agent_memory", "approver", "ask_user", "behavior",
+    "config", "eval_checks", "eval_runner", "grounding", "guard", "hurdle", "logger", "login_once",
+    "mai_ui", "main", "model_gemini", "model_local_vlm", "model_stub", "models", "perception", "planner", "replay", "replay_html",
+    "failure_analysis", "feedback_hooks", "improve", "lessons", "model_ollama", "model_qwen",
+    "recovery", "results", "reward", "screenspot", "session", "skill_params", "skills", "state", "vault",
+]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+extend-exclude = ["eval_fixtures", "data"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B006", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+"behavior.py" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["browser: needs Playwright and Chromium"]

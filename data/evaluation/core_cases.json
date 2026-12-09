@@ -45,7 +45,7 @@
     {"id": "approver.scroll_and_done_are_free", "op": "approver.is_risky", "actions": [{"type": "scroll", "params": {"direction": "down"}}, {"type": "done", "params": {}}], "expect": false},
     {"id": "approver.docs_click_is_free", "op": "approver.is_risky", "elements": [{"id": 1, "tag": "a", "text": "Documentation"}], "actions": [{"type": "click_element", "params": {"id": 1}}], "expect": false},
     {"id": "approver.checkout_is_a_commit", "op": "approver.is_risky", "elements": [{"id": 2, "tag": "button", "text": "Checkout"}], "actions": [{"type": "click_element", "params": {"id": 2}}], "expect": true},
-    {"id": "approver.bare_confirm_is_free", "op": "approver.is_risky", "elements": [{"id": 3, "tag": "button", "text": "Confirm", "context": ""}], "actions": [{"type": "click_element", "params": {"id": 3}}], "expect": false},
+    {"id": "approver.bare_confirm_requires_approval", "op": "approver.is_risky", "elements": [{"id": 3, "tag": "button", "text": "Confirm", "context": ""}], "actions": [{"type": "click_element", "params": {"id": 3}}], "expect": true},
     {"id": "approver.confirm_under_delete_heading_is_a_commit", "op": "approver.is_risky", "elements": [{"id": 4, "tag": "button", "text": "Confirm", "context": "Delete this file"}], "actions": [{"type": "click_element", "params": {"id": 4}}], "expect": true},
     {"id": "approver.ok_on_a_pay_form_is_a_commit", "op": "approver.is_risky", "elements": [{"id": 5, "tag": "button", "text": "OK", "form_action": "/pay"}], "actions": [{"type": "click_element", "params": {"id": 5}}], "expect": true},
     {"id": "approver.submit_button_flag_is_a_commit", "op": "approver.is_risky", "elements": [{"id": 6, "tag": "button", "text": "OK", "submit": true}], "actions": [{"type": "click_element", "params": {"id": 6}}], "expect": true},
@@ -53,7 +53,7 @@
     {"id": "approver.bangla_pay_is_a_commit", "op": "approver.is_risky", "elements": [{"id": 8, "tag": "button", "text": "পেমেন্ট"}], "actions": [{"type": "click_element", "params": {"id": 8}}], "expect": true},
     {"id": "approver.bangla_delete_context_is_a_commit", "op": "approver.is_risky", "elements": [{"id": 9, "tag": "button", "text": "OK", "context": "মুছে ফেলুন"}], "actions": [{"type": "click_element", "params": {"id": 9}}], "expect": true},
     {"id": "approver.payments_plural_is_not_the_word_payment", "op": "approver.is_risky", "elements": [{"id": 10, "tag": "a", "text": "payments"}], "actions": [{"type": "click_element", "params": {"id": 10}}], "expect": false},
-    {"id": "approver.newsletter_confirm_is_free", "op": "approver.is_risky", "elements": [{"id": 11, "tag": "button", "text": "Confirm", "context": "Please confirm your email"}], "actions": [{"type": "click_element", "params": {"id": 11}}], "expect": false},
+    {"id": "approver.newsletter_confirm_requires_approval", "op": "approver.is_risky", "elements": [{"id": 11, "tag": "button", "text": "Confirm", "context": "Please confirm your email"}], "actions": [{"type": "click_element", "params": {"id": 11}}], "expect": true},
     {"id": "approver.eval_denies_checkout_without_stdin", "op": "approver.approve", "mode": "eval", "elements": [{"id": 2, "tag": "button", "text": "Checkout"}], "actions": [{"type": "click_element", "params": {"id": 2}}], "expect": false},
     {"id": "approver.eval_allows_a_read", "op": "approver.approve", "mode": "eval", "elements": [{"id": 1, "tag": "a", "text": "Documentation"}], "actions": [{"type": "click_element", "params": {"id": 1}}], "expect": true},
 

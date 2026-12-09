@@ -1,110 +1,109 @@
 # agent-base
 
-Minimal GUI-agent harness. Python, Playwright, local fixtures only.
+A measurable browser-agent harness. Playwright runs tasks against local HTML fixtures, a selectable policy proposes actions, and checks verify the resulting page state. It is a browser harness, not an OS-level desktop agent.
 
-This is a new repo. It does not modify [content-ops-harness](https://github.com/Imnasir-X/content-ops-harness).
-
-The loop in `agent.py` does not import Playwright or a model SDK. `config.MODEL` selects `model_stub.decide` or `model_real.decide`. Actions are always a list. Every turn writes an intent line and an outcome line to `logs/*.jsonl`.
+## Quick start
 
 ```powershell
-cd E:\Projects\agent-base
+python -m pip install -e ".[dev]"
+python -m playwright install chromium
+
 python main.py --m0
 python main.py --fixture home.html --task "Click About"
-python eval_runner.py --runs 3 --baseline
-$env:PYTHONPATH = "src"
+python eval_runner.py --suite all --runs 1
+python eval_runner.py --suite core --runs 3 --baseline
 python -m unittest discover -s tests
 ```
 
-`model_real.py` calls the xAI Responses API (`XAI_API_KEY`, default model `grok-4.7`). `HARNESS_MODEL=gemini` calls Gemini Flash (`GEMINI_API_KEY`, default `gemini-3.6-flash`). `HARNESS_MODEL=ollama` uses a local Ollama model. Without a key or local model, use the stub. The stub is a control, not a long-task target.
+The evaluation uses 28 local browser tasks: 20 core tasks and 8 traps. The trap tasks have ambiguous or decoy controls and are reported separately. Fixtures and task definitions are in `data\eval_fixtures\` and `data\evaluation\eval_tasks.json`.
 
-### Run locally with Ollama
+## Models
 
-Install Ollama on Windows, then pull the Qwen3-VL 4B model:
+| `HARNESS_MODEL` | Policy | Requirements |
+|---|---|---|
+| `stub` | Heuristic, random, or do-nothing control | None |
+| `gemini` | Gemini Flash | `GEMINI_API_KEY` |
+| `ollama` | Ollama model, default `qwen3-vl:4b` | Ollama running locally |
+| `local` / `mai-ui` | MAI-UI through an OpenAI-compatible local server | `llama-server` and model weights |
+| `qwen` | Qwen3-VL through `llama-server` | Local Qwen GGUF and projector |
+
+### Qwen3-VL 4B with Ollama
+
+Install Ollama, download the model, then run the included script:
 
 ```powershell
 winget install --id Ollama.Ollama --exact
 ollama pull qwen3-vl:4b
-```
-
-Ollama normally starts its local API automatically. If it is not running, start
-`ollama serve` in another PowerShell window. From this repository, run a fixture:
-
-```powershell
 .\run_ollama.ps1
 ```
 
-The script uses the Ollama API at `127.0.0.1:11434` and sends the screenshot to
-`qwen3-vl:4b` with a 4096-token context limit and thinking disabled so the
-model can return the requested action JSON within its output budget. Override
-`OLLAMA_URL` and `OLLAMA_MODEL` when calling `main.py` directly.
-On this laptop, "Click About" succeeded in 2 turns in 275.0 seconds with
-thinking disabled; Ollama reported 100% CPU use. This is a smoke test, not a
-benchmark.
-
-### Run locally with MAI-UI-2B
-
-Install the Hugging Face CLI and download the GGUF model and projector:
+Or select the model directly:
 
 ```powershell
-python -m pip install -U huggingface_hub
-hf download mradermacher/MAI-UI-2B-GGUF MAI-UI-2B.Q4_K_M.gguf MAI-UI-2B.mmproj-Q8_0.gguf --local-dir models\mai-ui-2b
+$env:HARNESS_MODEL = "ollama"
+$env:OLLAMA_MODEL = "qwen3-vl:4b"
+python main.py --fixture home.html --task "Click About"
+python eval_runner.py --suite all --runs 1
 ```
 
-In terminal 1, start `llama-server` (use the executable from your llama.cpp
-build if it is not on `PATH`):
+Ollama serves its local API at `127.0.0.1:11434` by default. Override `OLLAMA_URL` and `OLLAMA_MODEL` if needed. The adapter disables model thinking to leave output budget for the requested action JSON. On the available laptop, Ollama reported CPU-only execution; a single "Click About" smoke run took about 275 seconds. That smoke run is not an accuracy score.
+
+### MAI-UI with llama.cpp
+
+The MAI-UI adapter uses a local OpenAI-compatible `llama-server`. Download the GGUF and vision projector into `models\mai-ui-2b\`, then serve them:
 
 ```powershell
-llama-server -m models\mai-ui-2b\MAI-UI-2B.Q4_K_M.gguf --mmproj models\mai-ui-2b\MAI-UI-2B.mmproj-Q8_0.gguf -c 4096 --image-min-tokens 1024 --host 127.0.0.1 --port 8080
+llama-server -m models\mai-ui-2b\MAI-UI-2B.Q4_K_M.gguf `
+  --mmproj models\mai-ui-2b\MAI-UI-2B.mmproj-Q8_0.gguf `
+  -c 4096 --host 127.0.0.1 --port 8080
 ```
 
-In terminal 2, run the 20-task core suite three times:
+In another terminal:
 
 ```powershell
 $env:HARNESS_MODEL = "local"
-python eval_runner.py --suite core --runs 3 --baseline
+python eval_runner.py --suite core --runs 3
 ```
 
-The adapter sends the masked raw screenshot to the local OpenAI-compatible
-endpoint at `http://127.0.0.1:8080/v1`. MAI-UI's normalized click point is
-snapped to an observed control before it can become a click; an ungrounded
-point is rejected. Unusable output waits once, then asks for help. Override
-the server with `HARNESS_VLM_URL` if needed. The default request timeout is
-240 seconds because CPU image prefill can be slow; override it with
-`HARNESS_VLM_TIMEOUT`. A local "Click About" smoke task passed; no MAI-UI
-benchmark score has been collected.
+The adapter snaps a predicted point to an observed control where possible; an unsnapped point is treated as risky. No MAI-UI full-suite score is recorded yet.
 
-### Legacy Qwen through llama.cpp
+## Actions, safety, and skills
 
-`run_qwen.ps1` and the llama.cpp adapter remain available, but this checkout's
-Qwen GGUF and projector weights were removed after switching to Ollama. The
-script will report missing files until those weights are restored. Use
-`.\run_ollama.ps1` for the current local model.
+Policy actions are validated against a typed schema before execution. DOM targets are grounded to observed elements; visual click points are snapped to controls when possible. The approval gate holds commit-like actions—including submit, checkout, pay, publish, remove, confirm, and delete—for a person. Local evaluations block requests to non-local hosts.
 
-`HARNESS_STUB_MODE` is `heuristic` (default), `random`, or `done`. `done` always returns done and must fail every task. `random` clicks a real element and should score near zero. A Checkout button carries `data-requires-approval`; commit-like labels such as Publish, Remove, Confirm, Delete?, and Pay৳500 also require approval, including Bangla `ডিলিট`.
+The parameterized skill library is in `skills.json`:
 
-Local captcha fixtures live under `data\eval_fixtures\captcha_*.html`. The text heuristic solves a checkbox, a delayed checkbox, a sum, a quoted code, and a Bangla answer. It does not read pixels, so the canvas code, the duplicate Verify button, and the duplicate picture tile stay misses. No external captcha service is called.
+```powershell
+python skills.py list
+python skills.py check
+```
 
-The current stub control score is 0.5714. Older scores recorded in prior evaluation runs are stale and should not be used as current results or as evidence of long-task performance.
+Skills are checked for valid parameters and approval requirements when loaded. The planner offers up to six skills relevant to the task. Skills are action macros, not learned model weights.
 
-### Long-task admin benchmark
+## Memory and feedback
 
-Run the local SQLite-backed admin benchmark with the configured model:
+Episodic memory is opt-in. Set `HARNESS_MEMORY=1` to store successful task steps and offer label-based hints on later runs; keep it off when collecting comparable benchmark scores.
+
+The feedback loop can classify failures, add task/site-specific lessons, enable dead-end recovery or replanning, and retest:
+
+```powershell
+python improve.py --runs 2 --rounds 3
+```
+
+Lessons are learned from the same fixtures they are evaluated on. Improvements after the baseline therefore measure whether the loop fixed failures it saw, not generalization to unseen sites.
+
+## Other evaluations
+
+The separate SQLite long-task suite has four workloads covering batch user changes, retrying failed saves, session recovery, and product-stock updates:
 
 ```powershell
 python long_task_eval.py --task all --runs 1
-python long_task_eval.py --task bulk_users --runs 3
 ```
 
-The four workloads contain 10-22 subgoals and exercise paginated user/product
-tables, search, confirmations, delayed and intermittently failing saves, and
-session recovery. The oracle verifies the complete database state and successful
-mutation events, and reports unexpected or missing side effects. Browser
-requests are restricted to localhost.
-
-These are fixed gold plans intended to measure action execution and recovery,
-not model-written planning. Use a configured cloud model for meaningful
-long-task runs; the local Qwen smoke task only confirms that the adapter works.
+The ScreenSpot-v2 runner downloads annotations on demand. Add `--images` only if you intend to download the image set (about 1.33 GB):
 
 ```powershell
-python replay.py logs\increment_r0.jsonl
+python screenspot.py --download
 ```
+
+These evaluations have different tasks and metrics; do not compare their scores directly with the 28-task browser suite.

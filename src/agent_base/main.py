@@ -39,6 +39,7 @@ def _server():
 def capture_m0():
     """Open the local m0 fixture and save runs/m0.png. No live sites."""
     from agent_base.session import open_context
+    config.ensure_dirs()
     httpd = _server()
     port = httpd.server_address[1]
     dest = config.RUN_DIR / "m0.png"
@@ -58,7 +59,11 @@ def run_task(fixture: str, task: str, max_steps: int = 5) -> dict:
     from agent_base.ask_user import answer
     from agent_base.session import open_context
     from agent_base.vault import install
+    import skills
+
+    config.ensure_dirs()
     install()
+    skills.install()
     httpd = _server()
     port = httpd.server_address[1]
     config.LOG_PATH = config.LOG_DIR / "task.jsonl"

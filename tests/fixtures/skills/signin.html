@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sign in</title></head>
+<body><h1>Sign in</h1>
+<label for="user">Username</label><input id="user" name="user">
+<label for="pass">Password</label><input id="pass" name="pass" type="password">
+<button id="go" type="button">Sign in</button>
+<div id="out"></div>
+<button id="logout" type="button" hidden>Log out</button>
+<script>
+  document.getElementById('go').onclick = () => {
+    const ok = document.getElementById('pass').value.length > 0;
+    document.getElementById('out').textContent = ok ? 'Welcome ' + document.getElementById('user').value : 'Missing password';
+    if (ok) document.getElementById('logout').hidden = false;
+  };
+  document.getElementById('logout').onclick = () => { document.getElementById('out').textContent = 'Signed out'; };
+</script>
+</body></html>

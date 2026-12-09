@@ -65,6 +65,12 @@ def is_risky(actions, observation) -> bool:
             return True
         if action.type in ("type", "fill_secret") and params.get("submit"):
             return True
+        if action.type == "composite":
+            if _composite_risky(action, observation):
+                return True
+            continue
+        if action.type == "click_xy":
+            return True  # a raw point that grounding could not snap: target unknown
         if action.type == "key" and str(params.get("key") or "").lower() in ("enter", "return"):
             return True
         if action.type != "click_element":
@@ -80,6 +86,19 @@ def is_risky(actions, observation) -> bool:
     return False
 
 
+def _composite_risky(action, observation) -> bool:
+    """Check every step of a skill. Unknown, ill-typed or requires_approval skills are risky."""
+    from skills import expand, requires_approval
+    name = str(action.params.get("name") or "")
+    try:
+        if requires_approval(name):
+            return True
+        steps = expand(name, action.params.get("params") or {})
+    except (KeyError, ValueError):
+        return True
+    return is_risky(steps, observation)
+
+
 def approve(actions, observation, mode: str | None = None) -> bool:
     mode = mode or os.environ.get("HARNESS_APPROVER", "eval")
     if not is_risky(actions, observation):
@@ -88,3 +107,12 @@ def approve(actions, observation, mode: str | None = None) -> bool:
         print("Approve this action? [y/N]", flush=True)
         return input().strip().lower() in ("y", "yes")
     return False
+
+
+def must_pause(actions, observation, approver=None) -> bool:
+    if approver is None:
+        return is_risky(actions, observation)
+    try:
+        return not bool(approver(actions, observation))
+    except TypeError:
+        return not bool(approver(actions))

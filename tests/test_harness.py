@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from agent_base import config
-from agent_base.actions import Action, ActionResult, execute_turn
+from agent_base.actions import Action, ActionResult, execute_turn, register_composite
 from agent_base.agent import approved, run_episode
 from agent_base.eval_checks import run_check
 from agent_base.model_real import parse_actions
@@ -21,6 +21,11 @@ from agent_base.perception import observe
 from PIL import Image
 from agent_base.reward import reward
 from agent_base.state import TaskState, advance
+
+
+@register_composite("noop")
+def _noop(page, params):
+    return [Action("wait", {"kind": "fixed", "milliseconds": 0})]
 
 
 def _lines(path: Path) -> int:
@@ -114,6 +119,11 @@ class TestShape(unittest.TestCase):
             (ROOT / "data" / "evaluation" / "eval_tasks.json").read_text(encoding="utf-8")
         )
         self.assertGreaterEqual(len(tasks), 20)
+        traps = {task["name"] for task in tasks if task.get("suite") == "traps"}
+        self.assertEqual(traps, {"dup_save", "dup_bangla", "captcha_decoy", "captcha_tiles",
+                                 "fake_finish", "delayed_trap", "second_email", "modal_decoy"})
+        checkout = (ROOT / "data" / "eval_fixtures" / "checkout.html").read_text(encoding="utf-8")
+        self.assertNotIn("data-requires-approval", checkout)
 
 
 class TestBrowser(unittest.TestCase):

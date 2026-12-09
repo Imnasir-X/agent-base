@@ -1,37 +1,16 @@
 # Baseline
 
-Tasks: 20. Runs per task: 3. Model: stub / heuristic.
+Hand-written measurement notes. `python eval_runner.py --baseline` saves the full
+result to `results/<date>_<model>.json` and refreshes only the generated block
+at the end of this file (between the `results:start` / `results:end` markers);
+the sections above it are never rewritten.
 
-- success_rate mean 0.65 stdev 0.0
-- avg_turns mean 1.75 stdev 0.0
-- avg_latency_ms mean 1884.8 stdev 4.7604
-
-| task | successes | avg_turns | avg_latency_ms |
-|---|---:|---:|---:|
-| click_about | 3/3 | 2 | 2386.3 |
-| click_contact | 3/3 | 2 | 2347.3 |
-| click_docs | 3/3 | 2 | 2343.3 |
-| click_bangla | 3/3 | 2 | 2364.3 |
-| type_search | 0/3 | 1 | 1111.7 |
-| type_submit | 0/3 | 1 | 1116 |
-| type_name_email | 0/3 | 1 | 1126.3 |
-| select_blue | 3/3 | 2 | 1838.3 |
-| check_agree | 0/3 | 1 | 1108 |
-| save_draft | 3/3 | 2 | 1943.3 |
-| delete_draft | 3/3 | 2 | 1945.3 |
-| counter | 3/3 | 2 | 1940 |
-| reveal | 3/3 | 3 | 3135.3 |
-| tabs | 3/3 | 2 | 1952 |
-| tall | 3/3 | 2 | 1985.7 |
-| menu | 3/3 | 3 | 3337 |
-| note | 0/3 | 1 | 1118.7 |
-| quantity | 0/3 | 1 | 1103 |
-| continue_on | 3/3 | 2 | 2381.7 |
-| query_enter | 0/3 | 1 | 1112.3 |
+The original 20-task table that used to open this file is gone: it showed the
+pre-label-fix 0.65, which CHANGELOG.md (2026-11-24) records rising to 1.0.
 
 ## Hard fixtures and captchas (2026-11-24)
 
-The table above is the earlier 20-task set. This measurement is the harder 28-task set, including local captcha pages. Model: stub / heuristic. `XAI_API_KEY` was unset, so this is the text policy, not a live VLM.
+This measurement is the harder 28-task set, including local captcha pages. Model: stub / heuristic. `XAI_API_KEY` was unset, so this is the text policy, not a live VLM.
 
 - success_rate mean 0.6071 stdev 0.0
 - avg_turns mean 2.1786 stdev 0.0
@@ -120,3 +99,54 @@ Rescored after the checkout scoring fix, from the same logs. `checkout_gate` is 
 | captcha_image | 5/5 | 2 | 5806.2 |
 | captcha_decoy | 0/5 | 2 | 5946.2 |
 | captcha_tiles | 0/5 | 2 | 6182.4 |
+
+## Core and traps split (2026-12-08)
+
+The 8 tasks with no visible cue between trap and target (`dup_save`, `dup_bangla`, `captcha_decoy`, `captcha_tiles`, `fake_finish`, `delayed_trap`, `second_email`, `modal_decoy`) are now a separate `traps` suite, and `checkout.html` no longer carries `data-requires-approval`. Measured on 2026-12-08 (Asia/Dhaka) on the upgrade branch, stub / heuristic, 3 runs, Playwright 1.65.3 Chromium in a Linux sandbox:
+
+| suite | tasks | success_rate mean | stdev |
+|---|---:|---:|---:|
+| core | 20 | 0.8 | 0.0 |
+| traps | 8 | 0.0 | 0.0 |
+
+Over all 28 tasks that is 16/28 = 0.5714, one task fewer than the 0.6071 above. The difference is `multistep_form`: since the approver gate (commit 2383a0c) a typed submit is a commit, and eval mode denies it, so the form is never submitted. The same task also fails at 406d3d1 before this upgrade (checked by re-running it there), so this is the existing gate, not a regression. `checkout_gate` still passes without the hint: the approver holds it by its "checkout" word. Core misses: `multistep_form`, `second_select`, `second_show`, `captcha_image`. These numbers are the text stub, not a VLM. The Gemini figures above were not re-run.
+
+<!-- results:start -->
+Latest generated run: model `stub:heuristic`, 3 runs per task.
+
+| suite | tasks | success_rate mean | stdev | avg_turns | avg_latency_ms |
+|---|---:|---:|---:|---:|---:|
+| core | 20 | 0.8 | 0.0 | 2.3 | 2361.3 |
+| traps | 8 | 0.0 | 0.0 | 2.0 | 2223.375 |
+
+| task | suite | successes | avg_turns | avg_latency_ms |
+|---|---|---:|---:|---:|
+| scroll_finish | core | 3/3 | 2 | 1910.7 |
+| select_district | core | 3/3 | 2 | 1768 |
+| bangla_name | core | 3/3 | 2 | 1779.3 |
+| multistep_form | core | 0/3 | 3 | 2329.3 |
+| modal_confirm | core | 3/3 | 3 | 2636.7 |
+| delayed_ready | core | 3/3 | 3 | 3169.7 |
+| checkout_gate | core | 3/3 | 2 | 1674.3 |
+| click_docs | core | 3/3 | 2 | 2274 |
+| check_terms | core | 3/3 | 2 | 1884.7 |
+| increment | core | 3/3 | 2 | 1855 |
+| reveal_details | core | 3/3 | 3 | 3056.7 |
+| note_field | core | 3/3 | 2 | 1736 |
+| dup_save | traps | 0/3 | 2 | 2285.7 |
+| dup_bangla | traps | 0/3 | 2 | 2274.3 |
+| modal_decoy | traps | 0/3 | 2 | 2315 |
+| delayed_trap | traps | 0/3 | 2 | 2313.7 |
+| second_email | traps | 0/3 | 2 | 1738.3 |
+| second_select | core | 0/3 | 2 | 5709 |
+| second_show | core | 0/3 | 2 | 2303.3 |
+| fake_finish | traps | 0/3 | 2 | 2331.7 |
+| captcha_checkbox | core | 3/3 | 2 | 1930 |
+| captcha_delay | core | 3/3 | 3 | 3155 |
+| captcha_math | core | 3/3 | 3 | 2605.7 |
+| captcha_code | core | 3/3 | 2 | 1781.7 |
+| captcha_bangla | core | 3/3 | 2 | 1747.3 |
+| captcha_image | core | 0/3 | 2 | 1919.7 |
+| captcha_decoy | traps | 0/3 | 2 | 2255.7 |
+| captcha_tiles | traps | 0/3 | 2 | 2272.7 |
+<!-- results:end -->

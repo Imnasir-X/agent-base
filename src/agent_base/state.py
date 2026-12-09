@@ -17,6 +17,7 @@ class TaskState:
     last_failure: dict | None
     plan: dict | None = None
     notes: dict | None = None
+    hints: dict | None = None  # planner.context(): skills and memory for the prompt
 
 
 def advance(state: TaskState, actions: list[Action], results: list[ActionResult]) -> None:

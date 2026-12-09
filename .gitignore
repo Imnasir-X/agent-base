@@ -9,3 +9,6 @@ runs/*.json
 session/
 secrets.json
 models/
+memory/
+logs/*.html
+runs/*.html

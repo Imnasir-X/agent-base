@@ -138,8 +138,32 @@ class TestLongTaskBrowser(unittest.TestCase):
                 close_server(server)
 
     def test_local_policy_completes_all_task_scenarios(self):
+        from agent_base.approver import is_risky
+
         def find_element(observation, predicate):
             return next(el for el in observation.elements if predicate(el))
+
+        def approve_requested_deactivation(task):
+            expected_contexts = {
+                f"Deactivate user {email}?" for email in task.get("deactivate", [])
+            }
+
+            def approve(actions, observation):
+                if not is_risky(actions, observation):
+                    return True
+                if len(actions) != 1 or actions[0].type != "click_element":
+                    return False
+                element_id = actions[0].params.get("id")
+                target = next(
+                    (el for el in observation.elements if el.get("id") == element_id),
+                    {},
+                )
+                return (
+                    target.get("text") == "Confirm deactivate"
+                    and target.get("context") in expected_contexts
+                )
+
+            return approve
 
         def oracle(observation, state):
             from agent_base.plan import current
@@ -227,7 +251,7 @@ class TestLongTaskBrowser(unittest.TestCase):
             raise AssertionError(f"unhandled benchmark subgoal: {text}")
 
         results = [
-            _run_one(self.browser, name, task, 0, oracle)
+            _run_one(self.browser, name, task, 0, oracle, approve_requested_deactivation(task))
             for name, task in TASKS.items()
         ]
         self.assertEqual([row["task"] for row in results], list(TASKS))

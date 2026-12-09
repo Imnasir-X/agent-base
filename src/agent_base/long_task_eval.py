@@ -200,7 +200,7 @@ def _guard_route(route, blocked):
         route.abort()
 
 
-def _run_one(browser, task_name, task, run_index, decide):
+def _run_one(browser, task_name, task, run_index, decide, approver=None):
     plan = build_plan(task)
     with tempfile.TemporaryDirectory(prefix="agent-base-long-task-") as temp:
         database = Path(temp) / "admin.sqlite"
@@ -218,7 +218,7 @@ def _run_one(browser, task_name, task, run_index, decide):
         old_limit = os.environ.get("HARNESS_MAX_STEPS")
         os.environ["HARNESS_MAX_STEPS"] = str(MAX_STEPS)
         try:
-            episode = run_episode(page, state, decide, max_steps=MAX_STEPS)
+            episode = run_episode(page, state, decide, approver=approver, max_steps=MAX_STEPS)
         finally:
             if old_limit is None:
                 os.environ.pop("HARNESS_MAX_STEPS", None)
