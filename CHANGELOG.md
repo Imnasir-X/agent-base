@@ -14,7 +14,8 @@
 - Guard now runs after the snapshot on every turn. Actions after a navigation in the same turn fail as `stale_after_navigation` instead of running against the new page. A `goto` outside the allowlist is denied before it runs.
 - `agent.run_episode` keeps its signature and wraps the new runtime; the caller's `TaskState` mirrors the episode state. `TaskState` gains `status`, `stop_reason`, `proposed`, `plan`, `replanned` and `TaskState.new()`. No approver now means no person: any risky turn is refused (before, only site-flagged targets were).
 - Logs keep the `intent` / `outcome` lines and fields, plus new kinds (`status`, `context`, `safety`, `verify`, `progress`, `approval_*`, `user_answer`) and a `seq` number. One test that read the outcome by line index now finds it by kind.
-- Tests: `tests/test_architecture.py` (11, no browser, added to CI) and `tests/test_architecture_browser.py` (6).
+- Tests: `tests/test_architecture.py` (11, no browser, added to CI) and `tests/test_architecture_browser.py` (6). Full suite: 124 passed (was 107).
+- Measured on this code: stub heuristic, 3 runs, core 0.8 (avg 2.3 turns) and traps 0.0 (avg 2.0 turns), identical to `results/2026-12-08_013405_stub-heuristic.json`. `improve.py --runs 2 --rounds 3` reproduces the 2026-12-09 table (0.5714 → 0.8571 accepted, replan rejected); `feedback/report_2026-12-14_172123.json`.
 
 ## 2026-12-09 — Feedback loop: failure analysis, lessons memory, recovery, replanning, retest
 
