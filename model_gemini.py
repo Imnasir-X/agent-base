@@ -33,13 +33,15 @@ def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
 
 
 def _prompt(observation, state) -> str:
+    hints = getattr(observation, "hints", None) or state.hints or {}
     summary = {
         "task": state.task,
         "subgoal": state.subgoal,
         "last_3_actions": state.completed[-3:],
         "last_failure": state.last_failure,
-        "skills": (state.hints or {}).get("skills", []),
-        "past_successful_steps": (state.hints or {}).get("memory", []),
+        "skills": hints.get("skills", []),
+        "past_successful_steps": hints.get("memory", []),
+        "avoid": hints.get("lessons", []),
     }
     elements = [
         {

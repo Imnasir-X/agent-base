@@ -26,6 +26,8 @@ py-modules = [
     "config", "eval_checks", "eval_runner", "grounding", "guard", "hurdle", "logger", "login_once",
     "mai_ui", "main", "model_gemini", "model_local_vlm", "model_stub", "models", "perception", "planner", "replay", "replay_html",
     "results", "reward", "screenspot", "session", "skill_params", "skills", "state", "vault",
+    "context_builder", "episode", "events", "failure_analysis", "feedback_hooks", "human", "improve", "lessons",
+    "memory_writer", "progress", "recovery", "reducer", "runtime", "safety", "settings", "verifier",
 ]
 
 [tool.ruff]

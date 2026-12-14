@@ -1,8 +1,12 @@
-"""TaskState and the one function that moves it forward."""
-from dataclasses import dataclass
+"""TaskState: the episode's state, rebuilt from events by reducer.reduce.
+
+Only the reducer produces a new TaskState. advance() is kept for callers and
+tests that drive one turn by hand: it runs the same pure reducer step and
+copies the result back into the object it was given.
+"""
+from dataclasses import dataclass, field, fields
 
 from actions import Action, ActionResult
-from planner import next_subgoal
 
 
 @dataclass
@@ -15,32 +19,26 @@ class TaskState:
     pending_approval: list | None
     model_name: str
     last_failure: dict | None
-    hints: dict | None = None  # planner.context(): skills and memory for the prompt
+    hints: dict | None = None  # skills, memory and lessons offered to the policy (a "context" event)
+    status: str = "created"  # episode.py: created | running | waiting_for_human | completed | stopped
+    stop_reason: str | None = None
+    proposed: list = field(default_factory=list)  # this turn's actions, from the last "intent" event
+    plan: list = field(default_factory=list)  # subgoals, for the planner phase
+    replanned: bool = False
+
+    @classmethod
+    def new(cls, task: str, model_name: str = "") -> "TaskState":
+        return cls(task, task, 0, [], [], None, model_name, None)
+
+
+def copy_into(target: TaskState, source: TaskState) -> None:
+    """Make target show source's values (a read model kept in sync with the reducer)."""
+    for item in fields(source):
+        setattr(target, item.name, getattr(source, item.name))
 
 
 def advance(state: TaskState, actions: list[Action], results: list[ActionResult]) -> None:
-    """Record results, keep last_failure, then ask the planner for the next subgoal."""
-    padded = list(results)
-    if len(padded) < len(actions):
-        padded += [ActionResult(False, "exception")] * (len(actions) - len(padded))
-    saw_failure = False
-    for action, result in zip(actions, padded):
-        record = {
-            "type": action.type,
-            "params": dict(action.params),
-            "success": result.success,
-            "reason": result.reason,
-        }
-        if result.success:
-            state.completed.append(record)
-        else:
-            state.failures.append(record)
-            state.last_failure = {
-                "action": {"type": action.type, "params": dict(action.params)},
-                "reason": result.reason,
-            }
-            saw_failure = True
-    if padded and not saw_failure:
-        state.last_failure = None
-    state.step += 1
-    state.subgoal = next_subgoal(state, None)
+    """Record one turn's results through the reducer, in place."""
+    from reducer import apply_results
+    proposed = [{"type": a.type, "params": dict(a.params)} for a in actions]
+    copy_into(state, apply_results(state, proposed, list(results)))

@@ -1,10 +1,11 @@
-"""Ground a model's target onto the page. Pure: no browser imports.
+"""Stage 8: ground a model's target onto the Snapshot (never the ModelView). Pure: no browser imports.
 
 DOM first: a click_element whose id is on the page is used as is; a stale id
 with a label is re-matched by text. VLM fallback: a click_xy point is snapped
 to the smallest interactive element containing it, or the nearest one within
 SNAP_RADIUS pixels. An unsnapped point stays click_xy, which the approver
-treats as risky. The path taken is written to params["grounded_by"].
+treats as risky. An id the snapshot does not hold stays "dom_missing", and the
+runtime refuses to execute it. The path taken is written to params["grounded_by"].
 """
 from actions import Action
 
@@ -49,8 +50,8 @@ def ground(action: Action, elements) -> Action:
     if action.type == "click_xy":
         match = snap(float(params["x"]), float(params["y"]), elements)
         if match:
-            return Action("click_element", {"id": match["id"], "text": match.get("text", ""),
-                                            "x": params["x"], "y": params["y"], "grounded_by": "vlm_snap"})
+            return Action("click_element", {**params, "id": match["id"], "text": match.get("text", ""),
+                                            "grounded_by": "vlm_snap"})
         return Action("click_xy", {**params, "grounded_by": "vlm_xy"})
     return action
 

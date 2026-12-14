@@ -99,7 +99,7 @@ def _one(context, port, task, run_i, decide, blocked) -> dict:
     page.route("**/*", lambda route: _guard(route, blocked))
     page.goto(f"http://127.0.0.1:{port}/{task['start']}")
     start_url = page.url
-    state = TaskState(task["goal"], task["goal"], 0, [], [], None, model_label(), None)
+    state = TaskState.new(task["goal"], model_label())
     log_episode("episode_start", {"task": task["name"], "goal": task["goal"], "start": page.url, "model": model_label()})
     episode = run_episode(page, state, decide, approve, int(task.get("max_steps") or config.MAX_STEPS))
     ok = finish(page, task, state)
@@ -114,9 +114,9 @@ def _one(context, port, task, run_i, decide, blocked) -> dict:
 
 
 def _remember(goal, url, state, ok) -> None:
-    import agent_memory
-    if agent_memory.enabled():
-        agent_memory.record(goal, url, state.completed, bool(ok))
+    import memory_writer
+    from settings import Settings
+    memory_writer.write(goal, url, state, ok, Settings.from_env())
 
 
 def main():

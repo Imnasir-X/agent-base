@@ -58,7 +58,7 @@ def run_task(fixture: str, task: str, max_steps: int = 5) -> dict:
         context = open_context(playwright, True)
         page = context.new_page()
         page.goto(f"http://127.0.0.1:{port}/{fixture}")
-        state = TaskState(task, task, 0, [], [], None, config.MODEL, None)
+        state = TaskState.new(task, config.MODEL)
         log_episode("episode_start", {"task": fixture, "goal": task, "start": page.url, "model": config.MODEL})
         episode = run_episode(page, state, load_decide(), approve, max_steps, answer)
         episode["url"] = page.url

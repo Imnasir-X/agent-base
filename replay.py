@@ -76,7 +76,8 @@ def _check_report(path: Path, page, turns) -> list[dict]:
     for intent, outcome in turns:
         if outcome and outcome.get("error") == "not_approved":
             pending = intent.get("actions") or []
-    state = TaskState("replay", "replay", 0, [], [], pending, "replay", None)
+    state = TaskState.new("replay", "replay")
+    state.pending_approval = pending
     got = bool(run_check(page, row["check"], row.get("args") or {}, state))
     return [{"step": "check", "match": got == bool(row["success"]), "got": got}]
 

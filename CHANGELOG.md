@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-14 — Two bug fixes and the episode architecture (events, reducer, state machine)
+
+**Bug fixes (both reproduced in Chromium first, each with a regression test).**
+- Duplicate element ids. `perception.STAMP_JS` re-numbered visible elements every turn but never cleared old stamps, so an element hidden since kept its old `data-agent-id` and collided with the element that got that number now (a click on it then failed on two matches). Old stamps are now removed before stamping. `tests/test_architecture_browser.py::test_bug1_*` fails on the old code.
+- Approval bypass. With lessons on, avoided elements were removed from the one observation that grounding and the approver also read. A click on a hidden "Pay now" id was then grounded as `dom_missing`, executed anyway, and passed the approver, which could not see the element. Now the Snapshot is frozen and only the ContextBuilder filters (the ModelView); grounding and safety read the Snapshot; ids the Snapshot does not hold are never executed; and `approver.is_risky` fails closed on unknown click targets, `approval_needed` and site-flagged elements.
+- Also fixed while moving the hooks: recovery events were written as `{"kind": "recovery", "kind": "backtrack"}`, so the second key overwrote the first and `failure_analysis` never saw a backtrack. The field is now `action`.
+
+**Architecture** (see `ARCHITECTURE.md`).
+- `episode.py`: Episode = state machine (`created`, `running`, `waiting_for_human`, `completed`, `stopped` with a reason) + event log + settings; `emit()` is the only way state changes; illegal transitions raise.
+- `events.py`: append-only `EventLog` (raw in memory, scrubbed JSONL on disk, subscribers for a live UI, `read()` for replay). `reducer.py`: pure `reduce(state, event)`; `episode.rebuild()` turns a log file back into the state.
+- `runtime.py`: the 12-stage turn loop. `context_builder.py` (ModelView, lessons filter, element budget, SoM redrawn when elements are hidden), `safety.py` (one policy: allow / ask / deny), `verifier.py` (`params["expect"]` postconditions; optional goal criteria for `done`), `progress.py` (continue / replan / complete / wait / stop), `human.py` (answer a question or decide an approval later; a grant runs only if the page's DOM hash is unchanged), `settings.py` (read once per episode), `memory_writer.py` (after the episode).
+- Guard now runs after the snapshot on every turn. Actions after a navigation in the same turn fail as `stale_after_navigation` instead of running against the new page. A `goto` outside the allowlist is denied before it runs.
+- `agent.run_episode` keeps its signature and wraps the new runtime; the caller's `TaskState` mirrors the episode state. `TaskState` gains `status`, `stop_reason`, `proposed`, `plan`, `replanned` and `TaskState.new()`. No approver now means no person: any risky turn is refused (before, only site-flagged targets were).
+- Logs keep the `intent` / `outcome` lines and fields, plus new kinds (`status`, `context`, `safety`, `verify`, `progress`, `approval_*`, `user_answer`) and a `seq` number. One test that read the outcome by line index now finds it by kind.
+- Tests: `tests/test_architecture.py` (11, no browser, added to CI) and `tests/test_architecture_browser.py` (6).
+
 ## 2026-12-09 — Feedback loop: failure analysis, lessons memory, recovery, replanning, retest
 
 - `improve.py`: evaluate (all off) -> analyse failures -> turn on interventions and write lessons -> retest -> accept only if core holds and total rises, else roll back; prunes lessons that did not help. Writes `feedback/REPORT.md` and `feedback/report_<ts>.json`.

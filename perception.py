@@ -1,8 +1,5 @@
-"""Screenshot, DOM stamp, SoM overlay, and a stable DOM hash.
-
-observe waits for network idle, settles, stamps data-agent-id on clickable
-elements, saves a raw shot and a numbered SoM shot, and returns both paths.
-"""
+"""Stages 1-2: observe the page into a Snapshot (screenshot, fresh element ids, SoM overlay, DOM hash).
+observe waits for network idle, settles, re-stamps data-agent-id, saves a raw and a numbered SoM shot."""
 import hashlib
 import time
 from dataclasses import dataclass
@@ -17,6 +14,10 @@ STAMP_JS = """
   const sel = 'a, button, input:not([type="hidden"]), select, textarea, [role="button"], [role="link"], [role="tab"]';
   const out = [];
   let id = 1;
+  // ids are per snapshot: drop old stamps, or a since-hidden element keeps a colliding id
+  for (const old of document.querySelectorAll('[data-agent-id]')) {
+    for (const name of ['id', 'x', 'y', 'w', 'h']) old.removeAttribute('data-agent-' + name);
+  }
   for (const el of document.querySelectorAll(sel)) {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
@@ -74,8 +75,10 @@ HASH_JS = """
 """
 
 
-@dataclass
+@dataclass(frozen=True)
 class Observation:
+    """The Snapshot: page truth for one turn, frozen. Only context_builder derives a filtered view."""
+
     raw_screenshot_path: str
     som_screenshot_path: str
     elements: list[dict]
@@ -141,3 +144,6 @@ def observe(page) -> Observation:
     _cover(raw_path, elements)
     _draw(raw_path, som_path, elements)
     return Observation(str(raw_path), str(som_path), elements, page.url, page.title(), dom_hash(page))
+
+
+Snapshot = Observation  # the architecture name: the page truth one turn acts on

@@ -44,7 +44,11 @@ class TestShape(unittest.TestCase):
         self.assertIsNot(inspect.signature(execute_turn).return_annotation, inspect.Signature.empty)
 
     def test_agent_has_no_playwright_or_sdk(self):
-        tree = ast.parse((ROOT / "agent.py").read_text(encoding="utf-8"))
+        for name in ("agent.py", "runtime.py", "episode.py", "reducer.py", "progress.py", "safety.py"):
+            self._no_browser_or_sdk(ROOT / name)
+
+    def _no_browser_or_sdk(self, path):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom):
                 self.assertNotIn("playwright", node.module or "")
@@ -64,6 +68,8 @@ class TestShape(unittest.TestCase):
             "session.py", "login_once.py", "vault.py", "approver.py", "ask_user.py", "guard.py",
             "behavior.py", "hurdle.py", "action_schema.py", "grounding.py", "agent_memory.py",
             "skills.py", "replay_html.py", "screenspot.py",
+            "runtime.py", "episode.py", "events.py", "reducer.py", "settings.py", "context_builder.py",
+            "safety.py", "verifier.py", "progress.py", "human.py", "memory_writer.py",
         ]:
             self.assertLessEqual(_lines(ROOT / name), 150, name)
 
@@ -233,7 +239,8 @@ class TestBrowser(unittest.TestCase):
         run_episode(page, state, decide, lambda actions: False, 2)
         self.assertIn("home.html", page.url)
         self.assertTrue(state.pending_approval)
-        outcome = json.loads(path.read_text(encoding="utf-8").splitlines()[1])
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        outcome = next(row for row in rows if row["kind"] == "outcome")
         self.assertEqual(outcome["error"], "not_approved")
         tall = self.page("tall.html")
         found = observe(tall)

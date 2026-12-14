@@ -1,0 +1,74 @@
+"""Stages 4-5: build the ModelView, the only thing a policy sees.
+
+The Snapshot (perception.Observation) is the page truth and is never changed.
+This module is the one place allowed to leave elements out of what the model
+sees: the lessons avoid-list (when settings.lessons) and an element budget
+(elements in the viewport first, then those sharing words with the task, page
+order kept). Grounding and safety read the Snapshot, so nothing hidden here
+can slip past them. When elements are left out, the numbered SoM screenshot is
+redrawn so the picture and the list agree.
+
+A ModelView has the attributes policies already read from an observation
+(elements, screenshot paths, url, title), plus hints and a count of what was
+dropped, so stub, Gemini and the local VLM need no change.
+"""
+import re
+from dataclasses import dataclass, field
+
+import config
+
+_WORD = re.compile(r"[a-z0-9]+|[ঀ-৿]+")
+
+
+@dataclass(frozen=True)
+class ModelView:
+    raw_screenshot_path: str
+    som_screenshot_path: str
+    elements: list[dict]
+    url: str
+    title: str
+    dom_hash: str
+    hints: dict = field(default_factory=dict)
+    dropped: int = 0
+
+
+def build(snapshot, state, settings) -> ModelView:
+    elements = list(snapshot.elements)
+    hints = dict(state.hints or {})
+    if settings.lessons:
+        import lessons
+        elements = list(lessons.apply(snapshot, state.task).elements)
+        hints["lessons"] = lessons.hints(state.task, snapshot.url)
+    elements = _budget(elements, state.task, settings.element_budget)
+    dropped = len(snapshot.elements) - len(elements)
+    som = snapshot.som_screenshot_path
+    if dropped and snapshot.raw_screenshot_path:
+        som = _redraw(snapshot, elements)
+    return ModelView(snapshot.raw_screenshot_path, som, elements, snapshot.url, snapshot.title,
+                     snapshot.dom_hash, hints, dropped)
+
+
+def _budget(elements: list[dict], task: str, limit: int) -> list[dict]:
+    if limit <= 0 or len(elements) <= limit:
+        return elements
+    words = set(_WORD.findall((task or "").lower()))
+    width, height = config.VIEWPORT["width"], config.VIEWPORT["height"]
+
+    def rank(item):
+        index, el = item
+        visible = 0 <= el.get("x", 0) < width and 0 <= el.get("y", 0) < height
+        overlap = len(words & set(_WORD.findall((el.get("text") or "").lower())))
+        return (not visible, -overlap, index)
+
+    keep = sorted(enumerate(elements), key=rank)[:limit]
+    return [el for _, el in sorted(keep, key=lambda item: item[0])]
+
+
+def _redraw(snapshot, elements: list[dict]) -> str:
+    from perception import _draw
+    path = str(snapshot.som_screenshot_path).replace("_som.png", "_view.png")
+    try:
+        _draw(snapshot.raw_screenshot_path, path, elements)
+    except OSError:
+        return snapshot.som_screenshot_path
+    return path

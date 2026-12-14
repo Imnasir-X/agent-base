@@ -1,0 +1,143 @@
+"""The turn loop of the architecture (ARCHITECTURE.md). No Playwright or model imports.
+
+One turn, stage by stage (the page and the policy are passed in):
+  1-2 observe -> Snapshot            3 guard, every turn, after the snapshot
+  4-5 context_builder -> ModelView   6 the policy proposes   7 validate
+  8 ground on the Snapshot           9 safety on the Snapshot: allow | ask | deny
+  10 execute (stop after a navigation)  11 verify            12 progress -> next step
+Every stage appends events through episode.emit; the reducer is the only
+writer of state, and the episode's status machine decides when the loop ends.
+"""
+import time
+import uuid
+
+import feedback_hooks as hooks
+import guard
+import human
+import progress
+import recovery
+import safety
+import verifier
+from action_schema import validate_all
+from actions import ActionResult, execute_turn
+from context_builder import build
+from episode import COMPLETED, CREATED, RUNNING, STOPPED, WAITING
+from grounding import ground_all
+from logger import scrub
+from perception import observe
+from planner import context
+
+FREE_AFTER_NAV = ("done", "wait")
+
+
+def run(episode, page, policy, approver=None, answerer=None, criteria=None) -> dict:
+    """Drive turns until the episode completes, stops, or waits for a person."""
+    tally = {"turns": 0, "latency_ms": 0, "actions": []}
+    if episode.status == CREATED:
+        episode.move(RUNNING, settings=episode.settings.as_dict())
+    while episode.status == RUNNING:
+        if episode.state.step >= episode.settings.budget():
+            episode.move(STOPPED, "budget_exhausted")
+            break
+        turn(episode, page, policy, approver, answerer, criteria, tally)
+    return {"success": False, "num_turns": tally["turns"], "latency_ms": tally["latency_ms"],
+            "actions": scrub(tally["actions"]), "status": episode.status, "stop_reason": episode.state.stop_reason}
+
+
+def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
+    started = time.perf_counter()
+    snap = observe(page)
+    turn_id = uuid.uuid4().hex[:12]
+    stop = guard.blocked(episode.state, snap)
+    if stop:
+        record_intent(episode, turn_id, snap, [], None)
+        record_outcome(episode, turn_id, [], started, 0, stop, None, None)
+        episode.move(STOPPED, stop)
+        return
+    if episode.state.hints is None:
+        episode.emit("context", hints=context(episode.state.task, snap.url))
+    view = build(snap, episode.state, episode.settings)
+    actions, error, results, goal = [], None, [], None
+    try:
+        actions = ground_all(validate_all(policy(view, episode.state)), snap.elements)
+    except Exception as exc:
+        error = "model:" + scrub(str(exc))[:300]
+    record_intent(episode, turn_id, snap, actions, view)
+    try:
+        if not error:
+            results, error, goal = _act(episode, page, snap, actions, approver, answerer, criteria)
+    except Exception as exc:
+        error = scrub(str(exc))
+    latency = record_outcome(episode, turn_id, results, started, len(actions), error, getattr(policy, "last_usage", None), goal)
+    tally["turns"] += 1
+    tally["latency_ms"] += latency
+    tally["actions"] += [{"type": a.type, "params": dict(a.params)} for a in actions]
+    _next(episode, page, actions, results, error, goal)
+
+
+def _act(episode, page, snap, actions, approver, answerer, criteria):
+    if any(action.type == "ask_user" for action in actions):
+        return human.ask(episode, actions, snap, answerer)
+    refused = [action.params.get("grounded_by") == "dom_missing" for action in actions]
+    live = [action for action, bad in zip(actions, refused) if not bad]
+    verdict = safety.check(live, snap, approver)
+    if live:
+        episode.emit("safety", decision=verdict.decision, reason=verdict.reason, risky=verdict.risky)
+    if verdict.decision == "ask":
+        human.hold(episode, snap, live)
+        return [], "waiting_approval", None
+    if verdict.decision == "deny":
+        return [], "not_approved", None
+    results = execute(episode, page, snap, actions, refused, verdict.risky)
+    results, goal = verifier.check_turn(page, actions, results, criteria, episode.state)
+    if goal:
+        episode.emit("verify", goal=goal)
+    return results, None, goal
+
+
+def execute(episode, page, snap, actions, refused, risky) -> list[ActionResult]:
+    before_url, out = page.url, []
+    for action, bad in zip(actions, refused):
+        if bad:
+            out.append(ActionResult(False, "no_element_found"))  # grounding: not on the snapshot
+        elif page.url != before_url and action.type not in FREE_AFTER_NAV:
+            out.append(ActionResult(False, "stale_after_navigation"))  # its target was on the old page
+        else:
+            out.append(execute_turn(page, [action])[0])
+    hooks.log_targets(episode.emit, actions, snap, before_url, page.url)
+    if episode.settings.recovery and not risky and hooks.clicked(actions, out):
+        if recovery.check_and_backtrack(page, before_url, episode.state.task):
+            out = hooks.mark_dead_end(episode.emit, actions, out, snap)
+    return out
+
+
+def _next(episode, page, actions, results, error, goal) -> None:
+    decision = progress.decide(episode.state, actions, results, error, episode.settings)
+    if decision.kind == "complete":
+        episode.move(COMPLETED, decision.reason, goal=goal or "unverified")
+    elif decision.kind == "stop":
+        episode.move(STOPPED, decision.reason)
+    elif decision.kind == "wait":
+        episode.move(WAITING, decision.reason)
+    else:
+        episode.emit("progress", next=decision.kind, reason=decision.reason)
+        if decision.reason == "done_without_progress":
+            episode.emit("replan", why=decision.reason, step=episode.state.step)
+            page.wait_for_timeout(1500)  # look again after delayed content has had time to appear
+
+
+def record_intent(episode, turn_id, snap, actions, view) -> None:
+    state = episode.state
+    episode.emit("intent", turn_id=turn_id, step=state.step, task=state.task, subgoal=state.subgoal,
+                 observation={"raw": snap.raw_screenshot_path, "som": snap.som_screenshot_path, "url": snap.url},
+                 view={"elements": len(view.elements), "dropped": view.dropped} if view else None,
+                 actions=[{"type": a.type, "params": a.params} for a in actions], model=state.model_name)
+
+
+def record_outcome(episode, turn_id, results, started, num_actions, error, usage, goal) -> int:
+    latency = int((time.perf_counter() - started) * 1000)
+    episode.emit("outcome", turn_id=turn_id, step=episode.state.step, num_actions=num_actions,
+                 results=[{"success": r.success, "reason": r.reason} for r in results],
+                 latency_ms=latency, error=error, usage=usage, goal=goal)
+    return latency
+

@@ -86,7 +86,9 @@ No MAI-UI score on these fixtures has been measured yet; the adapter is covered 
 
 ## How it works
 
-Each turn: `perception.observe` takes a screenshot and a numbered element list (text, labels, aria, placeholders) → `guard` checks the step limit, repeated failures and the domain → `planner.context` adds matching skills (and memory hints when enabled) → the policy returns a **list** of actions → `action_schema.validate` checks each one → `grounding.ground` resolves targets DOM-first → risky targets pause for the approver → `actions.execute_turn` runs them and judges each by DOM or pixel change → `state.advance` records the result.
+The loop is described in [`ARCHITECTURE.md`](ARCHITECTURE.md). In short: each task runs as an **episode**, a small state machine (`created → running → waiting_for_human → completed | stopped`). Every stage writes an event to an append-only log, and one pure reducer rebuilds the episode's state from those events, so a log file can be replayed into the exact state the agent had.
+
+Each turn: `perception.observe` takes a **Snapshot** (screenshot and a freshly numbered element list) → `guard` checks the step limit, repeated failures and the domain → `context_builder` builds the **ModelView**, the only thing the policy sees (skills, memory and lessons hints, element budget; the only place elements may be hidden) → the policy returns a **list** of actions → `action_schema.validate` checks each one → `grounding.ground` resolves targets on the Snapshot and refuses ids it does not hold → `safety.check` decides allow, ask or deny on the Snapshot → `runtime.execute` runs them (actions after a navigation do not run) → `verifier` checks declared expectations and, given criteria, the goal → `progress.decide` picks continue, replan, complete, wait or stop.
 
 Actions: `click_element`, `click_xy`, `type`, `select`, `key` (alias `press`), `scroll`, `goto`, `back`, `wait` (`fixed`, `network_idle`, or `text`: wait until text appears), `fill_secret` (types a vault secret by name), `done`, `approval_needed`, `ask_user`, and `composite` (registered macros, including the skills in `skills.json`).
 
@@ -124,15 +126,26 @@ Actions: `click_element`, `click_xy`, `type`, `select`, `key` (alias `press`), `
 ## Project layout
 
 ```
-agent.py          the loop (no Playwright or model imports)
+agent.py          run_episode(): starts an Episode and hands it to runtime.run
+runtime.py        the turn loop: observe, guard, context, policy, validate, ground, safety, execute, verify, progress
+episode.py        episode state machine; emit() is the only way state changes
+events.py         append-only event log (raw in memory, scrubbed JSONL on disk)
+reducer.py        reduce(state, event) -> new state, pure
+settings.py       run settings, read once per episode
+context_builder.py Snapshot -> ModelView (lessons filter, element budget)
+safety.py         the one Safety Policy: allow / ask / deny on the Snapshot
+verifier.py       step postconditions (params["expect"]) and an optional goal check
+progress.py       Task Progress: continue / replan / complete / wait / stop
+human.py          ask_user and approvals, answered now or later (pause and resume)
+memory_writer.py  after an episode: episodic memory
 main.py           run one fixture task; picks the policy from config
 config.py         paths, model switch, step and viewport settings
 perception.py     screenshot + element list, label text, pixel/DOM diff
 actions.py        action types and execution
-state.py          TaskState and advance()
+state.py          TaskState (rebuilt by the reducer) and advance() for one hand-driven turn
 planner.py        subgoal planner (returns the task, then done)
 guard.py          step ceiling, repeat-failure stop, domain allowlist
-approver.py       deny commits unless a person allows them
+approver.py       risk rules and the approval prompt (safety.py calls it)
 vault.py          host-scoped secrets, scrubbed from logs
 hurdle.py         post-run count of blocked attempts
 reward.py         scalar episode reward (+1 success, small turn and latency costs)

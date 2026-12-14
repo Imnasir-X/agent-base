@@ -1,0 +1,94 @@
+"""The one place episode state changes: reduce(state, event) -> a new TaskState.
+
+Pure: no browser, no files, no clock, and the input state is never mutated
+(lists are copied, dataclasses.replace builds the new state). Replaying the
+same events from the same start always rebuilds the same state, which is what
+makes replay, crash recovery and a live UI possible.
+
+Events (kind -> effect):
+  context      hints for the policy (skills, memory, lessons)
+  intent       the turn's grounded actions become `proposed`
+  user_answer  an ask_user reply: annotates the in-flight action, or, when the
+               episode is waiting, records the answered question as completed
+  approval_resolved  a person decided on a held approval: nothing is pending now
+  outcome      results land in completed/failures; step + 1 (not for a guard stop); a held turn
+               (not_approved, waiting_user, waiting_approval) sets pending_approval
+  replan       planning rule: forget an unproven done and look again (once)
+  plan         the planner's subgoal list
+  status       the lifecycle status (episode.py checks the transition first)
+Unknown kinds (targets, safety, verify, recovery, ...) are audit records.
+"""
+from dataclasses import replace
+
+from actions import ActionResult
+from planner import next_subgoal
+
+HELD = ("not_approved", "waiting_user", "waiting_approval")
+GUARD_STOPS = ("step_limit", "repeated_failure", "domain_blocked")
+
+
+def reduce(state, event):
+    kind, data = event.kind, event.data
+    if kind == "context":
+        return replace(state, hints=data.get("hints") or {})
+    if kind == "intent":
+        return replace(state, proposed=[_copy(a) for a in data.get("actions") or []])
+    if kind == "user_answer":
+        return _answer(state, str(data.get("answer") or ""))
+    if kind == "approval_resolved":
+        return replace(state, pending_approval=None)
+    if kind == "outcome":
+        return _outcome(state, data)
+    if kind == "replan":
+        kept = [rec for rec in state.completed if rec.get("type") != "done"]
+        return replace(state, completed=kept, replanned=True)
+    if kind == "plan":
+        return replace(state, plan=list(data.get("steps") or []))
+    if kind == "status":
+        return replace(state, status=data["status"], stop_reason=data.get("reason") or state.stop_reason)
+    return state
+
+
+def _copy(action: dict) -> dict:
+    return {"type": action.get("type"), "params": dict(action.get("params") or {})}
+
+
+def _answer(state, reply: str):
+    if state.status == "waiting_for_human" and state.pending_approval:
+        asked = [_copy(a) for a in state.pending_approval if a.get("type") == "ask_user"]
+        done = [{**a, "params": {**a["params"], "answer": reply}, "success": True, "reason": ""} for a in asked]
+        return replace(state, completed=state.completed + done, pending_approval=None)
+    proposed = [{**a, "params": {**a["params"], "answer": reply}} if a["type"] == "ask_user" else a
+                for a in (_copy(a) for a in state.proposed)]
+    return replace(state, proposed=proposed, pending_approval=None)
+
+
+def _outcome(state, data: dict):
+    error = data.get("error")
+    if error in GUARD_STOPS:
+        return replace(state, proposed=[])  # the guard refused to start a turn: not a step
+    results =[ActionResult(bool(r.get("success")), r.get("reason") or "") for r in data.get("results") or []]
+    if error in HELD:
+        state = replace(state, pending_approval=[_copy(a) for a in state.proposed])
+    return apply_results(state, state.proposed, results)
+
+
+def apply_results(state, actions: list[dict], results: list[ActionResult]):
+    """Record results, keep last_failure, step + 1, then the next subgoal. Returns a new state."""
+    padded = list(results) + [ActionResult(False, "exception")] * max(0, len(actions) - len(results))
+    completed, failures, last_failure = list(state.completed), list(state.failures), state.last_failure
+    saw_failure = False
+    for action, result in zip(actions, padded):
+        action = _copy(action)
+        record = {**action, "success": result.success, "reason": result.reason}
+        if result.success:
+            completed.append(record)
+        else:
+            failures.append(record)
+            last_failure = {"action": action, "reason": result.reason}
+            saw_failure = True
+    if padded and not saw_failure:
+        last_failure = None
+    new = replace(state, completed=completed, failures=failures, last_failure=last_failure,
+                  step=state.step + 1, proposed=[])
+    return replace(new, subgoal=next_subgoal(new, None))

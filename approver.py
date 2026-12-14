@@ -1,8 +1,9 @@
-"""Deny commits unless a person allows them.
+"""Risk rules and the human approval channel. safety.py is the one caller in the loop.
 
 Typing and reading are free. A commit needs approval: submit, Enter, a pay
-or delete word, a Bangla pay label, or a button inside a delete or pay
-dialog. Eval mode returns False and does not read stdin.
+or delete word, a Bangla pay label, a button inside a delete or pay dialog,
+a site-flagged element, or a click whose target the snapshot does not hold
+(fail closed). Eval mode returns False and does not read stdin.
 """
 import os
 
@@ -59,9 +60,13 @@ def is_risky(actions, observation) -> bool:
             return True  # a raw point that grounding could not snap: target unknown
         if action.type == "key" and str(params.get("key") or "").lower() in ("enter", "return"):
             return True
-        if action.type not in ("click_element", "approval_needed"):
+        if action.type == "approval_needed":
+            return True  # the policy itself asked for a person
+        if action.type != "click_element":
             continue
         el = _el(observation, params.get("id"))
+        if not el or el.get("requires_approval"):
+            return True  # fail closed: a target the snapshot does not hold, or a site-flagged one
         if el.get("submit"):
             return True
         blob = _blob(action, el)

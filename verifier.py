@@ -1,0 +1,64 @@
+"""Stage 11: verify what an action did, and whether the goal is met.
+
+Step check. The executor already judges every action by a change of URL,
+DOM or pixels (actions._judge). An action may also declare what success looks
+like in params["expect"]; each condition must then hold on the page after it
+ran, or the result becomes a failure "expect:<condition>":
+    {"url_contains": "/cart", "text_visible": "Saved", "text_absent": "Error"}
+
+Goal check. An episode may carry success criteria, a named check from
+eval_checks ({"check": "text_visible", "args": {"text": "All done"}}). A done
+is then accepted only if the check holds; otherwise it fails as
+"goal_not_met" and the loop replans. Without criteria a done is accepted as
+"unverified". The scored eval never passes criteria to the agent: that would
+hand it the answer key, so eval scores stay comparable with earlier rows.
+"""
+from actions import ActionResult
+
+
+def _holds(page, name: str, value) -> bool:
+    if name == "url_contains":
+        return str(value) in page.url
+    if name in ("text_visible", "text_absent"):
+        loc = page.get_by_text(str(value), exact=False)
+        seen = loc.count() > 0 and loc.first.is_visible()
+        return seen if name == "text_visible" else not seen
+    return False  # an unknown condition never passes
+
+
+def check_step(page, action, result: ActionResult) -> ActionResult:
+    expect = (action.params or {}).get("expect")
+    if not result.success or not isinstance(expect, dict) or action.type == "done":
+        return result
+    for name, value in expect.items():
+        try:
+            ok = _holds(page, name, value)
+        except Exception:
+            ok = False
+        if not ok:
+            return ActionResult(False, f"expect:{name}")
+    return result
+
+
+def check_goal(page, criteria: dict | None, state=None) -> str:
+    """'verified', 'not_met' or 'unverified' (no criteria given)."""
+    if not criteria:
+        return "unverified"
+    from eval_checks import run_check
+    try:
+        ok = run_check(page, criteria["check"], criteria.get("args") or {}, state)
+    except Exception:
+        ok = False
+    return "verified" if ok else "not_met"
+
+
+def check_turn(page, actions, results, criteria=None, state=None) -> tuple[list[ActionResult], str | None]:
+    """Step checks for every action; a goal check for a successful done. Returns (results, goal)."""
+    out = [check_step(page, action, result) for action, result in zip(actions, results)]
+    goal = None
+    for index, action in enumerate(actions):
+        if action.type == "done" and index < len(out) and out[index].success:
+            goal = check_goal(page, criteria, state)
+            if goal == "not_met":
+                out[index] = ActionResult(False, "goal_not_met")
+    return out, goal
