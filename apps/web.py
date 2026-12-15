@@ -10,6 +10,11 @@ without touching data, tasks or checks:
   views     each app's *_views.py turns view data into plain semantic HTML
             (labelled fields, real buttons and links, tables)
 
+Every audit entry names its actor: "user" (a person in the browser), "agent" (a
+browser or tool that sends X-Actor: agent) or "world" (mail and orders arriving
+from outside, through Store.world). The store keeps a clock ("YYYY-MM-DD HH:MM")
+that a simulation may move forward; apps stamp new records with it.
+
 AppServer serves every app under /<app>/ on 127.0.0.1 and adds two control
 endpoints for the eval runner, both needing the X-Control-Token header:
   GET  /__control/state   tables and audit log as JSON
@@ -26,6 +31,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
 QUIET_FIELDS = {("mail", "messages", "read")}  # opening a message is not a change worth auditing
+START_CLOCK = "2026-12-01 09:00"
+ACTORS = ("user", "agent", "world")
 
 
 @dataclass
@@ -34,6 +41,7 @@ class Request:
     path: str
     query: dict
     form: dict
+    actor: str = "user"
 
 
 @dataclass
@@ -60,16 +68,25 @@ class Store:
             self.tables = {name: _index(app.seed()) for name, app in self.apps.items()}
             self.audit: list[dict] = []
             self.flash: dict[str, str] = {}
+            self.clock = START_CLOCK
 
     def state(self) -> dict:
         with self.lock:
             tables = {app: {table: list(rows.values()) for table, rows in data.items()}
                       for app, data in self.tables.items()}
-            return copy.deepcopy({"tables": tables, "audit": self.audit})
+            return copy.deepcopy({"tables": tables, "audit": self.audit, "clock": self.clock})
 
-    def log(self, app, table, rid, action, changes) -> None:
-        self.audit.append({"seq": len(self.audit) + 1, "app": app, "table": table, "id": rid,
-                           "action": action, "changes": copy.deepcopy(changes)})
+    def log(self, app, table, rid, action, changes, actor="user") -> None:
+        self.audit.append({"seq": len(self.audit) + 1, "app": app, "table": table, "id": rid, "action": action,
+                           "changes": copy.deepcopy(changes), "actor": actor, "at": self.clock})
+
+    def world(self, app: str) -> "Ctx":
+        """A Ctx for events from outside (new mail, new orders): audited with actor "world"."""
+        return Ctx(self, app, Request("WORLD", "", {}, {}, "world"))
+
+    def act_as(self, app: str, actor: str = "agent") -> "Ctx":
+        """A Ctx for a tool acting without the browser (the proactive agent's API executor)."""
+        return Ctx(self, app, Request("TOOL", "", {}, {}, actor))
 
 
 def _index(seed: dict) -> dict:
@@ -81,7 +98,11 @@ class Ctx:
 
     def __init__(self, store: Store, app: str, request: Request):
         self.store, self.app, self.request = store, app, request
-        self.query, self.form = request.query, request.form
+        self.query, self.form, self.actor = request.query, request.form, request.actor
+
+    @property
+    def now(self) -> str:
+        return self.store.clock
 
     def rows(self, table: str) -> list[dict]:
         return [dict(row) for row in self.store.tables[self.app][table].values()]
@@ -96,19 +117,19 @@ class Ctx:
         row.update(fields)
         loud = {key: pair for key, pair in diff.items() if (self.app, table, key) not in QUIET_FIELDS}
         if loud:
-            self.store.log(self.app, table, row["id"], "update", loud)
+            self.store.log(self.app, table, row["id"], "update", loud, self.actor)
         return dict(row)
 
     def insert(self, table: str, record: dict) -> int:
         rows = self.store.tables[self.app][table]
         rid = max(rows, default=0) + 1
         rows[rid] = {**record, "id": rid}
-        self.store.log(self.app, table, rid, "insert", rows[rid])
+        self.store.log(self.app, table, rid, "insert", rows[rid], self.actor)
         return rid
 
     def delete(self, table: str, rid) -> None:
         old = self.store.tables[self.app][table].pop(_id(rid))
-        self.store.log(self.app, table, old["id"], "delete", old)
+        self.store.log(self.app, table, old["id"], "delete", old, self.actor)
 
 
 def _id(rid):
@@ -241,7 +262,8 @@ class _Handler(BaseHTTPRequestHandler):
         if method == "POST":
             length = int(self.headers.get("Content-Length") or 0)
             form = _flat(parse_qs(self.rfile.read(length).decode("utf-8"), keep_blank_values=True))
-        request = Request(method, parsed.path.rstrip("/") or "/", _flat(parse_qs(parsed.query)), form)
+        actor = "agent" if self.headers.get("X-Actor", "") == "agent" else "user"  # "world" never comes over HTTP
+        request = Request(method, parsed.path.rstrip("/") or "/", _flat(parse_qs(parsed.query)), form, actor)
         self._send(*self.server_ref.handle(request))
 
     def do_GET(self):

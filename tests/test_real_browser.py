@@ -134,3 +134,19 @@ def test_search_form_is_not_a_commit(harness):
     row = _run(harness, _task("shop_ada_order_count", "/shop/orders"), policy)
     assert row["success"] == 1, row["failures"]
     assert _safety("shop_ada_order_count") == []  # a GET filter needed no approval
+
+
+def test_accepted_suggestion_runs_through_the_gui_agent(harness):
+    from proactive.agent import Suggestion
+    from proactive.handoff import gui_task
+    server, _ = harness
+    server.reset()
+    s = Suggestion(1, "mail:1", "forward", {"to": "accounts@example.com"}, 0.9, "", "", server.store.clock)
+    task = gui_task(server.store.tables, s)
+    policy = Script(click("Forward"), type_into("To", "accounts@example.com"), click("Send"))
+    row = _run(harness, task, policy)
+    sent = [e for e in server.state()["audit"] if e["action"] == "insert"]
+    assert row["status"] == "completed" and len(sent) == 1
+    assert sent[0]["changes"]["forward_of"] == 1 and sent[0]["changes"]["to"] == "accounts@example.com"
+    assert sent[0]["actor"] == "agent"  # the browser said who it was: never mistaken for the person's own habit
+    assert _safety(task["id"]) == [("allow", "approved")]  # forwarding is a send the task asked for

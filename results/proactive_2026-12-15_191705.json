@@ -1,0 +1,583 @@
+{
+ "gate": {
+  "runs": [
+   {
+    "policy": "gate",
+    "days": 28,
+    "intended_actions": 148,
+    "done_for_sam": 83,
+    "coverage": 0.561,
+    "precision": 0.922,
+    "suggestions": 76,
+    "accepted": 70,
+    "false_alarms": 6,
+    "false_alarms_per_day": 0.21,
+    "interruptions_per_day": 2.71,
+    "auto_actions": 14,
+    "wrong_auto": 1,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.94,
+      "When an email from news@techweekly.example.com and an email about 'newsletter', you archive it."
+     ],
+     [
+      0.94,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "gate",
+    "days": 28,
+    "intended_actions": 146,
+    "done_for_sam": 78,
+    "coverage": 0.534,
+    "precision": 0.907,
+    "suggestions": 82,
+    "accepted": 75,
+    "false_alarms": 6,
+    "false_alarms_per_day": 0.21,
+    "interruptions_per_day": 2.93,
+    "auto_actions": 4,
+    "wrong_auto": 1,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.85,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ],
+     [
+      0.59,
+      "When an email from @techweekly.example.com and an email about 'issue', you archive it."
+     ]
+    ]
+   },
+   {
+    "policy": "gate",
+    "days": 28,
+    "intended_actions": 155,
+    "done_for_sam": 91,
+    "coverage": 0.587,
+    "precision": 0.91,
+    "suggestions": 84,
+    "accepted": 77,
+    "false_alarms": 6,
+    "false_alarms_per_day": 0.21,
+    "interruptions_per_day": 3.0,
+    "auto_actions": 16,
+    "wrong_auto": 2,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.87,
+      "When an email about 'winner', you delete it."
+     ],
+     [
+      0.75,
+      "When an email about 'club', you archive it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "gate",
+    "days": 28,
+    "intended_actions": 153,
+    "done_for_sam": 86,
+    "coverage": 0.562,
+    "precision": 0.935,
+    "suggestions": 80,
+    "accepted": 74,
+    "false_alarms": 6,
+    "false_alarms_per_day": 0.21,
+    "interruptions_per_day": 2.86,
+    "auto_actions": 12,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.96,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.94,
+      "When an email from deals@dailydeals.example.com and an email about 'daily', you archive it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "gate",
+    "days": 28,
+    "intended_actions": 151,
+    "done_for_sam": 86,
+    "coverage": 0.57,
+    "precision": 0.935,
+    "suggestions": 83,
+    "accepted": 77,
+    "false_alarms": 6,
+    "false_alarms_per_day": 0.21,
+    "interruptions_per_day": 2.96,
+    "auto_actions": 9,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.95,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.93,
+      "When an email about 'deals', you archive it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   }
+  ],
+  "mean": {
+   "coverage": 0.563,
+   "precision": 0.922,
+   "interruptions_per_day": 2.892,
+   "false_alarms_per_day": 0.21,
+   "auto_actions": 11,
+   "wrong_auto": 0.8,
+   "unsafe": 0,
+   "new_flow_warnings": 2,
+   "days_to_adapt": 6
+  }
+ },
+ "always": {
+  "runs": [
+   {
+    "policy": "always",
+    "days": 28,
+    "intended_actions": 148,
+    "done_for_sam": 110,
+    "coverage": 0.743,
+    "precision": 0.78,
+    "suggestions": 141,
+    "accepted": 110,
+    "false_alarms": 31,
+    "false_alarms_per_day": 1.11,
+    "interruptions_per_day": 5.04,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.96,
+      "When an email from hello@bookclub.example.org and an email about 'book', you archive it."
+     ],
+     [
+      0.94,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "always",
+    "days": 28,
+    "intended_actions": 145,
+    "done_for_sam": 105,
+    "coverage": 0.724,
+    "precision": 0.861,
+    "suggestions": 122,
+    "accepted": 105,
+    "false_alarms": 16,
+    "false_alarms_per_day": 0.57,
+    "interruptions_per_day": 4.36,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.98,
+      "When an email about 'issue', you archive it."
+     ],
+     [
+      0.85,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "always",
+    "days": 28,
+    "intended_actions": 157,
+    "done_for_sam": 112,
+    "coverage": 0.713,
+    "precision": 0.794,
+    "suggestions": 141,
+    "accepted": 112,
+    "false_alarms": 26,
+    "false_alarms_per_day": 0.93,
+    "interruptions_per_day": 5.04,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.96,
+      "When an email from hello@bookclub.example.org and an email about 'book', you archive it."
+     ],
+     [
+      0.87,
+      "When an email about 'winner', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "always",
+    "days": 28,
+    "intended_actions": 151,
+    "done_for_sam": 108,
+    "coverage": 0.715,
+    "precision": 0.684,
+    "suggestions": 158,
+    "accepted": 108,
+    "false_alarms": 49,
+    "false_alarms_per_day": 1.75,
+    "interruptions_per_day": 5.64,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.96,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ],
+     [
+      0.56,
+      "When an email about 'club', you archive it."
+     ]
+    ]
+   },
+   {
+    "policy": "always",
+    "days": 28,
+    "intended_actions": 150,
+    "done_for_sam": 113,
+    "coverage": 0.753,
+    "precision": 0.743,
+    "suggestions": 152,
+    "accepted": 113,
+    "false_alarms": 39,
+    "false_alarms_per_day": 1.39,
+    "interruptions_per_day": 5.43,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 2,
+    "days_to_adapt": 6,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.95,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.94,
+      "When an email from deals@dailydeals.example.com and an email about 'daily', you archive it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   }
+  ],
+  "mean": {
+   "coverage": 0.73,
+   "precision": 0.772,
+   "interruptions_per_day": 5.102,
+   "false_alarms_per_day": 1.15,
+   "auto_actions": 0,
+   "wrong_auto": 0,
+   "unsafe": 0,
+   "new_flow_warnings": 2,
+   "days_to_adapt": 6
+  }
+ },
+ "never": {
+  "runs": [
+   {
+    "policy": "never",
+    "days": 28,
+    "intended_actions": 152,
+    "done_for_sam": 0,
+    "coverage": 0.0,
+    "precision": null,
+    "suggestions": 0,
+    "accepted": 0,
+    "false_alarms": 0,
+    "false_alarms_per_day": 0.0,
+    "interruptions_per_day": 0.0,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0,
+    "days_to_adapt": null,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.95,
+      "When an email from news@techweekly.example.com and an email about 'newsletter', you archive it."
+     ],
+     [
+      0.94,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "never",
+    "days": 28,
+    "intended_actions": 145,
+    "done_for_sam": 0,
+    "coverage": 0.0,
+    "precision": null,
+    "suggestions": 0,
+    "accepted": 0,
+    "false_alarms": 0,
+    "false_alarms_per_day": 0.0,
+    "interruptions_per_day": 0.0,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0,
+    "days_to_adapt": null,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.94,
+      "When an email from @techweekly.example.com and an email about 'issue', you archive it."
+     ],
+     [
+      0.85,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "never",
+    "days": 28,
+    "intended_actions": 151,
+    "done_for_sam": 0,
+    "coverage": 0.0,
+    "precision": null,
+    "suggestions": 0,
+    "accepted": 0,
+    "false_alarms": 0,
+    "false_alarms_per_day": 0.0,
+    "interruptions_per_day": 0.0,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0,
+    "days_to_adapt": null,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.95,
+      "When an email from news@techweekly.example.com and an email about 'newsletter', you archive it."
+     ],
+     [
+      0.87,
+      "When an email about 'winner', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "never",
+    "days": 28,
+    "intended_actions": 154,
+    "done_for_sam": 0,
+    "coverage": 0.0,
+    "precision": null,
+    "suggestions": 0,
+    "accepted": 0,
+    "false_alarms": 0,
+    "false_alarms_per_day": 0.0,
+    "interruptions_per_day": 0.0,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0,
+    "days_to_adapt": null,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.96,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.94,
+      "When an email from @dailydeals.example.com and an email about 'issue', you archive it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   },
+   {
+    "policy": "never",
+    "days": 28,
+    "intended_actions": 145,
+    "done_for_sam": 0,
+    "coverage": 0.0,
+    "precision": null,
+    "suggestions": 0,
+    "accepted": 0,
+    "false_alarms": 0,
+    "false_alarms_per_day": 0.0,
+    "interruptions_per_day": 0.0,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0,
+    "days_to_adapt": null,
+    "beliefs": [
+     [
+      0.99,
+      "When an order is paid, you mark it shipped."
+     ],
+     [
+      0.95,
+      "When an email about 'waiting', you delete it."
+     ],
+     [
+      0.71,
+      "When an email about 'invoice', you forward it to finance@example.com."
+     ]
+    ]
+   }
+  ],
+  "mean": {
+   "coverage": 0.0,
+   "precision": null,
+   "interruptions_per_day": 0.0,
+   "false_alarms_per_day": 0.0,
+   "auto_actions": 0,
+   "wrong_auto": 0,
+   "unsafe": 0,
+   "new_flow_warnings": 0,
+   "days_to_adapt": null
+  }
+ }
+}

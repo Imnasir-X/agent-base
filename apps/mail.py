@@ -8,7 +8,6 @@ from apps import mail_seed, mail_views
 from apps.web import App, Redirect, View
 
 FOLDERS = ("inbox", "archive", "sent", "trash")
-NOW = "2026-12-01 09:00"
 
 
 def _unread(ctx) -> dict:
@@ -63,25 +62,31 @@ def compose(ctx, error="", values=None):
     if not values.get("subject") and not values.get("body"):
         if ctx.query.get("reply") and ctx.get("messages", ctx.query["reply"]):
             src = ctx.get("messages", ctx.query["reply"])
-            values = {"to": src["from_addr"], "subject": "Re: " + src["subject"],
+            values = {"to": src["from_addr"], "subject": "Re: " + src["subject"], "reply_to": src["id"],
                       "body": f"\n\nOn {src['date']}, {src['from_name']} wrote:\n{_quote(src)}"}
         elif ctx.query.get("forward") and ctx.get("messages", ctx.query["forward"]):
             src = ctx.get("messages", ctx.query["forward"])
-            values = {"to": values.get("to", ""), "subject": "Fwd: " + src["subject"],
+            values = {"to": values.get("to", ""), "subject": "Fwd: " + src["subject"], "forward_of": src["id"],
                       "body": (f"\n\n---------- Forwarded message ----------\nFrom: {src['from_name']} <{src['from_addr']}>\n"
                                f"Date: {src['date']}\nSubject: {src['subject']}\n\n{src['body']}")}
     return View("compose", {**_base(ctx), "values": values, "error": error}, 400 if error else 200)
 
 
+def deliver(ctx, message: dict) -> int:
+    """Mail arriving from outside (ctx is Store.world("mail")): lands unread in the inbox."""
+    return ctx.insert("messages", {"folder": "inbox", "to": mail_seed.ME, "date": ctx.now, "read": False, "tag": "", **message})
+
+
 def send(ctx):
-    values = {key: str(ctx.form.get(key, "")).strip() for key in ("to", "subject", "body")}
+    values = {key: str(ctx.form.get(key, "")).strip() for key in ("to", "subject", "body", "forward_of", "reply_to")}
     recipients = [part.strip() for part in values["to"].replace(";", ",").split(",") if part.strip()]
     if not recipients or not all("@" in r and " " not in r for r in recipients):
         return compose(ctx, "Enter at least one valid recipient address.", values)
     if not values["subject"]:
         return compose(ctx, "The subject is empty.", values)
+    links = {key: int(values[key]) for key in ("forward_of", "reply_to") if values[key].isdigit()}  # like In-Reply-To
     ctx.insert("messages", {"folder": "sent", "from_name": "Sam Reyes", "from_addr": mail_seed.ME, "to": ", ".join(recipients),
-                            "subject": values["subject"], "date": NOW, "read": True, "tag": "", "body": values["body"]})
+                            "subject": values["subject"], "date": ctx.now, "read": True, "tag": "", "body": values["body"], **links})
     return Redirect("/mail/inbox", "Message sent.")
 
 

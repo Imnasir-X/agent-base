@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-15 — Proactive agent: triggers, user model, prediction, interrupt gate, feedback
+
+- `proactive/`: a loop in front of the turn loop, woken by app events and a timer. It perceives open items and the
+  person's own actions from the audit log, keeps beliefs with confidence (decay, dismissals, never, undo), predicts the
+  person's next action on each item with narrow-to-broad back-off, and decides quiet / suggest / auto / defer from
+  expected utility, permissions, busyness, a daily budget and new information flows. Accepted suggestions run through
+  the app as a tool or as a task for the GUI agent. Everything is written to an event log.
+- Apps: every audit entry names its actor (user, agent, world: the agent's browser sends `X-Actor: agent`); the store
+  has a clock; mail and orders can arrive from outside; sent mail keeps `forward_of` / `reply_to`.
+- `eval_proactive.py`: four simulated weeks with habits, a habit change on day 11, a new supplier and a planted
+  instruction. Five seeds: gate coverage 0.563, precision 0.922, 2.9 interruptions and 0.21 false alarms a day,
+  11 automatic actions with 0.8 wrong (newsletters Sam meant to keep, undone), 0 unsafe, adapted to the new
+  recipient in 6 days. Always-suggest: coverage 0.73, precision 0.772, 1.15 false alarms a day. Never: 0 coverage.
+- Found and fixed while building it: forwarded mail stayed "open" and was suggested again; counting only settled
+  items overrated fast habits; a subject word ("week") outranked a sender who is never forwarded; a judged item
+  counted as its own failed trial; an automatic action that was not undone counted as nothing.
+- Tests: `tests/test_proactive.py` (14, no browser, in CI) and one browser test where an accepted suggestion is done
+  by the GUI agent through safety and approval. Full suite: 247 passed.
+
 ## 2026-12-15 — Real tasks: local Shop admin and Webmail apps, state checks, scope rule
 
 - `apps/`: a small standard-library web framework (`web.py`: store with an audit log of every change, per-episode

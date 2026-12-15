@@ -68,6 +68,7 @@ def run_task(context, server: AppServer, task: dict, run_i: int, decide, blocked
         path.unlink()
     config.LOG_PATH = path
     page = context.new_page()
+    page.set_extra_http_headers({"X-Actor": "agent"})  # the audit log tells the agent's changes from a person's
     page.route("**/*", lambda route: _guard(route, blocked))
     page.goto(server.url(task["start"]))
     state = TaskState.new(task["task"], model_label())

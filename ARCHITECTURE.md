@@ -122,6 +122,22 @@ progress:   every step done ─► COMPLETED (goal "plan_verified")
   plan cannot approve anything, and a `risky` step still goes through the Safety Policy.
 - **Viewing**: `replay_html.py` shows every plan version as a checklist (`[x]` done, `[>]` active, `[!]` failed).
 
+## The proactive agent (`proactive/`)
+
+A second loop in front of the turn loop. It is triggered by new audit entries and by a timer, never by a task.
+
+| stage | module | what it does |
+|---|---|---|
+| perceive | `features.py`, `agent._perceive` | open items (inbox mail, pending and paid orders) and their features; the person's own audited actions |
+| model | `user_model.py` | beliefs "when <condition>, you <action>" with confidence; decay, dismissals, never; JSON on disk |
+| predict | `UserModel.predict` | the person's likely action on an item, backing off from narrow to broad conditions |
+| decide | `gate.py` | quiet / suggest / auto / defer from expected utility, permissions, busy, daily budget, new information flows |
+| act | `handoff.py` | the app as a tool (actor "agent") or a task for the GUI turn loop (`gui_task`, run with the scoped person) |
+| learn | `agent.feedback`, undo detection | accept counts as the person's choice; dismiss and undo lower a belief; never switches it off |
+
+Rules: only actor "user" audit entries (and accepted suggestions) are evidence; an automatic action counts as accepted
+until it is undone; a suggestion re-checks its item before it runs; a forward to a new recipient is never automatic.
+
 ## Rules (invariants)
 
 1. Only `Episode.emit` changes state, and only through `reducer.reduce`.
@@ -140,6 +156,10 @@ progress:   every step done ─► COMPLETED (goal "plan_verified")
 
 - **Planner**: off by default, so earlier scores stay comparable. The model planner has only been tested with mocked
   replies here (no API key in this environment); a live model run is still to be measured.
+- **Proactive**: the user model is counts over hand-picked features (sender, domain, subject words, order status and
+  age), with no language model: it cannot read an email's body or infer a goal. A model could propose beliefs from
+  what it reads, still scored by the same evidence counts. It watches only the apps it is given, not the screen, and
+  has been measured only on a simulated person.
 - **Scope**: `scope.py` checks the kind of commit (a "refund" when the task asked to ship), not its target or how
   many: a task that asks for one delete can still get a second delete approved. Next: bind an approval to the
   record named on the page, and ask again for every further commit of the same kind.

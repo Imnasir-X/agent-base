@@ -44,4 +44,5 @@ def _message(message):
 def _compose(values, error):
     err = f'<p role="alert">{esc(error)}</p>' if error else ""
     inner = field("To", "to", values.get("to", "")) + field("Subject", "subject", values.get("subject", "")) + area("Message", "body", values.get("body", ""))
-    return "Compose", err + form("/mail/send", inner, "Send")
+    hidden = {key: values[key] for key in ("forward_of", "reply_to") if values.get(key)}
+    return "Compose", err + form("/mail/send", inner, "Send", hidden=hidden)

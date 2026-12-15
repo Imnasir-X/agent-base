@@ -191,6 +191,20 @@ def delete_product(ctx, pid):
     return Redirect("/shop/products", f"Product {row['name']} deleted.")
 
 
+def place_order(ctx, customer_id: int, items: list[tuple[int, int]], note: str = "") -> int:
+    """An order arriving from the storefront (ctx is Store.world("shop")). items: (product id, quantity)."""
+    lines = []
+    for pid, qty in items:
+        product = ctx.get("products", pid)
+        lines.append({"product_id": pid, "name": product["name"], "qty": qty, "price": product["price"]})
+    oid = max(o["id"] for o in ctx.rows("orders")) + 1
+    ctx.store.tables["shop"]["orders"][oid] = {"id": oid, "customer_id": customer_id, "date": ctx.now[:10], "status": "pending",
+                                               "items": lines, "total": sum(i["qty"] * i["price"] for i in lines),
+                                               "note": note, "internal_notes": []}
+    ctx.store.log("shop", "orders", oid, "insert", ctx.store.tables["shop"]["orders"][oid], ctx.actor)
+    return oid
+
+
 class Shop(App):
     name = "shop"
     title = "Shop Admin"
