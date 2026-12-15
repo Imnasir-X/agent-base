@@ -2,7 +2,8 @@
 
     python replay_html.py logs/increment_r0.jsonl -o runs/increment_r0.html
 
-Each turn shows the numbered SoM screenshot (a dot marks any x,y point),
+A plan, when the run had one, is shown first as a checklist per version
+([x] done, [>] active, [!] failed, [ ] to do). Each turn shows the numbered SoM screenshot (a dot marks any x,y point),
 the actions with their grounding path, the result, latency and token usage. Screenshots are embedded as base64, so the
 file can be shared on its own. Masked fields stay masked: the saved shots
 already have secrets blacked out and log params are scrubbed.
@@ -21,7 +22,34 @@ def load(path: Path) -> dict:
     outcomes = {row["turn_id"]: row for row in rows if row.get("kind") == "outcome"}
     turns = [(row, outcomes.get(row["turn_id"], {})) for row in rows if row.get("kind") == "intent"]
     meta = {row["kind"]: row for row in rows if row.get("kind") in ("episode_start", "episode_end", "check")}
-    return {"turns": turns, **meta}
+    return {"turns": turns, "plans": plans(rows), **meta}
+
+
+def plans(rows) -> list[dict]:
+    """Every plan version with its steps' final status, from plan / step_done / step_failed lines."""
+    out = []
+    for row in rows:
+        kind = row.get("kind")
+        if kind == "plan":
+            steps = [dict(step) for step in row.get("steps") or []]
+            first = next((i for i, step in enumerate(steps) if step.get("status") != "done"), None)
+            if first is not None:
+                steps[first]["status"] = "active"
+            out.append({"version": row.get("version"), "source": row.get("source"), "note": row.get("note"), "steps": steps})
+        elif kind in ("step_done", "step_failed") and out:
+            steps, index = out[-1]["steps"], int(row.get("index", -1))
+            if 0 <= index < len(steps):
+                steps[index]["status"] = "done" if kind == "step_done" else "failed"
+                if kind == "step_done" and index + 1 < len(steps):
+                    steps[index + 1]["status"] = "active"
+    return out
+
+
+def _plans(items) -> str:
+    from plan import checklist
+    return "".join(f"<section class=plan><h2>Plan v{html.escape(str(p['version']))} · {html.escape(str(p['source']))}"
+                   f" · {html.escape(str(p['note'] or ''))}</h2><pre>{html.escape(chr(10).join(checklist(p['steps'])))}</pre></section>"
+                   for p in items)
 
 
 def _img(path: str) -> str:
@@ -62,11 +90,11 @@ def render(path: Path) -> str:
     head = (f"<h1>{html.escape(start.get('goal') or (data['turns'][0][0].get('task') if data['turns'] else path.name))}</h1>"
             f"<p>model {html.escape(str(start.get('model', '?')))} · success {end.get('success', check.get('success', '?'))}"
             f" · reward {end.get('reward', '?')} · turns {len(data['turns'])}</p>")
-    body = "".join(_turn(i + 1, intent, outcome) for i, (intent, outcome) in enumerate(data["turns"]))
+    body = _plans(data["plans"]) + "".join(_turn(i + 1, intent, outcome) for i, (intent, outcome) in enumerate(data["turns"]))
     style = ("body{font:14px sans-serif;max-width:1180px;margin:20px auto}section{border-top:1px solid #ccc;padding:8px 0}"
              ".shot{position:relative;display:inline-block}.shot img{max-width:1100px;border:1px solid #999}"
              ".dot{position:absolute;width:12px;height:12px;border-radius:6px;background:#0af;border:2px solid #fff}"
-             ".err{color:#b00}.url,.meta{color:#555}")
+             ".err{color:#b00}.url,.meta{color:#555}.plan pre{background:#f4f4f4;padding:8px}")
     return f"<!doctype html><meta charset=utf-8><title>{html.escape(path.name)}</title><style>{style}</style>{head}{body}"
 
 

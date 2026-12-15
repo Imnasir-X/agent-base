@@ -3,9 +3,14 @@
     continue  the turn worked and the task is not finished
     replan    something failed (or was refused) and budget is left: the failure
               is in the state (last_failure), so the policy picks differently
-    complete  a done that the verifier accepted
+    complete  a done that the verifier accepted, or, with a plan, every step verified
     wait      the episode needs a person (a question or an approval)
     stop      model error, a guard stop, or the budget is spent
+
+With a plan, a done from the policy is not enough: the task completes when
+the verifier has accepted every step. An active step that used up its
+max_turns asks for a replan ("step_budget"); the runtime then lets the
+planner revise, or stops with "plan_failed" when no replans are left.
 
 Pure: it reads the turn's actions, results and error plus the state and
 settings, and returns a decision. The runtime turns it into events.
@@ -40,6 +45,8 @@ def decide(state, actions, results, error, settings) -> Next:
         return Next("stop", "model_error")
     if error in GUARD_STOPS:
         return Next("stop", error)
+    if state.plan:
+        return _with_plan(state, actions, results, error, settings)
     if finished(actions, results):
         if settings.replan and not state.replanned and not _progress_made(state):
             return Next("replan", "done_without_progress")
@@ -47,4 +54,19 @@ def decide(state, actions, results, error, settings) -> Next:
     failed = error or next((r.reason for r in results if not r.success), "")
     if state.step >= settings.budget():
         return Next("stop", "budget_exhausted")
+    return Next("replan", failed) if failed else Next("continue")
+
+
+def _with_plan(state, actions, results, error, settings) -> Next:
+    from plan import all_done, current
+    if all_done(state):
+        return Next("complete", "plan_done")
+    if state.step >= settings.budget():
+        return Next("stop", "budget_exhausted")
+    step = current(state)
+    if step and state.step_turns >= int(step.get("max_turns") or 2):
+        return Next("replan", "step_budget")
+    if finished(actions, results):
+        return Next("replan", "plan_incomplete")  # the policy said done, the verifier did not agree
+    failed = error or next((r.reason for r in results if not r.success), "")
     return Next("replan", failed) if failed else Next("continue")

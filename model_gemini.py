@@ -42,6 +42,8 @@ def _prompt(observation, state) -> str:
         "skills": hints.get("skills", []),
         "past_successful_steps": hints.get("memory", []),
         "avoid": hints.get("lessons", []),
+        "plan": hints.get("plan", []),
+        "current_step": hints.get("step"),
     }
     elements = [
         {
@@ -53,7 +55,8 @@ def _prompt(observation, state) -> str:
     return (
         "You are a GUI agent. Return only JSON {\"actions\":[{\"type\":\"click_element\",\"params\":{\"id\":1}}]}. "
         "Do not return bounding boxes. "
-        "Return exactly one next action. Use an element id from the list. Do not repeat last_failure. "
+        "Return exactly one next action, for current_step when there is one. Use an element id from the list. "
+        "Do not repeat last_failure. "
         "If requires_approval is true, return approval_needed instead of click_element. "
         "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, done, approval_needed. "
         "click_element params need id. type params need id and text. select params need id and option. "

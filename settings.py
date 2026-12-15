@@ -21,6 +21,8 @@ class Settings:
     replan: bool = False  # look again once before an unproven done (HARNESS_REPLAN)
     memory: bool = False  # write and read episodic memory (HARNESS_MEMORY)
     element_budget: int = 200  # most elements a ModelView carries (HARNESS_ELEMENT_BUDGET)
+    planner: str = "off"  # off | rules | model (HARNESS_PLANNER)
+    max_replans: int = 2  # new plan versions allowed after the first (HARNESS_MAX_REPLANS)
 
     @classmethod
     def from_env(cls, max_steps: int = 5) -> "Settings":
@@ -32,7 +34,13 @@ class Settings:
             replan=_flag("HARNESS_REPLAN"),
             memory=_flag("HARNESS_MEMORY"),
             element_budget=int(os.environ.get("HARNESS_ELEMENT_BUDGET", "200")),
+            planner=os.environ.get("HARNESS_PLANNER", "off"),
+            max_replans=int(os.environ.get("HARNESS_MAX_REPLANS", "2")),
         )
+
+    def __post_init__(self):
+        if self.planner not in ("off", "rules", "model"):
+            raise ValueError(f"HARNESS_PLANNER must be off, rules or model, not {self.planner!r}")
 
     def budget(self) -> int:
         return min(self.max_steps, self.ceiling)

@@ -80,11 +80,47 @@ Around the loop:
 | `user_answer` | `human` | the answer joins the ask_user action |
 | `targets`, `recovery`, `verify`, `progress` | runtime, hooks | audit only (read by failure analysis and UIs) |
 | `outcome` | runtime | results → completed / failures, `step + 1` (not for a guard stop), held turns set `pending_approval` |
-| `replan` | runtime (planning rule) | forget an unproven `done`, once |
-| `plan` | (planner phase) | subgoal list |
+| `replan` | runtime (no-plan rule) | forget an unproven `done`, once |
+| `plan` | `planner.start` / `planner.revise` | a plan version; the first unfinished step becomes active |
+| `step_done` | `planner.after_turn` (the verifier accepted the step) | next step active, `step_turns` reset |
+| `step_failed` | `planner.revise` (the step's turns ran out) | step marked failed; a new `plan` version follows |
 
 `intent` and `outcome` keep the fields earlier logs had, so `replay.py`, `replay_html.py`,
 `failure_analysis.py` and `hurdle.py` read old and new logs alike.
+
+## Planning (`plan.py`, `plan_rules.py`, `plan_model.py`, `planner.py`)
+
+With `HARNESS_PLANNER=rules` or `model` (default `off`), the first turn makes a **plan**: a list of
+steps, each with a `goal`, an `expect` (how the verifier knows it worked), a `max_turns` budget and a
+`risky` warning. A plan is data, checked by `plan.plan_from` like any model output, and lives in the
+state only through `plan` / `step_done` / `step_failed` events.
+
+```
+first turn: planner.start ─► plan v1 ─► step 1 active ─► subgoal = its goal
+each turn:  ModelView carries the plan checklist and the active step ─► policy acts on it
+            after the outcome: verifier.check_plan_step(active step) ─► step_done ─► next step
+progress:   every step done ─► COMPLETED (goal "plan_verified")
+            policy said done but steps remain ─► replan "plan_incomplete" (a done is not enough)
+            active step out of turns ─► planner.revise ─► step_failed + plan v2 … until max_replans ─► STOPPED "plan_failed"
+```
+
+| `expect` | verified by |
+|---|---|
+| `field_value: [field, value]` | an input labelled like `field` holds `value` |
+| `option_selected: value` | some dropdown shows `value` |
+| `checked: label` | a checkbox labelled like `label` is ticked |
+| `page_changes: true` | an acting action this turn changed the page (URL, DOM or pixels) |
+| `text_visible`, `url_contains` | as named |
+
+- **Rules planner**: splits the task on "then" and on commas before a verb, joins "and submit" to the step
+  before it, and derives `expect` from the words ("type 'X' into Y" → `field_value`). Revise retries the
+  failed step with one more turn; finished steps stay done.
+- **Model planner**: one call with the task and the visible labels (`HARNESS_PLANNER_MODEL=gemini|local`);
+  revise sends the checklist, the failed step and why, and asks only for the remaining steps. Any error
+  (no key, timeout, bad JSON, invalid plan) falls back to the rules plan, with the reason in the plan's `note`.
+- **Honesty**: planners see the task and the page, never the eval's success checks. Safety is unchanged: a
+  plan cannot approve anything, and a `risky` step still goes through the Safety Policy.
+- **Viewing**: `replay_html.py` shows every plan version as a checklist (`[x]` done, `[>]` active, `[!]` failed).
 
 ## Rules (invariants)
 
@@ -97,8 +133,9 @@ Around the loop:
 
 ## What is still simple on purpose (the next phases)
 
-- **Planner**: `planner.next_subgoal` still returns the task, then `done`; `state.plan` and the `plan` event are the slot for it.
-- **Verifier**: step checks only run when an action carries `expect`; no policy emits it yet.
+- **Planner**: off by default, so earlier scores stay comparable. The model planner has only been tested with mocked
+  replies here (no API key in this environment); a live model run is still to be measured.
+- **Verifier**: per-action checks still need an action to carry `expect`; plan steps always carry one.
 - **ContextBuilder**: no history summary yet; the budget only matters on pages with more than 200 elements.
 - **Memory**: exact task + site matching.
 - **Globals that remain** (set at start-up, not per episode): the action and composite registries

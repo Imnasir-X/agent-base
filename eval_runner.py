@@ -87,7 +87,10 @@ def run_eval(runs: int = 3, suite: str = "all") -> dict:
 
 
 def model_label() -> str:
-    return config.GEMINI_MODEL if config.MODEL == "gemini" else f"{config.MODEL}:{config.STUB_MODE}"
+    import os
+    base = config.GEMINI_MODEL if config.MODEL == "gemini" else f"{config.MODEL}:{config.STUB_MODE}"
+    planner = os.environ.get("HARNESS_PLANNER", "off")
+    return base if planner == "off" else f"{base}+plan-{planner}"
 
 
 def _one(context, port, task, run_i, decide, blocked) -> dict:
@@ -124,7 +127,11 @@ def main():
     parser.add_argument("--runs", type=int, default=config.EVAL_RUNS)
     parser.add_argument("--suite", default="all", choices=("all", "core", "traps"))
     parser.add_argument("--baseline", action="store_true", help="save results/*.json and refresh BASELINE.md")
+    parser.add_argument("--planner", choices=("off", "rules", "model"), help="plan steps first (sets HARNESS_PLANNER)")
     args = parser.parse_args()
+    if args.planner:
+        import os
+        os.environ["HARNESS_PLANNER"] = args.planner
     stats = run_eval(args.runs, args.suite)
     print(json.dumps({k: stats[k] for k in ("model", "runs_per_task", "suites")}, indent=2))
     if args.baseline:

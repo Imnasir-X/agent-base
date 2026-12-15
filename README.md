@@ -44,6 +44,10 @@ The unscored xAI adapter (`model_real.py`) was removed on 2026-12-08. A new prov
 
 `HARNESS_STUB_MODE` sets the stub's behaviour: `heuristic` (default), `random` (clicks a real element; should score near zero) or `done` (always stops; must fail every task). Other knobs: `HARNESS_MAX_STEPS` (default 8), `HARNESS_ALLOW_DOMAINS` (default `127.0.0.1,localhost`), and `HARNESS_MEMORY=1` (episodic memory, off by default; `HARNESS_MEMORY_PATH` moves the store).
 
+### Planning
+
+`HARNESS_PLANNER=rules` (or `python eval_runner.py --planner rules`) makes a plan on the first turn: steps with an expected result each, checked by the verifier after every turn; the task completes when every step is verified, not when the policy says done. `HARNESS_PLANNER=model` asks a model for the plan (`HARNESS_PLANNER_MODEL=gemini` or `local`) and falls back to the rules plan on any error. `HARNESS_MAX_REPLANS` (default 2) caps new plan versions. Details in [`ARCHITECTURE.md`](ARCHITECTURE.md#planning-planpy-plan_rulespy-plan_modelpy-plannerpy).
+
 ### Run locally with MAI-UI-2B
 
 [MAI-UI-2B](https://huggingface.co/Tongyi-MAI/MAI-UI-2B) (Tongyi-MAI, Apache-2.0, Qwen3-VL architecture) is a 2B GUI agent that reads a screenshot and answers with one action. This path runs it on CPU on an 8 GB RAM laptop with no API key, through llama.cpp's OpenAI-compatible server and the [mradermacher/MAI-UI-2B-GGUF](https://huggingface.co/mradermacher/MAI-UI-2B-GGUF) quants.
@@ -143,7 +147,10 @@ config.py         paths, model switch, step and viewport settings
 perception.py     screenshot + element list, label text, pixel/DOM diff
 actions.py        action types and execution
 state.py          TaskState (rebuilt by the reducer) and advance() for one hand-driven turn
-planner.py        subgoal planner (returns the task, then done)
+planner.py        makes the plan, checks its active step after each turn, revises it
+plan.py           the plan as data: Step/Plan, validation, checklist
+plan_rules.py     rule-based planner (task wording -> steps with expected results)
+plan_model.py     model planner (Gemini or a local server) with fallback to the rules
 guard.py          step ceiling, repeat-failure stop, domain allowlist
 approver.py       risk rules and the approval prompt (safety.py calls it)
 vault.py          host-scoped secrets, scrubbed from logs

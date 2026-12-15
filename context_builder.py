@@ -3,10 +3,11 @@
 The Snapshot (perception.Observation) is the page truth and is never changed.
 This module is the one place allowed to leave elements out of what the model
 sees: the lessons avoid-list (when settings.lessons) and an element budget
-(elements in the viewport first, then those sharing words with the task, page
-order kept). Grounding and safety read the Snapshot, so nothing hidden here
-can slip past them. When elements are left out, the numbered SoM screenshot is
-redrawn so the picture and the list agree.
+(elements in the viewport first, then those sharing words with the task or
+the active plan step, page order kept). With a plan, hints carry the plan as a
+checklist and the active step with its expected result. Grounding and safety
+read the Snapshot, so nothing hidden here can slip past them. When elements
+are left out, the numbered SoM screenshot is redrawn so picture and list agree.
 
 A ModelView has the attributes policies already read from an observation
 (elements, screenshot paths, url, title), plus hints and a count of what was
@@ -39,7 +40,11 @@ def build(snapshot, state, settings) -> ModelView:
         import lessons
         elements = list(lessons.apply(snapshot, state.task).elements)
         hints["lessons"] = lessons.hints(state.task, snapshot.url)
-    elements = _budget(elements, state.task, settings.element_budget)
+    if state.plan:
+        from plan import checklist, current
+        hints["plan"] = checklist(state.plan)
+        hints["step"] = current(state)
+    elements = _budget(elements, state.subgoal if state.plan else state.task, settings.element_budget)
     dropped = len(snapshot.elements) - len(elements)
     som = snapshot.som_screenshot_path
     if dropped and snapshot.raw_screenshot_path:

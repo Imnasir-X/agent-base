@@ -14,7 +14,9 @@ Events (kind -> effect):
   outcome      results land in completed/failures; step + 1 (not for a guard stop); a held turn
                (not_approved, waiting_user, waiting_approval) sets pending_approval
   replan       planning rule: forget an unproven done and look again (once)
-  plan         the planner's subgoal list
+  plan         a new plan version: the first unfinished step becomes active
+  step_done    the verifier accepted the active step: the next one becomes active
+  step_failed  the active step ran out of turns (a replan follows)
   status       the lifecycle status (episode.py checks the transition first)
 Unknown kinds (targets, safety, verify, recovery, ...) are audit records.
 """
@@ -43,7 +45,11 @@ def reduce(state, event):
         kept = [rec for rec in state.completed if rec.get("type") != "done"]
         return replace(state, completed=kept, replanned=True)
     if kind == "plan":
-        return replace(state, plan=list(data.get("steps") or []))
+        return _plan(state, data)
+    if kind == "step_done":
+        return _step(state, int(data["index"]), "done")
+    if kind == "step_failed":
+        return _step(state, int(data["index"]), "failed")
     if kind == "status":
         return replace(state, status=data["status"], stop_reason=data.get("reason") or state.stop_reason)
     return state
@@ -70,7 +76,31 @@ def _outcome(state, data: dict):
     results =[ActionResult(bool(r.get("success")), r.get("reason") or "") for r in data.get("results") or []]
     if error in HELD:
         state = replace(state, pending_approval=[_copy(a) for a in state.proposed])
+    if state.plan:
+        state = replace(state, step_turns=state.step_turns + 1)
     return apply_results(state, state.proposed, results)
+
+
+def _activate(steps: list[dict], index: int) -> list[dict]:
+    return [{**step, "status": "active"} if i == index and step.get("status") != "done" else step
+            for i, step in enumerate(steps)]
+
+
+def _plan(state, data: dict):
+    steps = [dict(step) for step in data.get("steps") or []]
+    index = next((i for i, step in enumerate(steps) if step.get("status") != "done"), len(steps))
+    new = replace(state, plan=_activate(steps, index), step_index=index, step_turns=0,
+                  plan_version=int(data.get("version") or 1), plan_source=str(data.get("source") or ""))
+    return replace(new, subgoal=next_subgoal(new, None))
+
+
+def _step(state, index: int, status: str):
+    steps = [{**step, "status": status} if i == index else dict(step) for i, step in enumerate(state.plan)]
+    if status == "done":
+        new = replace(state, plan=_activate(steps, index + 1), step_index=index + 1, step_turns=0)
+    else:
+        new = replace(state, plan=steps)
+    return replace(new, subgoal=next_subgoal(new, None))
 
 
 def apply_results(state, actions: list[dict], results: list[ActionResult]):

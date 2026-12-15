@@ -28,6 +28,10 @@ def decide(observation, state) -> list[Action]:
     return [Action("done", {})]
 
 
+def _goal(state) -> str:  # the active plan step when there is a plan, else the whole task
+    return state.subgoal if getattr(state, "plan", None) and state.subgoal != "done" else state.task
+
+
 def _failed_id(state):
     failure = state.last_failure or {}
     return ((failure.get("action") or {}).get("params") or {}).get("id")
@@ -73,8 +77,8 @@ def _heuristic(observation, state):
 
 
 def _math_pair(state):
-    match = _MATH.search(state.task)
-    field = re.search(r"into ([^,]+)$", state.task, re.I)
+    match = _MATH.search(_goal(state))
+    field = re.search(r"into ([^,]+)$", _goal(state), re.I)
     if not match or not field:
         return []
     left, right = int(match.group(1)), int(match.group(3))
@@ -83,8 +87,8 @@ def _math_pair(state):
 
 
 def _next_type(state, elements):
-    pairs = [(text, field.strip()) for text, field in _TYPE.findall(state.task)] or _math_pair(state)
-    submit = "submit" in state.task.lower() or "press enter" in state.task.lower()
+    pairs = [(text, field.strip()) for text, field in _TYPE.findall(_goal(state))] or _math_pair(state)
+    submit = "submit" in _goal(state).lower() or "press enter" in _goal(state).lower()
     for index, (text, field) in enumerate(pairs):
         if _done_type(state, field, text):
             continue
@@ -112,7 +116,7 @@ def _done_type(state, field, text) -> bool:
 
 
 def _next_select(state, elements):
-    match = _SELECT.search(state.task)
+    match = _SELECT.search(_goal(state))
     if not match:
         return None
     option = match.group(1)
@@ -127,7 +131,7 @@ def _next_select(state, elements):
 
 
 def _open_clause(state):
-    parts = re.split(r"\bthen\b", state.task, flags=re.I)
+    parts = re.split(r"\bthen\b", _goal(state), flags=re.I)
     for part in parts:
         if "type '" in part.lower() or "select '" in part.lower():
             continue

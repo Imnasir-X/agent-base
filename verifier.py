@@ -12,7 +12,17 @@ is then accepted only if the check holds; otherwise it fails as
 "goal_not_met" and the loop replans. Without criteria a done is accepted as
 "unverified". The scored eval never passes criteria to the agent: that would
 hand it the answer key, so eval scores stay comparable with earlier rows.
+
+Plan steps. check_plan_step() decides whether the active plan step is done,
+from its own expect (written by the planner from the task's words):
+    field_value [field, value]  an input labelled like field holds value
+    option_selected value       some dropdown shows value (by value or label)
+    checked label               a checkbox labelled like label is ticked
+    page_changes true           an acting action this turn changed the page
+    text_visible / url_contains as above
 """
+import re
+
 from actions import ActionResult
 
 
@@ -62,3 +72,43 @@ def check_turn(page, actions, results, criteria=None, state=None) -> tuple[list[
             if goal == "not_met":
                 out[index] = ActionResult(False, "goal_not_met")
     return out, goal
+
+
+ACTING = ("click_element", "click_xy", "type", "select", "key", "composite", "fill_secret", "goto", "back")
+_WORD = re.compile(r"[a-z0-9@.]+|[\u0980-\u09ff]+")
+
+
+def _like(label: str, elements, tags) -> list[dict]:
+    words = set(_WORD.findall((label or "").lower()))
+    return [el for el in elements if el.get("tag") in tags and words & set(_WORD.findall((el.get("text") or "").lower()))]
+
+
+def _value(page, el) -> str | None:
+    loc = page.locator(f'[data-agent-id="{int(el["id"])}"]')
+    return loc.input_value(timeout=1000) if loc.count() == 1 else None
+
+
+def _step_holds(page, snapshot, name, value, actions, results) -> bool:
+    if name == "page_changes":
+        return any(a.type in ACTING and i < len(results) and results[i].success for i, a in enumerate(actions))
+    if name == "field_value":
+        return any(_value(page, el) == value[1] for el in _like(value[0], snapshot.elements, ("input", "textarea")))
+    if name == "option_selected":
+        return bool(page.evaluate("""v => [...document.querySelectorAll('select')].some(s => s.value === v ||
+            (s.selectedOptions[0] && s.selectedOptions[0].text.trim() === v))""", value))
+    if name == "checked":
+        return any(page.locator(f'[data-agent-id="{int(el["id"])}"]').is_checked()
+                   for el in _like(value, snapshot.elements, ("input",)))
+    return _holds(page, name, value)
+
+
+def check_plan_step(page, snapshot, step: dict, actions, results) -> tuple[bool, str]:
+    """(done, evidence) for the active plan step after this turn."""
+    for name, value in (step.get("expect") or {}).items():
+        try:
+            ok = _step_holds(page, snapshot, name, value, actions, results)
+        except Exception:
+            ok = False
+        if not ok:
+            return False, f"{name} not met"
+    return True, ", ".join(step.get("expect") or {})

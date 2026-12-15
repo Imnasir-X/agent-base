@@ -23,8 +23,12 @@ class TaskState:
     status: str = "created"  # episode.py: created | running | waiting_for_human | completed | stopped
     stop_reason: str | None = None
     proposed: list = field(default_factory=list)  # this turn's actions, from the last "intent" event
-    plan: list = field(default_factory=list)  # subgoals, for the planner phase
+    plan: list = field(default_factory=list)  # plan steps as dicts (plan.py), from "plan" events
     replanned: bool = False
+    step_index: int = 0  # which plan step is active
+    step_turns: int = 0  # turns spent on the active step
+    plan_version: int = 0
+    plan_source: str = ""
 
     @classmethod
     def new(cls, task: str, model_name: str = "") -> "TaskState":

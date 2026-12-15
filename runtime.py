@@ -14,6 +14,7 @@ import uuid
 import feedback_hooks as hooks
 import guard
 import human
+import planner
 import progress
 import recovery
 import safety
@@ -25,7 +26,6 @@ from episode import COMPLETED, CREATED, RUNNING, STOPPED, WAITING
 from grounding import ground_all
 from logger import scrub
 from perception import observe
-from planner import context
 
 FREE_AFTER_NAV = ("done", "wait")
 
@@ -55,7 +55,9 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
         episode.move(STOPPED, stop)
         return
     if episode.state.hints is None:
-        episode.emit("context", hints=context(episode.state.task, snap.url))
+        episode.emit("context", hints=planner.context(episode.state.task, snap.url))
+    if episode.settings.planner != "off" and not episode.state.plan:
+        planner.start(episode, snap)
     view = build(snap, episode.state, episode.settings)
     actions, error, results, goal = [], None, [], None
     try:
@@ -72,7 +74,9 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
     tally["turns"] += 1
     tally["latency_ms"] += latency
     tally["actions"] += [{"type": a.type, "params": dict(a.params)} for a in actions]
-    _next(episode, page, actions, results, error, goal)
+    if episode.state.plan and not error:
+        planner.after_turn(episode, page, snap, actions, results)
+    _next(episode, page, snap, actions, results, error, goal)
 
 
 def _act(episode, page, snap, actions, approver, answerer, criteria):
@@ -111,10 +115,12 @@ def execute(episode, page, snap, actions, refused, risky) -> list[ActionResult]:
     return out
 
 
-def _next(episode, page, actions, results, error, goal) -> None:
+def _next(episode, page, snap, actions, results, error, goal) -> None:
     decision = progress.decide(episode.state, actions, results, error, episode.settings)
     if decision.kind == "complete":
-        episode.move(COMPLETED, decision.reason, goal=goal or "unverified")
+        episode.move(COMPLETED, decision.reason, goal=goal or ("plan_verified" if decision.reason == "plan_done" else "unverified"))
+    elif decision.reason == "step_budget" and not planner.revise(episode, snap, decision.reason):
+        episode.move(STOPPED, "plan_failed")
     elif decision.kind == "stop":
         episode.move(STOPPED, decision.reason)
     elif decision.kind == "wait":

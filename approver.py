@@ -98,3 +98,8 @@ def approve(actions, observation, mode: str | None = None) -> bool:
         print("Approve this action? [y/N]", flush=True)
         return input().strip().lower() in ("y", "yes")
     return False
+
+
+def commit_words(text: str) -> bool:
+    """True when text names a commit (pay, delete, submit, order ...), as the risk rules read it."""
+    return _words(str(text or "").lower())

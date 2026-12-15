@@ -52,7 +52,8 @@ def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
         width, height = image.size
     with open(path, "rb") as handle:
         shot = base64.b64encode(handle.read()).decode()
-    payload = post(messages(state.task, shot, _replies[-HISTORY:] if HISTORY > 0 else []))
+    instruction = state.task if not getattr(state, "plan", None) else f"{state.task}\nCurrent step: {state.subgoal}"
+    payload = post(messages(instruction, shot, _replies[-HISTORY:] if HISTORY > 0 else []))
     meta = payload.get("usage") or {}
     usage = {"input_tokens": meta.get("prompt_tokens"), "output_tokens": meta.get("completion_tokens"), "model": MODEL}
     text = content(payload)
