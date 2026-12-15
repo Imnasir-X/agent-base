@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-15 — Planning: plan as data, rules and model planners, verified steps
+
+- `plan.py`: a plan is data (steps with `goal`, `expect`, `max_turns`, `risky`), validated like model output and shown as a checklist. `plan_rules.py` builds it from the task's wording; `plan_model.py` asks Gemini or a local OpenAI-compatible server and falls back to the rules plan on any error (the reason is kept in the plan's `note`). `planner.py` starts, checks and revises plans by writing `plan` / `step_done` / `step_failed` events; the reducer applies them, and the subgoal, the ModelView and the model prompts follow the active step.
+- `verifier.check_plan_step`: `field_value`, `option_selected`, `checked`, `page_changes`, `text_visible`, `url_contains`. Task Progress completes only when every step is verified (a policy `done` alone is not enough), replans when a step's turns run out, and stops with `plan_failed` after `HARNESS_MAX_REPLANS` (2).
+- `HARNESS_PLANNER=off|rules|model` (default off), `eval_runner.py --planner`, and the result label gains `+plan-<kind>`. `replay_html.py` shows every plan version as a checklist.
+- Tests: `tests/test_planning.py` (9, no browser, in CI) and `tests/test_planning_browser.py` (3). Full suite: 136 passed.
+- Measured, stub heuristic, 3 runs (success rate, average turns):
+
+  | planner | core (20) | traps (8) |
+  |---|---|---|
+  | off | 0.8, 2.3 | 0.0, 2.0 (identical to the baseline) |
+  | rules | 0.8, 1.85 | 0.0, 1.0 |
+  | model | 0.8, 1.85 | 0.0, 1.0: all 84 plans fell back to rules (`GEMINI_API_KEY` is not set here), so this is not a model score |
+
+  Fewer turns because a verified step ends the task without an extra `done` turn. Same success: the core failures are a submit the eval approver holds, a pixel captcha and the second dropdown (now refused by the verifier instead of accepted), and a plan built from the task's words cannot tell apart two identical labels with no cue, so the traps still "complete" on the decoy.
+
 ## 2026-12-14 — Two bug fixes and the episode architecture (events, reducer, state machine)
 
 **Bug fixes (both reproduced in Chromium first, each with a regression test).**
