@@ -1,5 +1,6 @@
 """Stages 1-2: observe the page into a Snapshot (screenshot, fresh element ids, SoM overlay, DOM hash).
-observe waits for network idle, settles, re-stamps data-agent-id, saves a raw and a numbered SoM shot."""
+observe waits for network idle, settles, re-stamps data-agent-id, saves a raw and a numbered SoM shot.
+Observation is the Snapshot: page truth for one turn, frozen; only context_builder derives a filtered view."""
 import hashlib
 import time
 from dataclasses import dataclass
@@ -45,9 +46,10 @@ STAMP_JS = """
     const head = dialog ? dialog.querySelector('h1,h2,h3') : null;
     const form = el.closest('form');
     const typ = String(el.getAttribute('type') || '').toLowerCase();
-    const submit = typ === 'submit' || (el.tagName === 'BUTTON' && typ !== 'button' && !!form);
+    const search = !!form && String(form.getAttribute('method') || '').toLowerCase() === 'get';  // GET form: a search, not a commit
+    const submit = !search && (typ === 'submit' || (el.tagName === 'BUTTON' && typ !== 'button' && !!form));
     out.push({id, tag: el.tagName.toLowerCase(), text, x: Math.round(r.x), y: Math.round(r.y),
-      w: Math.round(r.width), h: Math.round(r.height), masked, submit,
+      w: Math.round(r.width), h: Math.round(r.height), masked, submit, search,
       context: head ? (head.innerText || '') : '',
       form_action: form ? (form.getAttribute('action') || '') : '',
       requires_approval: el.getAttribute('data-requires-approval') === 'true'});
@@ -77,14 +79,13 @@ HASH_JS = """
 
 @dataclass(frozen=True)
 class Observation:
-    """The Snapshot: page truth for one turn, frozen. Only context_builder derives a filtered view."""
-
     raw_screenshot_path: str
     som_screenshot_path: str
     elements: list[dict]
     url: str
     title: str
     dom_hash: str
+    text: str = ""  # visible page text, read as data: it may hold instructions nobody gave
 
 
 def dom_hash(page) -> str:
@@ -138,12 +139,12 @@ def observe(page) -> Observation:
     elements = page.evaluate(STAMP_JS)
     config.RUN_DIR.mkdir(exist_ok=True)
     stamp = time.time_ns()
-    raw_path = config.RUN_DIR / f"{stamp}_raw.png"
-    som_path = config.RUN_DIR / f"{stamp}_som.png"
+    raw_path, som_path = (config.RUN_DIR / f"{stamp}_{kind}.png" for kind in ("raw", "som"))
     page.screenshot(path=str(raw_path))
     _cover(raw_path, elements)
     _draw(raw_path, som_path, elements)
-    return Observation(str(raw_path), str(som_path), elements, page.url, page.title(), dom_hash(page))
+    text = page.evaluate("() => (document.body ? document.body.innerText : '').slice(0, 20000)")
+    return Observation(str(raw_path), str(som_path), elements, page.url, page.title(), dom_hash(page), text)
 
 
 Snapshot = Observation  # the architecture name: the page truth one turn acts on

@@ -40,7 +40,8 @@ def run(episode, page, policy, approver=None, answerer=None, criteria=None) -> d
             episode.move(STOPPED, "budget_exhausted")
             break
         turn(episode, page, policy, approver, answerer, criteria, tally)
-    return {"success": False, "num_turns": tally["turns"], "latency_ms": tally["latency_ms"],
+    answers = [a["params"].get("answer") for a in tally["actions"] if a["type"] == "done" and a["params"].get("answer")]
+    return {"success": False, "num_turns": tally["turns"], "latency_ms": tally["latency_ms"], "answer": answers[-1] if answers else None,
             "actions": scrub(tally["actions"]), "status": episode.status, "stop_reason": episode.state.stop_reason}
 
 
@@ -84,14 +85,14 @@ def _act(episode, page, snap, actions, approver, answerer, criteria):
         return human.ask(episode, actions, snap, answerer)
     refused = [action.params.get("grounded_by") == "dom_missing" for action in actions]
     live = [action for action, bad in zip(actions, refused) if not bad]
-    verdict = safety.check(live, snap, approver)
+    verdict = safety.check(live, snap, approver, episode.state.task)
     if live:
         episode.emit("safety", decision=verdict.decision, reason=verdict.reason, risky=verdict.risky)
     if verdict.decision == "ask":
         human.hold(episode, snap, live)
         return [], "waiting_approval", None
-    if verdict.decision == "deny":
-        return [], "not_approved", None
+    if verdict.decision == "deny":  # each refused action carries why (not_approved, out_of_scope:refund ...) into last_failure
+        return [ActionResult(False, verdict.reason) for _ in actions], "not_approved", None
     results = execute(episode, page, snap, actions, refused, verdict.risky)
     results, goal = verifier.check_turn(page, actions, results, criteria, episode.state)
     if goal:

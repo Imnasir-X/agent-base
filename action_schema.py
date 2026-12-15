@@ -66,6 +66,7 @@ class Wait(_Base):
 
 class Done(_Base):
     type: Literal["done"]
+    answer: str | None = Field(default=None, max_length=1000)  # the reply, when the task asks a question
 
 
 class Goto(_Base):

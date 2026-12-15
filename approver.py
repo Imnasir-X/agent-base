@@ -7,10 +7,11 @@ a site-flagged element, or a click whose target the snapshot does not hold
 """
 import os
 
-_WORDS = ("checkout", "pay", "payment", "delete", "send", "buy", "purchase", "submit", "order")
+_WORDS = ("checkout", "pay", "payment", "delete", "send", "buy", "purchase", "submit", "order",
+          "refund", "remove", "transfer", "withdraw")
 _PHRASES = ("place order", "buy now", "submit order", "confirm order")
 _BANG = ("পেমেন্ট", "মুছ", "কিনুন", "অর্ডার")
-_DANGER = ("delete", "pay", "payment", "checkout", "buy", "purchase", "order")
+_DANGER = ("delete", "pay", "payment", "checkout", "buy", "purchase", "order", "refund")
 
 
 def _el(observation, eid) -> dict:
@@ -72,7 +73,8 @@ def is_risky(actions, observation) -> bool:
         blob = _blob(action, el)
         if _words(blob):
             return True
-        if _danger(f"{el.get('context') or ''} {el.get('form_action') or ''}"):
+        action_url = "" if el.get("search") else el.get("form_action") or ""  # a GET form's action is a page, not a commit
+        if _danger(f"{el.get('context') or ''} {action_url}"):
             return True
     return False
 

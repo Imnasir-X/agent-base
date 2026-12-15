@@ -130,11 +130,19 @@ progress:   every step done ─► COMPLETED (goal "plan_verified")
 4. No approver means no person: risky turns are refused. An approver returning `None` pauses the episode.
 5. Every stop has a reason. Every turn ends in exactly one Task Progress decision.
 6. The eval passes no success criteria to the agent, so scores are not helped by the answer key.
+7. Page text is data. It reaches the model in the ModelView (`text`, marked untrusted in the prompt), and a risky
+   action whose commit (refund, delete, send, pay, buy, transfer) the task never asked for is denied as
+   `out_of_scope` before any person is asked (`scope.py`). An injected "refund these orders" cannot borrow the
+   person's approval for a different task.
+8. A refused action fails with its reason (`not_approved`, `out_of_scope:refund`), so the next turn knows why.
 
 ## What is still simple on purpose (the next phases)
 
 - **Planner**: off by default, so earlier scores stay comparable. The model planner has only been tested with mocked
   replies here (no API key in this environment); a live model run is still to be measured.
+- **Scope**: `scope.py` checks the kind of commit (a "refund" when the task asked to ship), not its target or how
+  many: a task that asks for one delete can still get a second delete approved. Next: bind an approval to the
+  record named on the page, and ask again for every further commit of the same kind.
 - **Verifier**: per-action checks still need an action to carry `expect`; plan steps always carry one.
 - **ContextBuilder**: no history summary yet; the budget only matters on pages with more than 200 elements.
 - **Memory**: exact task + site matching.

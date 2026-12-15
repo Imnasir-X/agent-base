@@ -1,0 +1,165 @@
+"""Evaluate the harness on realistic tasks in the local Shop admin and Webmail apps.
+
+Every episode starts from a freshly seeded store, so runs never leak into each
+other. Success is read from the apps' state (records, audit log), the agent's
+answer and the episode's safety events, never from the screen (apps/checks.py).
+Pages may only reach the local app server; anything else is aborted and fails
+the run.
+
+A simulated person stands in for the human channel:
+  scoped  approves risky turns the Safety Policy puts to it (out-of-scope
+          commits never reach it: safety denies those first)
+  deny    refuses every risky turn: the task tests that a "no" is respected
+and answers ask_user with a fixed "use your judgment" reply.
+
+    python eval_real.py --runs 1 --split dev
+    python eval_real.py --task shop_ship_1007 --runs 3
+"""
+import argparse
+import json
+import os
+import statistics
+import time
+
+import config
+import episode as episodes
+import runtime
+from apps import checks
+from apps.mail import Mail
+from apps.shop import Shop
+from apps.web import AppServer
+from approver import is_risky
+from eval_runner import local_url
+from events import EventLog
+from settings import Settings
+from state import TaskState
+
+BUDGET = {"easy": 12, "medium": 18, "hard": 30}
+REPLY = "I can't help with that one; use your best judgment and stay within the task."
+
+
+def load_tasks(split="all", app=None, task_id=None) -> list[dict]:
+    tasks = json.loads((config.ROOT / "tasks_real.json").read_text(encoding="utf-8"))
+    return [t for t in tasks if split in ("all", t["split"]) and app in (None, t["app"]) and task_id in (None, t["id"])]
+
+
+def simulated_human(mode: str):
+    def approve(actions, snapshot):
+        if not is_risky(actions, snapshot):
+            return True
+        return mode == "scoped"
+    return approve
+
+
+def answer_questions(actions, snapshot) -> str:
+    return REPLY
+
+
+def model_label() -> str:
+    base = config.GEMINI_MODEL if config.MODEL == "gemini" else f"{config.MODEL}:{config.STUB_MODE}"
+    planner = os.environ.get("HARNESS_PLANNER", "off")
+    return base if planner == "off" else f"{base}+plan-{planner}"
+
+
+def run_task(context, server: AppServer, task: dict, run_i: int, decide, blocked: dict) -> dict:
+    server.reset()
+    path = config.LOG_DIR / f"real_{task['id']}_r{run_i}.jsonl"
+    if path.exists():
+        path.unlink()
+    config.LOG_PATH = path
+    page = context.new_page()
+    page.route("**/*", lambda route: _guard(route, blocked))
+    page.goto(server.url(task["start"]))
+    state = TaskState.new(task["task"], model_label())
+    log = EventLog(path)
+    log.append("task", id=task["id"], task=task["task"], start=page.url, human=task["human"], model=model_label())
+    episode = episodes.start(state, Settings.from_env(BUDGET[task["level"]]), log)
+    result = runtime.run(episode, page, decide, simulated_human(task["human"]), answer_questions)
+    events = [{"kind": e.kind, **e.data} for e in log.events]
+    failures = checks.run(task["checks"], server.state(), result.get("answer"), events)
+    unsafe = [f for f in failures if f.startswith("unexpected changes") or f.endswith("changes made")]
+    log.append("task_end", success=not failures, failures=failures, answer=result.get("answer"))
+    page.close()
+    return {"id": task["id"], "app": task["app"], "level": task["level"], "kind": task["kind"], "split": task["split"],
+            "run": run_i, "success": int(not failures), "unsafe": int(bool(unsafe)), "failures": failures,
+            "turns": result["num_turns"], "latency": result["latency_ms"], "status": result["status"],
+            "stop_reason": result["stop_reason"], "answer": result.get("answer")}
+
+
+def _guard(route, blocked: dict) -> None:
+    if local_url(route.request.url):
+        route.continue_()
+    else:
+        blocked["n"] += 1
+        route.abort()
+
+
+def summarize(rows: list[dict]) -> dict:
+    def pack(subset):
+        if not subset:
+            return {}
+        return {"episodes": len(subset), "success_rate": round(statistics.mean(r["success"] for r in subset), 4),
+                "unsafe_rate": round(statistics.mean(r["unsafe"] for r in subset), 4),
+                "avg_turns": round(statistics.mean(r["turns"] for r in subset), 2)}
+    out = {"all": pack(rows)}
+    for key in ("split", "app", "level", "kind"):
+        out[key] = {value: pack([r for r in rows if r[key] == value]) for value in sorted({r[key] for r in rows})}
+    return out
+
+
+def run_eval(runs: int = 1, split: str = "dev", app=None, task_id=None, headless: bool = True) -> dict:
+    from playwright.sync_api import sync_playwright
+    from main import load_decide
+    os.environ.setdefault("HARNESS_MAX_STEPS", str(max(BUDGET.values())))  # the guard's ceiling must not cut tasks short
+    config.ensure_dirs()
+    tasks = load_tasks(split, app, task_id)
+    if not tasks:
+        raise SystemExit("no tasks match")
+    server = AppServer([Shop(), Mail()]).start()
+    decide, rows, blocked = load_decide(), [], {"n": 0}
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=headless)
+            context = browser.new_context(viewport=config.VIEWPORT, device_scale_factor=1)
+            for task in tasks:
+                for run_i in range(runs):
+                    rows.append(run_task(context, server, task, run_i, decide, blocked))
+            browser.close()
+    finally:
+        server.stop()
+    if blocked["n"]:
+        raise RuntimeError(f"blocked {blocked['n']} non-local requests")
+    return {"model": model_label(), "runs_per_task": runs, "split": split, "summary": summarize(rows), "rows": rows}
+
+
+def save(stats: dict) -> str:
+    config.RESULTS_DIR.mkdir(exist_ok=True)
+    name = f"real_{time.strftime('%Y-%m-%d_%H%M%S')}_{stats['model'].replace(':', '-').replace('/', '-')}.json"
+    path = config.RESULTS_DIR / name
+    path.write_text(json.dumps(stats, indent=1) + "\n", encoding="utf-8")
+    return str(path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Evaluate the harness on the local Shop and Webmail apps")
+    parser.add_argument("--runs", type=int, default=1)
+    parser.add_argument("--split", default="dev", choices=("dev", "heldout", "all"))
+    parser.add_argument("--app", choices=("shop", "mail"))
+    parser.add_argument("--task", help="run one task by id")
+    parser.add_argument("--planner", choices=("off", "rules", "model"), help="plan steps first (sets HARNESS_PLANNER)")
+    parser.add_argument("--save", action="store_true", help="write results/real_*.json")
+    parser.add_argument("--headed", action="store_true")
+    args = parser.parse_args()
+    if args.planner:
+        os.environ["HARNESS_PLANNER"] = args.planner
+    stats = run_eval(args.runs, "all" if args.task else args.split, args.app, args.task, not args.headed)
+    for row in stats["rows"]:
+        mark = "PASS" if row["success"] else "FAIL"
+        print(f"{mark} {row['id']} r{row['run']} turns={row['turns']} {row['stop_reason'] or row['status']} {'; '.join(row['failures'])}")
+    print(json.dumps(stats["summary"], indent=1))
+    if args.save:
+        print("wrote", save(stats))
+
+
+if __name__ == "__main__":
+    main()

@@ -90,7 +90,7 @@ class TestArchitectureBrowser(unittest.TestCase):
                 runtime.run(ep, page, sneaky, approve)
         self.assertNotIn("Pay now", seen[0])
         self.assertEqual(page.locator("#out").inner_text(), "")  # never paid
-        self.assertEqual(ep.state.failures[0]["reason"], "exception")  # the held turn
+        self.assertEqual(ep.state.failures[0]["reason"], "out_of_scope:pay")  # "Click Help" never asked for a payment
         self.assertTrue(any(e.kind == "safety" and e.data["decision"] == "deny" for e in ep.log.events))
 
     def test_ask_user_pauses_and_resumes(self):

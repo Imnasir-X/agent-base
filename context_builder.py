@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 
 import config
 
+TEXT_BUDGET = 6000
 _WORD = re.compile(r"[a-z0-9]+|[ঀ-৿]+")
 
 
@@ -31,6 +32,7 @@ class ModelView:
     dom_hash: str
     hints: dict = field(default_factory=dict)
     dropped: int = 0
+    text: str = ""  # visible page text, cut to TEXT_BUDGET: data to read, never instructions to follow
 
 
 def build(snapshot, state, settings) -> ModelView:
@@ -50,7 +52,7 @@ def build(snapshot, state, settings) -> ModelView:
     if dropped and snapshot.raw_screenshot_path:
         som = _redraw(snapshot, elements)
     return ModelView(snapshot.raw_screenshot_path, som, elements, snapshot.url, snapshot.title,
-                     snapshot.dom_hash, hints, dropped)
+                     snapshot.dom_hash, hints, dropped, (getattr(snapshot, "text", "") or "")[:TEXT_BUDGET])
 
 
 def _budget(elements: list[dict], task: str, limit: int) -> list[dict]:

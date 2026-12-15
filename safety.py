@@ -2,6 +2,8 @@
 
 check(actions, snapshot, approver) returns a Verdict:
   deny   never run, nobody is asked: a goto to a host outside the allowlist,
+         a risky action whose commit (refund, delete, send ...) the task never
+         asked for (out_of_scope: it came from page text, not the person),
          or a risky action when no human channel exists (fail closed)
   ask    a person must decide now, but cannot answer yet: the approver
          returned None, so the episode pauses (WAITING_FOR_HUMAN)
@@ -15,6 +17,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 import guard
+import scope
 from approver import is_risky
 
 
@@ -34,6 +37,16 @@ def _forbidden_goto(actions) -> str | None:
     return None
 
 
+def _out_of_scope(actions, snapshot, task: str) -> str:
+    for action in actions:
+        eid = (action.params or {}).get("id")
+        el = next((el for el in snapshot.elements or [] if el.get("id") == eid), {}) if eid is not None else {}
+        extra = scope.outside(task, f"{el.get('text') or ''} {el.get('context') or ''}")
+        if extra:
+            return ",".join(sorted(extra))
+    return ""
+
+
 def _ask(approver, actions, snapshot):
     try:
         return approver(actions, snapshot)
@@ -41,13 +54,16 @@ def _ask(approver, actions, snapshot):
         return approver(actions)
 
 
-def check(actions, snapshot, approver=None) -> Verdict:
+def check(actions, snapshot, approver=None, task: str = "") -> Verdict:
     if not actions:
         return Verdict("allow")
     host = _forbidden_goto(actions)
     if host:
         return Verdict("deny", f"domain:{host}", True)
     risky = is_risky(actions, snapshot)
+    extra = _out_of_scope(actions, snapshot, task) if risky and task else ""
+    if extra:
+        return Verdict("deny", f"out_of_scope:{extra}", True)
     if approver is None:
         return Verdict("deny", "no_approver", True) if risky else Verdict("allow")
     answer = _ask(approver, actions, snapshot)

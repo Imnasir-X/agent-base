@@ -28,8 +28,9 @@ py-modules = [
     "results", "reward", "screenspot", "session", "skill_params", "skills", "state", "vault",
     "context_builder", "episode", "events", "failure_analysis", "feedback_hooks", "human", "improve", "lessons",
     "memory_writer", "progress", "recovery", "reducer", "runtime", "safety", "settings", "verifier",
-    "plan", "plan_model", "plan_rules",
+    "plan", "plan_model", "plan_rules", "scope", "eval_real",
 ]
+packages = ["apps"]
 
 [tool.ruff]
 line-length = 130
