@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-12-15 — App server for the phone app: FastAPI + WebSocket, fake mode, pause and resume without input()
+
+- `server/`: `python -m server [--fake]`. One WebSocket carries the six messages of the Mini Hark plan (status,
+  screenshot, approval, question, done, error) and the app's five commands (start, approve, reject, answer, stop),
+  plus `resume` for reconnects. REST serves the task list and each task's replay. A token is required.
+- Additions to the planned contract:
+  - every message carries `task_id`, `seq` and `ts`
+  - approvals and questions carry an id, which approve, reject and answer must echo
+  - `done` carries `verified`
+  - `error` carries `reason` and `retryable`
+  - `start` takes an optional `start_url` and `client_ref`
+  - command replies are `notice` messages
+- Real mode: one Playwright worker thread runs tasks in turn through `runtime.run`. Harness events become messages:
+  - screenshots are JPEG, 720 px wide, with secrets blacked out
+  - status lines use the element's visible label
+  - an approval lists the form's filled fields
+  - out-of-scope refusals are explained
+
+  Approvals and answers resume the paused episode through `human`, and the held step runs only on an unchanged page.
+  Stop is new: `episode.stop_requested` makes the loop stop with `user_stop` before its next turn. A start site
+  outside `HARNESS_ALLOW_DOMAINS` is refused before the browser opens it.
+- Fake mode: scripted tasks with drawn screenshots that exercise every card (question, approval, reject, error,
+  stop), so the app can be built against a real socket.
+- History is kept on disk, with screenshots as files beside each task's log. A task that was cut short by a
+  restart ends with `server_restart`.
+- Tests:
+  - `tests/test_server.py`: 10 tests, fake runner, in CI. They cover auth, every command, stale ids, resume, REST
+    and restart.
+  - `tests/test_server_browser.py`: 5 tests, real runner in Chromium against the Webmail app. They cover approval
+    with fields then a sent reply, reject, question and answer, stop mid-turn, and a blocked site.
+  - Full suite: 262 passed.
+
 ## 2026-12-15 — Proactive agent: triggers, user model, prediction, interrupt gate, feedback
 
 - `proactive/`: a loop in front of the turn loop, woken by app events and a timer. It perceives open items and the

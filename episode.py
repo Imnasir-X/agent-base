@@ -42,6 +42,7 @@ class Episode:
     settings: Settings
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     mirrors: list = field(default_factory=list)  # read models updated after every event
+    stop_requested: bool = False  # set from outside (a Stop button); the loop stops before its next turn
 
     @property
     def status(self) -> str:

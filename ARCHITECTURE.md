@@ -138,6 +138,32 @@ A second loop in front of the turn loop. It is triggered by new audit entries an
 Rules: only actor "user" audit entries (and accepted suggestions) are evidence; an automatic action counts as accepted
 until it is undone; a suggestion re-checks its item before it runs; a forward to a new recipient is never automatic.
 
+## The app server (`server/`)
+
+The phone app talks to the harness through one FastAPI process; the contract is in `CONTRACT.md`.
+
+```
+Flutter app  <-- WebSocket /ws + REST /tasks -->  app.py  <-->  hub.py  <-- publish --  runner.py (one worker thread)
+                                                     |                                   |  EventLog subscriber: Translator
+                                                     +-- commands (approve, answer, stop) -> inbox -> human.resolve_approval / human.answer
+```
+
+| module | what it does |
+|---|---|
+| `contract.py` | the messages: six out (status, screenshot, approval, question, done, error), five in plus resume; status wording |
+| `hub.py` | task records; numbers each task's messages (`seq`), keeps them for replay, writes them to disk, fans them out to sockets |
+| `runner.py` | the worker thread owns Playwright and runs one task at a time through `runtime.run`; `Translator` turns harness events into messages |
+| `fake.py` | scripted tasks with drawn screenshots, for building the app with no browser or model |
+| `app.py` | token auth, REST, the WebSocket; refused commands come back as a `notice`, never as an error |
+
+There is no `input()` anywhere. An approver that returns `None` makes the Safety Policy answer `ask`; the episode
+waits (`waiting_approval`) and the runner publishes an approval card with the form's filled fields. Then it blocks on
+the task's inbox. Approve or reject goes through `human.resolve_approval`, which re-observes the page and runs the held
+step only if the DOM hash is unchanged. An answer goes through `human.answer`. In both cases `runtime.run` is called
+again. Stop sets `episode.stop_requested`, and the loop stops (`user_stop`) before its next turn. While the task waits,
+stop takes effect at once. Every approval and question has an id. A command with a stale id is refused, so a late tap
+on an old card cannot approve a newer step.
+
 ## Rules (invariants)
 
 1. Only `Episode.emit` changes state, and only through `reducer.reduce`.
@@ -151,6 +177,8 @@ until it is undone; a suggestion re-checks its item before it runs; a forward to
    `out_of_scope` before any person is asked (`scope.py`). An injected "refund these orders" cannot borrow the
    person's approval for a different task.
 8. A refused action fails with its reason (`not_approved`, `out_of_scope:refund`), so the next turn knows why.
+9. Only `server/runner.py` touches the browser. The web side (`app.py`, `hub.py`, `contract.py`) never does, and it
+   reaches a task only through the runner's inbox.
 
 ## What is still simple on purpose (the next phases)
 
@@ -169,4 +197,6 @@ until it is undone; a suggestion re-checks its item before it runs; a forward to
 - **Globals that remain** (set at start-up, not per episode): the action and composite registries
   (`actions._RUN`, `actions.COMPOSITES`), the redaction list in `logger` (it only grows, which is the safe direction),
   the local VLM's reply history (reset at step 0), and `config.LOG_PATH` as the default log path for a new `EventLog`.
+- **Server**: one browser, one task at a time, one person (one token; every socket sees every task). Screenshots
+  are sent once per turn, not as a video stream. No push notifications while the app is closed.
 - **Layout**: still flat modules; a package split comes after the phases above settle.

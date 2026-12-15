@@ -1,0 +1,277 @@
+"""The real runner: one worker thread owns Playwright and runs tasks one at a time through the harness.
+
+No input(): the harness already pauses instead of blocking. A risky turn makes
+the approver return None, the Safety Policy answers "ask", and the episode
+waits (WAITING_FOR_HUMAN) with an approval_requested event; an ask_user turn
+waits the same way. The runner turns those into approval / question messages,
+blocks on the task's inbox until the app answers, then resumes through
+human.resolve_approval (runs the step only if the page is unchanged) or
+human.answer, and calls runtime.run again. Stop sets episode.stop_requested
+(the loop stops before its next turn) or, while waiting, stops at once.
+
+Harness events become contract messages in Translator: each turn's intent gives
+a screenshot (secret fields already blacked out) and a status line; safety
+refusals, approvals, questions and the final status follow.
+"""
+import base64
+import io
+import os
+import queue
+import threading
+from urllib.parse import urlparse
+
+from PIL import Image
+
+import episode as episodes
+import guard
+import human
+import runtime
+from approver import is_risky
+from episode import COMPLETED, RUNNING, STOPPED, WAITING
+from events import EventLog
+from server import contract
+from settings import Settings
+from state import TaskState
+
+FIELDS_JS = """
+(id) => {
+  const el = document.querySelector('[data-agent-id="' + id + '"]');
+  const form = el ? el.closest('form') : null;
+  if (!form) return {};
+  const out = {};
+  for (const f of form.querySelectorAll('input, select, textarea')) {
+    const typ = String(f.type || '').toLowerCase();
+    if (['hidden', 'submit', 'button', 'reset', 'image'].includes(typ)) continue;
+    let label = '';
+    if (f.id) { const l = document.querySelector('label[for="' + CSS.escape(f.id) + '"]'); if (l) label = l.innerText.trim(); }
+    label = label || f.getAttribute('aria-label') || f.name || f.placeholder || 'Field';
+    const secret = typ === 'password' || f.getAttribute('data-agent-secret') === '1';
+    let value = f.tagName === 'SELECT' ? (f.selectedOptions[0] ? f.selectedOptions[0].text : '')
+      : (typ === 'checkbox' || typ === 'radio') ? (f.checked ? 'yes' : 'no') : f.value;
+    out[label] = secret ? (value ? '••••••' : '') : String(value).slice(0, 200);
+  }
+  return out;
+}
+"""
+
+LABEL_JS = """
+(id) => {
+  const el = document.querySelector('[data-agent-id="' + id + '"]');
+  if (!el) return '';
+  return (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().slice(0, 60);
+}
+"""
+
+
+def jpeg(path_or_bytes, width: int = 720, quality: int = 60) -> str:
+    """Base64 JPEG of a screenshot, scaled to width: small enough to stream to a phone."""
+    image = Image.open(io.BytesIO(path_or_bytes) if isinstance(path_or_bytes, bytes) else path_or_bytes).convert("RGB")
+    if image.width > width:
+        image = image.resize((width, round(image.height * width / image.width)))
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=quality)
+    return base64.b64encode(out.getvalue()).decode()
+
+
+class Translator:
+    """Harness events in, contract messages out, for one task."""
+
+    def __init__(self, hub, task_id: str, page, pending: dict):
+        self.hub, self.task_id, self.page, self.pending = hub, task_id, page, pending
+        self.answer, self.question = None, ""
+
+    def send(self, kind: str, **data) -> None:
+        self.hub.publish(contract.message(kind, self.task_id, **data))
+
+    def labelled(self, actions: list[dict]) -> list[dict]:
+        """Actions with the visible label of the element each one targets, for the app's wording."""
+        out = []
+        for action in actions:
+            params = dict(action.get("params") or {})
+            if params.get("id") is not None and not params.get("label"):
+                try:
+                    params["label"] = self.page.evaluate(LABEL_JS, params["id"])
+                except Exception:
+                    pass
+            out.append({**action, "params": params})
+        return out
+
+    def __call__(self, event) -> None:
+        handler = getattr(self, "_" + event.kind, None)
+        if handler:
+            handler(event.data, event.seq)
+
+    def _intent(self, data, seq) -> None:
+        raw = (data.get("observation") or {}).get("raw")
+        if raw and os.path.exists(raw):
+            self.send("screenshot", image=jpeg(raw))
+        for action in data.get("actions") or []:
+            if action["type"] == "done" and (action.get("params") or {}).get("answer"):
+                self.answer = action["params"]["answer"]
+            if action["type"] == "ask_user":
+                self.question = str((action.get("params") or {}).get("question") or "")
+        if data.get("actions"):
+            self.send("status", text=contract.describe(self.labelled(data["actions"][:1])[0]))
+
+    def _safety(self, data, seq) -> None:
+        reason = data.get("reason") or ""
+        if data.get("decision") != "deny":
+            return
+        if reason.startswith("out_of_scope:"):
+            self.send("status", text=f"Refused to {reason.split(':', 1)[1]}: your task did not ask for it")
+        elif reason.startswith("domain:"):
+            self.send("status", text=f"Refused to open {reason.split(':', 1)[1]}: not an allowed site")
+        elif reason == "not_approved":
+            self.send("status", text="Skipped the step you rejected")
+
+    def _approval_requested(self, data, seq) -> None:
+        actions = data.get("actions") or []
+        target = next(((a.get("params") or {}).get("id") for a in actions if (a.get("params") or {}).get("id")), None)
+        fields = {}
+        if target is not None:
+            try:
+                fields = self.page.evaluate(FIELDS_JS, target)
+            except Exception:
+                fields = {}
+        self.pending.update(kind="approval", id=f"a{seq}")
+        self.send("approval", id=f"a{seq}", action=contract.approval_label(self.labelled(actions)), fields=fields, url=data.get("url", ""))
+
+    def _status(self, data, seq) -> None:
+        status, reason = data.get("status"), data.get("reason")
+        if status == WAITING and reason == "waiting_user":
+            self.pending.update(kind="question", id=f"q{seq}")
+            self.send("question", id=f"q{seq}", text=self.question or "I need more information to continue.")
+        elif status == RUNNING:
+            self.pending.clear()
+            if reason == "rejected":
+                self.send("status", text="Skipped the step you rejected")
+            elif reason == "page_changed":
+                self.send("status", text="The page changed before your answer, so that step did not run. Looking again.")
+        elif status == COMPLETED:
+            self.pending.clear()
+            try:
+                self.send("screenshot", image=jpeg(self.page.screenshot(type="png")))
+            except Exception:
+                pass
+            verified = data.get("goal") in ("verified", "plan_verified")
+            self.send("done", result=self.answer or "Done.", verified=verified)
+        elif status == STOPPED:
+            self.pending.clear()
+            self.hub.publish(contract.stopped(self.task_id, reason))
+
+
+class RealRunner:
+    def __init__(self, hub, data_dir, policy=None, headless: bool = True, context_factory=None):
+        self.hub, self.data_dir, self.headless = hub, data_dir, headless
+        self.policy, self.context_factory = policy, context_factory
+        self.queue: queue.Queue = queue.Queue()
+        self.lock = threading.Lock()
+        self.active: dict = {}  # task_id, episode, pending, inbox of the running task
+        self.cancelled: set[str] = set()
+        self.thread = threading.Thread(target=self._loop, daemon=True)
+        self.thread.start()
+
+    # called from the web server ------------------------------------------
+    def submit(self, record) -> None:
+        self.hub.publish(contract.message("status", record.id, text="Queued"))
+        self.queue.put(record)
+
+    def command(self, msg: dict) -> str | None:
+        """approve / reject / answer / stop. Returns a problem to report, or None."""
+        with self.lock:
+            active = dict(self.active)
+        task_id = msg["task_id"]
+        if msg["type"] == "stop" and task_id != active.get("task_id"):
+            record = self.hub.get(task_id)
+            if record and record.status == "queued":
+                self.cancelled.add(task_id)
+                self.hub.publish(contract.stopped(task_id, "user_stop"))
+                return None
+            return "That task is not running."
+        if task_id != active.get("task_id"):
+            return "That task is not running."
+        if msg["type"] == "stop":
+            active["episode"].stop_requested = True
+            active["inbox"].put(msg)
+            return None
+        pending = active["pending"]
+        wanted = {"approve": "approval", "reject": "approval", "answer": "question"}[msg["type"]]
+        given = msg.get("approval_id") or msg.get("question_id")
+        if pending.get("kind") != wanted or pending.get("id") != given:
+            return f"Nothing is waiting for that {wanted} now."
+        active["inbox"].put(msg)
+        return None
+
+    def close(self) -> None:
+        self.queue.put(None)
+
+    # worker thread ---------------------------------------------------------
+    def _loop(self) -> None:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as playwright:
+            context = None
+            while True:
+                record = self.queue.get()
+                if record is None:
+                    break
+                if record.id in self.cancelled:
+                    continue
+                if context is None:
+                    context = self._context(playwright)
+                try:
+                    self._run(context, record)
+                except Exception as exc:  # keep serving the next task
+                    self.hub.publish(contract.message("error", record.id, text=f"Crashed: {str(exc)[:200]}",
+                                                      reason="crashed", retryable=True))
+                finally:
+                    with self.lock:
+                        self.active = {}
+            if context is not None:
+                context.close()
+
+    def _context(self, playwright):
+        if self.context_factory:
+            return self.context_factory(playwright)
+        from session import open_context
+        return open_context(playwright, self.headless)
+
+    def _policy(self):
+        if self.policy is None:
+            from main import load_decide
+            self.policy = load_decide()
+        return self.policy
+
+    def _run(self, context, record) -> None:
+        start = record.start_url or os.environ.get("HARNESS_START_URL", "about:blank")
+        host = (urlparse(start).hostname or "").lower()
+        if host and host not in guard.allow_hosts():
+            self.hub.publish(contract.message("error", record.id, reason="domain_blocked", retryable=False,
+                                              text=f"{host} is not an allowed site. Add it to HARNESS_ALLOW_DOMAINS."))
+            return
+        self.hub.set_status(record.id, "running")
+        page = context.new_page()
+        try:
+            self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
+            if start != "about:blank":
+                page.goto(start)
+            pending, inbox = {}, queue.Queue()
+            log = EventLog(self.data_dir / "tasks" / f"{record.id}.episode.jsonl")
+            log.subscribe(Translator(self.hub, record.id, page, pending))
+            steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
+            episode = episodes.start(TaskState.new(record.task, "server"), Settings.from_env(steps), log)
+            with self.lock:
+                self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
+            approver = lambda actions, snap: None if is_risky(actions, snap) else True  # noqa: E731  risky: ask the app
+            while True:
+                runtime.run(episode, page, self._policy(), approver, None)
+                if episode.status != WAITING:
+                    break
+                msg = inbox.get()
+                if msg["type"] == "stop":
+                    episode.move(STOPPED, "user_stop")
+                elif msg["type"] in ("approve", "reject"):
+                    human.resolve_approval(episode, page, msg["type"] == "approve")
+                else:
+                    human.answer(episode, msg["text"])
+        finally:
+            page.close()

@@ -15,6 +15,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+server = [
+    "fastapi==0.168.1",
+    "uvicorn==0.54.0",
+    "websockets==17.4",
+    "httpx==0.29.0",
+]
 dev = [
     "pytest==9.2.0",
     "ruff==0.17.6",
@@ -30,7 +36,7 @@ py-modules = [
     "memory_writer", "progress", "recovery", "reducer", "runtime", "safety", "settings", "verifier",
     "plan", "plan_model", "plan_rules", "scope", "eval_real", "eval_proactive",
 ]
-packages = ["apps", "proactive"]
+packages = ["apps", "proactive", "server"]
 
 [tool.ruff]
 line-length = 130

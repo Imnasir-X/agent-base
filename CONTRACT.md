@@ -1,0 +1,133 @@
+# App ⇄ server contract
+
+The Flutter app and the agent server agree on the messages below. Nothing else crosses the wire.
+The six server messages and five app commands are the ones in the Mini Hark plan. The fields this
+file adds to them (ids, `seq`, `ts`, `verified`, `reason`, `retryable`) are needed for the app to
+match a reply to its card, to reconnect without losing anything, and to choose between Retry and Done.
+
+## Run the server
+
+```bash
+pip install -e ".[server]"
+```
+
+```bash
+python -m server --fake
+```
+
+`--fake` plays made-up tasks (no browser, no model), so the app can be built against a real
+socket from day one. Without `--fake`, tasks run in a real browser with the configured model.
+It prints the address and token, for example:
+
+```
+agent-base server (fake) on http://192.168.1.20:8765
+  WebSocket: ws://192.168.1.20:8765/ws?token=Qe3...
+```
+
+The phone and the laptop must be on the same network. Set `HARNESS_SERVER_TOKEN` to keep one
+token between restarts; the app stores the address and token in Settings.
+
+In fake mode, words in the task pick the ending: `quick` skips the question and approval, and `fail` ends with an
+error. Every other task asks a question, asks for one approval, then finishes. `HARNESS_FAKE_DELAY`
+(seconds, default 0.8) sets the pace.
+
+## Connection
+
+- One WebSocket: `ws://<host>:<port>/ws?token=<token>` (or an `Authorization: Bearer <token>` header).
+  A wrong token closes the socket with code **4401**: show "Check the token in Settings".
+- Every message is one JSON object with a `type`.
+- A connected app receives every task's messages. Route them by `task_id`.
+- The server sends messages in order. `seq` counts from 1 within each task, so a gap means you missed some:
+  send `resume`.
+
+## Server → app
+
+Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix seconds, float).
+
+| type | fields | the app shows |
+|---|---|---|
+| `status` | `text` | the status line under the live browser card |
+| `screenshot` | `image`: base64 JPEG, 720 px wide | the live browser card; password fields come blacked out |
+| `approval` | `id`, `action`, `fields` {label: value}, `url` | approval card: "<action>?", the fields as rows, Reject / Approve |
+| `question` | `id`, `text` | question bubble; the next thing typed is the answer |
+| `done` | `result`, `verified` (bool) | result card; with `verified` false, add "not checked" |
+| `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
+
+`done` and `error` are final: nothing more comes for that task.
+
+Examples:
+
+```json
+{"type": "status", "task_id": "2e691de5d5", "seq": 4, "ts": 1797375862.74, "text": "Typing 'React'"}
+{"type": "approval", "task_id": "2e691de5d5", "seq": 9, "ts": 1797375862.77, "id": "a9", "action": "Search",
+ "fields": {"Keyword": "React", "City": "Dhaka"}, "url": "https://jobs.example.com/search"}
+{"type": "question", "task_id": "2e691de5d5", "seq": 6, "ts": 1797375862.75, "id": "q6", "text": "Which city should I search in?"}
+{"type": "done", "task_id": "2e691de5d5", "seq": 12, "ts": 1797375862.88, "result": "Found 3 jobs ...", "verified": false}
+{"type": "error", "task_id": "2e691de5d5", "seq": 7, "ts": 1797375863.10, "text": "Stopped.", "reason": "user_stop", "retryable": true}
+```
+
+`error.reason` values:
+- `user_stop`: stopped by the app
+- `not_approved`: a step was rejected (fake mode)
+- `budget_exhausted` / `step_limit`: ran out of steps
+- `repeated_failure`
+- `model_error`
+- `plan_failed`
+- `domain_blocked`: the start site is not allowed
+- `crashed`
+- `server_restart`
+
+Only `domain_blocked` is not retryable.
+
+## App → server
+
+| type | fields | when |
+|---|---|---|
+| `start` | `task`, `start_url`?, `client_ref`? | Send in the chat input. `start_url` is the page to open first. `client_ref` is any id of yours; it comes back in the reply. |
+| `approve` / `reject` | `task_id`, `approval_id` | the approval card's buttons (`approval_id` = the approval's `id`; ids are opaque strings) |
+| `answer` | `task_id`, `question_id`, `text` | the reply to a question bubble |
+| `stop` | `task_id` | the Stop button. It works at any moment; a running step finishes first. |
+| `resume` | `task_id`, `after` | after a reconnect: the server resends every message with `seq > after` |
+
+## Replies: `notice`
+
+The server answers some commands with a `notice` message:
+
+```json
+{"type": "notice", "ok": true, "text": "started", "task_id": "2e691de5d5", "client_ref": "local-7"}
+{"type": "notice", "ok": false, "text": "Nothing is waiting for that approval now.", "task_id": "2e691de5d5"}
+```
+
+- **`start`** is always answered with `ok: true` and the new `task_id`, before that task's first message.
+  Match it to your pending chat item by `client_ref`.
+- **A refused command** gets `ok: false` with text you can show as a snackbar. A command is refused when it is
+  malformed, names an unknown task, uses a stale approval or question id, or goes to a task that has already
+  finished. A refused command never ends the task.
+
+## REST (the Tasks screen)
+
+All REST endpoints except `/health` need `Authorization: Bearer <token>`.
+
+- `GET /health` → `{"ok": true, "mode": "fake" | "real"}` (no token): use it for the Settings "Test connection" button.
+- `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq"}]`.
+  `status` is `queued | running | waiting | done | error`.
+- `GET /tasks/{id}` → one task.
+- `GET /tasks/{id}/events?after=0` → the task's messages, screenshots included, to replay a past chat.
+- `POST /tasks` with `{"task", "start_url"?}` → the new task (the same as the WebSocket `start`).
+- `POST /tasks/{id}/stop` → `{"ok": true}`, or 409 if the task is not running.
+
+Tasks and their messages are kept on disk, so history survives a server restart. If a task was
+cut short by a restart, it ends with an `error` message whose reason is `server_restart`.
+
+## Notes for the real mode
+
+- The agent only opens sites listed in `HARNESS_ALLOW_DOMAINS` (comma-separated hosts). For the bdjobs demo:
+
+  ```bash
+  HARNESS_ALLOW_DOMAINS=bdjobs.com,www.bdjobs.com,jobs.bdjobs.com python -m server
+  ```
+
+- Approval is asked only for risky steps: sending, paying, deleting, submitting a form that changes something.
+  Searching and reading never ask.
+- One browser runs one task at a time. Others wait in line with status "Queued", and `stop` removes a waiting task.
+- `HARNESS_TASK_STEPS` (default 20) is each task's step budget.

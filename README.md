@@ -178,6 +178,9 @@ scope.py          which commits (refund, delete, send, pay ...) the task asked f
 proactive/        the proactive agent: features.py (perceive), user_model.py (beliefs with confidence),
                   gate.py (interrupt gate, permissions), agent.py (the loop), handoff.py (act), simulate.py
 eval_proactive.py four simulated weeks: gate vs always-suggest vs never
+server/           the phone app's server: app.py (FastAPI, WebSocket, auth), hub.py (task messages, replay, disk),
+                  runner.py (Playwright worker, harness events -> messages), fake.py (scripted tasks), contract.py
+CONTRACT.md       every message between the app and the server
 eval_fixtures/    local HTML pages, including 8 captcha pages
 replay.py         re-execute a log on a fresh fixture server
 replay_html.py    static HTML viewer for one trajectory log
@@ -296,6 +299,29 @@ Sam meant to keep (archived, then undone by Sam): that is the price of acting al
 ```bash
 python eval_proactive.py --seeds 5 --save
 ```
+
+### Phone app server (`server/`, `CONTRACT.md`)
+
+The Mini Hark app (Flutter) drives the agent from a phone: type a task, watch the browser, approve a risky step,
+answer a question, stop, read the result. The server is FastAPI with one WebSocket; `CONTRACT.md` lists every
+message.
+
+```bash
+pip install -e ".[server]"
+```
+
+```bash
+python -m server --fake
+```
+
+```bash
+HARNESS_ALLOW_DOMAINS=bdjobs.com,www.bdjobs.com python -m server --headed
+```
+
+The first command installs the server's dependencies. The second plays made-up tasks with drawn screenshots, for
+building the app with no browser or model. The third runs real tasks with the configured policy. Each one prints its
+address and a token. Risky steps wait for the app's Approve and are re-checked against the page before they run.
+History is kept in `runs/server/`.
 
 ## Results
 

@@ -12,3 +12,4 @@ data/
 memory/
 logs/*.html
 runs/*.html
+runs/server/

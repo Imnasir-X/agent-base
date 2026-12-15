@@ -5,8 +5,7 @@ One turn, stage by stage (the page and the policy are passed in):
   4-5 context_builder -> ModelView   6 the policy proposes   7 validate
   8 ground on the Snapshot           9 safety on the Snapshot: allow | ask | deny
   10 execute (stop after a navigation)  11 verify            12 progress -> next step
-Every stage appends events through episode.emit; the reducer is the only
-writer of state, and the episode's status machine decides when the loop ends.
+Every stage appends events through episode.emit; the reducer is the only writer of state; the status machine decides.
 """
 import time
 import uuid
@@ -36,8 +35,9 @@ def run(episode, page, policy, approver=None, answerer=None, criteria=None) -> d
     if episode.status == CREATED:
         episode.move(RUNNING, settings=episode.settings.as_dict())
     while episode.status == RUNNING:
-        if episode.state.step >= episode.settings.budget():
-            episode.move(STOPPED, "budget_exhausted")
+        stop = "user_stop" if episode.stop_requested else "budget_exhausted" if episode.state.step >= episode.settings.budget() else None
+        if stop:
+            episode.move(STOPPED, stop)
             break
         turn(episode, page, policy, approver, answerer, criteria, tally)
     answers = [a["params"].get("answer") for a in tally["actions"] if a["type"] == "done" and a["params"].get("answer")]

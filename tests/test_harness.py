@@ -46,7 +46,8 @@ class TestShape(unittest.TestCase):
     def test_agent_has_no_playwright_or_sdk(self):
         for name in ("agent.py", "runtime.py", "episode.py", "reducer.py", "progress.py", "safety.py",
                      "plan.py", "plan_rules.py", "planner.py", "scope.py", "apps/checks.py", "apps/web.py",
-                     "proactive/agent.py", "proactive/user_model.py", "proactive/gate.py", "proactive/features.py"):
+                     "proactive/agent.py", "proactive/user_model.py", "proactive/gate.py", "proactive/features.py",
+                     "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py"):  # only server/runner.py drives a browser
             self._no_browser_or_sdk(ROOT / name)
 
     def _no_browser_or_sdk(self, path):
@@ -74,6 +75,7 @@ class TestShape(unittest.TestCase):
             "safety.py", "verifier.py", "progress.py", "human.py", "memory_writer.py",
             "plan.py", "plan_rules.py", "plan_model.py", "scope.py", "apps/checks.py",
             "proactive/gate.py", "proactive/features.py", "proactive/handoff.py",
+            "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py",
         ]:
             self.assertLessEqual(_lines(ROOT / name), 150, name)
 
