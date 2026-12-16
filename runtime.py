@@ -22,7 +22,7 @@ from action_schema import validate_all
 from actions import ActionResult, execute_turn
 from context_builder import build
 from episode import COMPLETED, CREATED, RUNNING, STOPPED, WAITING
-from grounding import ground_all
+from grounding import boxes, ground_all
 from logger import scrub
 from perception import observe
 
@@ -134,9 +134,9 @@ def _next(episode, page, snap, actions, results, error, goal) -> None:
 
 
 def record_intent(episode, turn_id, snap, actions, view) -> None:
-    state = episode.state
+    state, seen = episode.state, {"raw": snap.raw_screenshot_path, "som": snap.som_screenshot_path, "url": snap.url}
     episode.emit("intent", turn_id=turn_id, step=state.step, task=state.task, subgoal=state.subgoal,
-                 observation={"raw": snap.raw_screenshot_path, "som": snap.som_screenshot_path, "url": snap.url},
+                 observation={**seen, "boxes": boxes(snap.elements, actions)},
                  view={"elements": len(view.elements), "dropped": view.dropped} if view else None,
                  actions=[{"type": a.type, "params": a.params} for a in actions], model=state.model_name)
 

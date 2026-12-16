@@ -49,7 +49,7 @@ STAMP_JS = """
     const search = !!form && String(form.getAttribute('method') || '').toLowerCase() === 'get';  // GET form: a search, not a commit
     const submit = !search && (typ === 'submit' || (el.tagName === 'BUTTON' && typ !== 'button' && !!form));
     out.push({id, tag: el.tagName.toLowerCase(), text, x: Math.round(r.x), y: Math.round(r.y),
-      w: Math.round(r.width), h: Math.round(r.height), masked, submit, search,
+      w: Math.round(r.width), h: Math.round(r.height), masked, submit, search, label: String(labelText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().slice(0, 80),
       context: head ? (head.innerText || '') : '',
       form_action: form ? (form.getAttribute('action') || '') : '',
       requires_approval: el.getAttribute('data-requires-approval') === 'true'});

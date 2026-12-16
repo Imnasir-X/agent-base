@@ -52,11 +52,12 @@ def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
         width, height = image.size
     with open(path, "rb") as handle:
         shot = base64.b64encode(handle.read()).decode()
-    instruction = state.task if not getattr(state, "plan", None) else f"{state.task}\nCurrent step: {state.subgoal}"
-    payload = post(messages(instruction, shot, _replies[-HISTORY:] if HISTORY > 0 else []))
+    payload = post(messages(instruction(state.task, state.subgoal if getattr(state, "plan", None) else None), shot,
+                            _replies[-HISTORY:] if HISTORY > 0 else []))
     meta = payload.get("usage") or {}
     usage = {"input_tokens": meta.get("prompt_tokens"), "output_tokens": meta.get("completion_tokens"), "model": MODEL}
     text = content(payload)
+    usage["reply"] = text[:2000]  # the model's own words, kept in the log for training data
     try:
         _, raws = mai_ui.parse(text, width, height, focus_id(state))
         actions = validate_all(raws)
@@ -65,6 +66,11 @@ def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
         return fallback(state, str(exc)), usage
     _replies.append(text.strip())
     return actions, usage
+
+
+def instruction(task: str, subgoal: str | None = None) -> str:
+    """The task text the model reads; with a plan, the current step follows it."""
+    return task if not subgoal else f"{task}\nCurrent step: {subgoal}"
 
 
 def messages(task: str, shot_b64: str, history: list[str]) -> list[dict]:

@@ -58,3 +58,11 @@ def ground(action: Action, elements) -> Action:
 
 def ground_all(actions, elements) -> list[Action]:
     return [ground(action, elements) for action in actions]
+
+
+def boxes(elements, actions) -> dict:
+    """The box, text and tag of each element the actions target, keyed by id: kept in the log for training data."""
+    wanted = {action.params.get("id") for action in actions}
+    return {str(el["id"]): {"box": [el["x"], el["y"], el["w"], el["h"]], "text": el.get("text", ""), "tag": el.get("tag", ""),
+                          "label": el.get("label", "")}
+            for el in elements or [] if el.get("id") in wanted and all(k in el for k in ("x", "y", "w", "h"))}

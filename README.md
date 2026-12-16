@@ -88,6 +88,103 @@ The unscored xAI adapter (`model_real.py`) was removed on 2026-12-08. A new prov
 
 No MAI-UI score on these fixtures has been measured yet; the adapter is covered by mocked-HTTP unit tests and one end-to-end run against a fake server.
 
+### Benchmark a machine, and move to another one (`bench.py`)
+
+Each result records the machine it ran on (CPU, cores, RAM, GPU, the model file and context that llama-server
+loaded, the `HARNESS_VLM_*` settings), so numbers from two machines are never mixed up. The machine id is a hash; the
+host name is not stored.
+
+```bash
+python bench.py machine
+```
+
+```bash
+python bench.py speed
+```
+
+```bash
+python bench.py tasks --split dev
+```
+
+```bash
+python bench.py compare results/bench_speed_A.json results/bench_speed_B.json
+```
+
+- **`machine`** shows what this machine is.
+- **`speed`** sends three fixed screenshots (`bench_images/`) to the model with the adapter's own prompt. It needs no
+  browser and takes a few minutes on a laptop CPU. It reports:
+  - seconds per step (p50 and p95) and prompt and generation tokens per second (from llama.cpp's `timings`)
+  - the share of replies that parse
+  - the lowest free RAM during the run and the model server's memory
+  - a safe `HARNESS_VLM_TIMEOUT` (3 × p95, at least 60 s) and a rough time for the dev eval
+- **`tasks`** runs the real-task eval with the same machine tag, plus seconds per turn and wall time.
+- **`compare`** tells the machine's effect from the model's.
+
+**What changes on another machine.** Speed changes: seconds per step, how long an eval takes, and the timeout you
+need. What the model answers should not change: with the same model file and settings at temperature 0, the replies
+match. `speed` stores a fingerprint of each reply, and `compare` reports how many are identical:
+- **All identical:** scores carry over.
+- **Some differ:** the model file, quant, context or backend changed. Run `bench.py tasks` on the new machine before
+  comparing scores.
+
+`compare` also flags a different model file or setting. A different timeout or server address is not flagged.
+
+On a machine with an NVIDIA GPU, run the same commands. Start `llama-server` with `-ngl 99` to put the model on the
+GPU; `machine` lists the GPU through `nvidia-smi`.
+
+For the model server's memory on Windows and macOS, install psutil:
+
+```bash
+pip install -e ".[bench]"
+```
+
+Without it, that number is read from `/proc` on Linux only.
+
+### Training data for MAI-UI (`export_sft.py`)
+
+```bash
+python eval_real.py --split dev --runs 3
+```
+
+```bash
+python export_sft.py --out data/sft
+```
+
+The first command collects runs, with any policy. A later eval run of the same task overwrites that task's log, so
+export before you run the eval again. The second writes `data/sft/train.jsonl`, `val.jsonl`,
+`manifest.json` and `images/`. Copy that folder to the GPU machine.
+
+Each line of the output is one step, in the messages-plus-images layout:
+- The prompt is built with the adapter's own `messages()`: the MAI-UI system prompt, the task, the last 3 replies
+  as assistant turns, `<image>`.
+- The target reply is `<thinking>…</thinking><tool_call>{"name": "mobile_use", …}</tool_call>`, with coordinates on
+  the 0–999 grid.
+- History replies carry `"loss": false`. Train only on the last assistant message: it is the only one that has its
+  screenshot.
+
+What is kept:
+- Runs the app checks passed. Add `--unchecked` to also keep phone runs that merely completed.
+- Never a held-out task, so held-out scores stay honest.
+- Only steps that worked. Failed, refused, fallback and waiting turns are dropped.
+- A run stops being exported at a step that changed the page but has no MAI-UI action (`goto`, `select`,
+  `fill_secret`), so no later sample has a gap in its history.
+
+How targets are made and checked:
+- A harness `type` into a field not clicked just before becomes two samples on the same screenshot: click the field,
+  then type, because MAI-UI types into whatever has focus.
+- Every target is parsed back with `mai_ui.parse` and grounded. A click must land on the element the run clicked
+  (another point in the box is tried if a smaller element covers the centre); otherwise the sample is dropped.
+- When MAI-UI made the run and its own reply passes that check, its own words are the target. Otherwise a short
+  thought is written from the action.
+- Train and val are split by task.
+- `manifest.json` counts what was kept and why the rest was not.
+
+Screenshots of real sites can hold personal data (password fields are blacked out, nothing else is). Read through
+`images/` before you upload it anywhere.
+
+The format has not been run through a trainer here. ms-swift documents this layout, but check that your trainer
+honours the per-message `loss` flag. If it does not, mask everything but the last assistant message.
+
 ## How it works
 
 The loop is described in [`ARCHITECTURE.md`](ARCHITECTURE.md). In short: each task runs as an **episode**, a small state machine (`created → running → waiting_for_human → completed | stopped`). Every stage writes an event to an append-only log, and one pure reducer rebuilds the episode's state from those events, so a log file can be replayed into the exact state the agent had.
@@ -181,6 +278,8 @@ eval_proactive.py four simulated weeks: gate vs always-suggest vs never
 server/           the phone app's server: app.py (FastAPI, WebSocket, auth), hub.py (task messages, replay, disk),
                   runner.py (Playwright worker, harness events -> messages), fake.py (scripted tasks), contract.py
 CONTRACT.md       every message between the app and the server
+bench.py          machine profile, model speed probe, task eval with timing, compare two machines; bench_images/ probes
+export_sft.py     successful runs -> MAI-UI SFT samples (the adapter's prompt, 0-999 targets checked by parsing back)
 eval_fixtures/    local HTML pages, including 8 captcha pages
 replay.py         re-execute a log on a fresh fixture server
 replay_html.py    static HTML viewer for one trajectory log

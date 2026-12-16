@@ -108,6 +108,8 @@ def to_actions(args: dict, width: float, height: float, focus_id: int | None) ->
         return [{"type": "scroll", "direction": "down" if args["direction"] == "up" else "up"}]
     if kind == "system_button" and str(args.get("button", "")).lower() == "enter":
         return [{"type": "key", "key": "Enter"}]
+    if kind == "system_button" and str(args.get("button", "")).lower() == "back":
+        return [{"type": "back"}]
     if kind == "wait":
         return [{"type": "wait", "kind": "fixed", "milliseconds": 1000}]
     if kind == "terminate":

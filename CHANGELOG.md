@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-16 — Benchmark across machines, MAI-UI training data export
+
+- `bench.py`:
+  - `machine`: CPU, cores, RAM, GPU, the model file and context llama-server loaded, and the settings. The machine
+    id is a hash; the host name is not stored.
+  - `speed`: three fixed screenshots, no browser. Reports seconds per step, tokens per second, the parse rate,
+    lowest free RAM, the model server's memory, a safe timeout and an estimated eval time.
+  - `tasks`: the real-task eval, tagged with the machine.
+  - `compare`: separates speed (the machine) from answers (the model). Each reply's fingerprint is kept, so a move to
+    another machine shows whether the model still answers the same.
+- `export_sft.py`: runs the checks passed become one-step samples in MAI-UI's own prompt layout (built with the
+  adapter's `messages()`). Targets are on the 0–999 grid and are parsed and grounded back to the element the run
+  clicked. Held-out tasks, failed steps, fallbacks and gaps are left out. A type into an unfocused field gets a click
+  first. Train and val are split by task.
+- The log keeps what the exporter needs: each turn's intent records the target element's box, its label and the
+  elements around it, and a local model's raw reply. Perception records each field's own label. MAI-UI's
+  `system_button back` now maps to the harness's back action.
+- Tests:
+  - `tests/test_bench.py`: 6 tests against a fake llama-server, in CI.
+  - `tests/test_export_sft.py`: 6 tests in CI, plus 1 browser test that exports two real runs end to end.
+  - Full suite: 275 passed. The old eval is unchanged: core 0.8, traps 0.0, 3 runs.
+
 ## 2026-12-15 — App server for the phone app: FastAPI + WebSocket, fake mode, pause and resume without input()
 
 - `server/`: `python -m server [--fake]`. One WebSocket carries the six messages of the Mini Hark plan (status,
