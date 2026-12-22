@@ -76,9 +76,10 @@ def jpeg(path_or_bytes, width: int = 720, quality: int = 60) -> str:
 class Translator:
     """Harness events in, contract messages out, for one task."""
 
-    def __init__(self, hub, task_id: str, page, pending: dict):
+    def __init__(self, hub, task_id: str, page, pending: dict, judge=None):
         self.hub, self.task_id, self.page, self.pending = hub, task_id, page, pending
-        self.answer, self.question = None, ""
+        self.answer, self.question, self.judge = None, "", judge  # judge(answer) -> (passed, failures) or None
+        self.approved = False  # the next intent is the held step now running: its status line was already sent
 
     def send(self, kind: str, **data) -> None:
         self.hub.publish(contract.message(kind, self.task_id, **data))
@@ -110,8 +111,9 @@ class Translator:
                 self.answer = action["params"]["answer"]
             if action["type"] == "ask_user":
                 self.question = str((action.get("params") or {}).get("question") or "")
-        if data.get("actions"):
+        if data.get("actions") and not self.approved:
             self.send("status", text=contract.describe(self.labelled(data["actions"][:1])[0]))
+        self.approved = False
 
     def _safety(self, data, seq) -> None:
         reason = data.get("reason") or ""
@@ -143,6 +145,7 @@ class Translator:
             self.send("question", id=f"q{seq}", text=self.question or "I need more information to continue.")
         elif status == RUNNING:
             self.pending.clear()
+            self.approved = reason == "approved"
             if reason == "rejected":
                 self.send("status", text="Skipped the step you rejected")
             elif reason == "page_changed":
@@ -153,17 +156,20 @@ class Translator:
                 self.send("screenshot", image=jpeg(self.page.screenshot(type="png")))
             except Exception:
                 pass
-            verified = data.get("goal") in ("verified", "plan_verified")
-            self.send("done", result=self.answer or "Done.", verified=verified)
+            verdict = self.judge(self.answer) if self.judge else None
+            if verdict is None:
+                self.send("done", result=self.answer or "Done.", verified=data.get("goal") in ("verified", "plan_verified"))
+            else:  # a sandbox preset: its own checks decide
+                self.send("done", result=self.answer or "Done.", verified=verdict[0], checks=verdict[1])
         elif status == STOPPED:
             self.pending.clear()
             self.hub.publish(contract.stopped(self.task_id, reason))
 
 
 class RealRunner:
-    def __init__(self, hub, data_dir, policy=None, headless: bool = True, context_factory=None):
+    def __init__(self, hub, data_dir, policy=None, headless: bool = True, context_factory=None, sandbox=None):
         self.hub, self.data_dir, self.headless = hub, data_dir, headless
-        self.policy, self.context_factory = policy, context_factory
+        self.policy, self.context_factory, self.sandbox = policy, context_factory, sandbox
         self.queue: queue.Queue = queue.Queue()
         self.lock = threading.Lock()
         self.active: dict = {}  # task_id, episode, pending, inbox of the running task
@@ -252,11 +258,16 @@ class RealRunner:
         page = context.new_page()
         try:
             self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
+            if self.sandbox:
+                self.sandbox.prepare(page, record)
             if start != "about:blank":
                 page.goto(start)
             pending, inbox = {}, queue.Queue()
             log = EventLog(self.data_dir / "tasks" / f"{record.id}.episode.jsonl")
-            log.subscribe(Translator(self.hub, record.id, page, pending))
+            judge = None
+            if self.sandbox:
+                judge = lambda answer: self.sandbox.judge(record, answer, [{"kind": e.kind, **e.data} for e in log.events])  # noqa: E731
+            log.subscribe(Translator(self.hub, record.id, page, pending, judge))
             steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
             episode = episodes.start(TaskState.new(record.task, "server"), Settings.from_env(steps), log)
             with self.lock:

@@ -1,8 +1,12 @@
-"""python -m server [--fake] [--host 0.0.0.0] [--port 8765] [--data runs/server] [--headed]
+"""python -m server [--fake | --apps] [--policy model|scripted] [--host 0.0.0.0] [--port 8765] [--headed]
 
---fake plays made-up tasks (no browser, no model), for building the app.
-Without it, tasks run in a real browser with the model main.load_decide picks
-(HARNESS_POLICY etc.); sites outside HARNESS_ALLOW_DOMAINS are refused.
+--fake  plays made-up tasks (no browser, no model), for building the app.
+--apps  sandbox: starts the local Shop admin and Webmail apps, offers their tasks as
+        presets, resets them before each task and checks the result. Its default
+        policy is the scripted one (no model); --policy model uses the configured model.
+Otherwise tasks run in a real browser with the model main.load_decide picks
+(HARNESS_MODEL etc.); sites outside HARNESS_ALLOW_DOMAINS are refused.
+Open the printed dev console address in a browser to try it all without the phone app.
 The token comes from HARNESS_SERVER_TOKEN, or a new one is printed at start.
 """
 import argparse
@@ -28,6 +32,9 @@ def main(argv=None) -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data", default="runs/server")
     parser.add_argument("--headed", action="store_true", help="show the browser window")
+    parser.add_argument("--apps", action="store_true", help="sandbox: local Shop and Webmail apps, preset tasks, checks")
+    parser.add_argument("--apps-port", type=int, default=0, help="port of the local apps (default: any free port)")
+    parser.add_argument("--policy", choices=("model", "scripted"), help="scripted plays the sandbox presets without a model")
     args = parser.parse_args(argv)
     os.environ.setdefault("HARNESS_MAX_STEPS", "40")  # the guard's ceiling; each task's budget is HARNESS_TASK_STEPS
 
@@ -38,21 +45,40 @@ def main(argv=None) -> None:
     token = os.environ.get("HARNESS_SERVER_TOKEN") or secrets.token_urlsafe(16)
     data = Path(args.data)
     hub = Hub(data)
+    sandbox, presets = None, []
     if args.fake:
-        from server.fake import FakeRunner
-        runner, mode = FakeRunner(hub), "fake"
+        from server.fake import PRESETS, FakeRunner
+        runner, mode, presets = FakeRunner(hub), "fake", PRESETS
     else:
         from server.runner import RealRunner
-        runner, mode = RealRunner(hub, data, headless=not args.headed), "real"
+        policy = None
+        if args.apps:
+            from server.sandbox import Sandbox, ScriptedPolicy
+            sandbox = Sandbox(args.apps_port)
+            presets = sandbox.presets()
+            hosts = os.environ.get("HARNESS_ALLOW_DOMAINS", "127.0.0.1,localhost")
+            if "127.0.0.1" not in hosts.split(","):
+                os.environ["HARNESS_ALLOW_DOMAINS"] = hosts + ",127.0.0.1"  # the sandbox apps must stay reachable
+            if (args.policy or "scripted") == "scripted":
+                policy = ScriptedPolicy(sandbox)
+        elif args.policy == "scripted":
+            parser.error("--policy scripted needs --apps: it only plays the sandbox presets")
+        runner = RealRunner(hub, data, policy=policy, headless=not args.headed, sandbox=sandbox)
+        mode = "sandbox" if args.apps else "real"
     shown = lan_address() if args.host == "0.0.0.0" else args.host
     print(f"agent-base server ({mode}) on http://{shown}:{args.port}")
+    print(f"  Dev console: http://{shown}:{args.port}/dev#token={token}")
     print(f"  WebSocket: ws://{shown}:{args.port}/ws?token={token}")
+    if sandbox:
+        print(f"  Local apps: {sandbox.base}/shop and {sandbox.base}/mail ({len(presets)} preset tasks)")
     if "HARNESS_SERVER_TOKEN" not in os.environ:
         print("  (new token each start; set HARNESS_SERVER_TOKEN to keep one)")
     try:
-        uvicorn.run(create_app(hub, runner, token, mode), host=args.host, port=args.port, log_level="warning")
+        uvicorn.run(create_app(hub, runner, token, mode, presets), host=args.host, port=args.port, log_level="warning")
     finally:
         runner.close()
+        if sandbox:
+            sandbox.close()
 
 
 if __name__ == "__main__":

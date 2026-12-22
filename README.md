@@ -276,7 +276,8 @@ proactive/        the proactive agent: features.py (perceive), user_model.py (be
                   gate.py (interrupt gate, permissions), agent.py (the loop), handoff.py (act), simulate.py
 eval_proactive.py four simulated weeks: gate vs always-suggest vs never
 server/           the phone app's server: app.py (FastAPI, WebSocket, auth), hub.py (task messages, replay, disk),
-                  runner.py (Playwright worker, harness events -> messages), fake.py (scripted tasks), contract.py
+                  runner.py (Playwright worker, harness events -> messages), fake.py (scripted tasks), contract.py,
+                  sandbox.py (local apps, presets, scripted policy, checks), static/dev.html (the dev console)
 CONTRACT.md       every message between the app and the server
 bench.py          machine profile, model speed probe, task eval with timing, compare two machines; bench_images/ probes
 export_sft.py     successful runs -> MAI-UI SFT samples (the adapter's prompt, 0-999 targets checked by parsing back)
@@ -417,10 +418,36 @@ python -m server --fake
 HARNESS_ALLOW_DOMAINS=bdjobs.com,www.bdjobs.com python -m server --headed
 ```
 
-The first command installs the server's dependencies. The second plays made-up tasks with drawn screenshots, for
-building the app with no browser or model. The third runs real tasks with the configured policy. Each one prints its
-address and a token. Risky steps wait for the app's Approve and are re-checked against the page before they run.
-History is kept in `runs/server/`.
+```bash
+python -m server --apps
+```
+
+- The first command installs the server's dependencies.
+- `--fake` plays made-up tasks with drawn screenshots, for building the app with no browser or model.
+- The bdjobs command runs real tasks on real sites with the configured policy.
+- `--apps` is the local test kit, described below.
+
+Each one prints its address, a token and a dev console link. Risky steps wait for Approve and are re-checked against
+the page before they run. History is kept in `runs/server/`.
+
+**Local test kit (`--apps`, `/dev`).** Open the printed `http://…/dev#token=…` in a browser. It has the chat, the live
+browser, approval and question cards, result and error cards, Stop, Retry, task history and presets: everything the
+phone app will have, so the backend can be tested before the app exists.
+
+With `--apps`, the server also starts the local Shop admin and Webmail apps and lists their tasks as presets. Before
+each preset task, it resets the apps to their seed data. When the task completes, the preset's own checks set
+`done.verified` and list any failures.
+
+A scripted policy plays 7 presets without a model:
+- a reply that asks you to approve Send
+- a reply that first asks you what to write
+- shipping an order
+- a refund you can reject
+- a planted refund that is refused as out of scope
+- a search with no approval
+- reading an email and answering
+
+`--policy model` runs the same presets, and the rest of the 26, with the configured model.
 
 ## Results
 

@@ -5,7 +5,8 @@ Set HARNESS_MODEL=local (or mai-ui). Talks to llama.cpp's llama-server (or any
   HARNESS_VLM_URL      base url, default http://127.0.0.1:8080/v1
   HARNESS_VLM_MODEL    model name sent to the server, default MAI-UI-2B
   HARNESS_VLM_TIMEOUT  seconds per request, default 120 (CPU inference is slow)
-  HARNESS_VLM_HISTORY  earlier replies replayed as assistant turns, default 3
+  HARNESS_VLM_HISTORY  earlier replies replayed as assistant turns, default 3 (a person's
+                       answer to an ask_user follows its question as a user turn)
 The raw screenshot (secret fields already blacked out) is sent, not the SoM
 overlay. Points come back on MAI-UI's 0-999 grid and leave here as page-pixel
 click_xy; agent.py then snaps them to an element via grounding.py. Transport
@@ -34,8 +35,10 @@ HISTORY = int(os.environ.get("HARNESS_VLM_HISTORY", "3"))
 MAX_TOKENS = 512
 _DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # loopback skips HTTP(S)_PROXY
 
-_replies: list[str] = []  # this episode's earlier model replies, oldest first
+_turns: list[dict] = []  # this episode's earlier model replies and the person's answers, oldest first
 _task: str | None = None
+_answered = 0  # answered ask_user records already added to _turns
+ANSWER = "The user answered: {answer}"  # our convention: a reply to ask_user follows it as a user turn
 
 
 def decide(observation, state) -> list[Action]:
@@ -43,17 +46,20 @@ def decide(observation, state) -> list[Action]:
 
 
 def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
-    global _task
+    global _task, _answered
     if getattr(state, "step", 0) == 0 or state.task != _task:
-        _replies.clear()
-        _task = state.task
+        _turns.clear()
+        _task, _answered = state.task, 0
+    answers = answered(state)
+    _turns.extend({"role": "user", "text": ANSWER.format(answer=a)} for a in answers[_answered:])
+    _answered = len(answers)
     path = getattr(observation, "raw_screenshot_path", None) or observation.som_screenshot_path
     with Image.open(path) as image:
         width, height = image.size
     with open(path, "rb") as handle:
         shot = base64.b64encode(handle.read()).decode()
     payload = post(messages(instruction(state.task, state.subgoal if getattr(state, "plan", None) else None), shot,
-                            _replies[-HISTORY:] if HISTORY > 0 else []))
+                            window(_turns, HISTORY)))
     meta = payload.get("usage") or {}
     usage = {"input_tokens": meta.get("prompt_tokens"), "output_tokens": meta.get("completion_tokens"), "model": MODEL}
     text = content(payload)
@@ -64,8 +70,22 @@ def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
     except (mai_ui.ParseError, InvalidAction) as exc:
         usage["fallback"] = str(exc)[:200]
         return fallback(state, str(exc)), usage
-    _replies.append(text.strip())
+    _turns.append({"role": "assistant", "text": text.strip()})
     return actions, usage
+
+
+def answered(state) -> list[str]:
+    """The person's answers to this episode's questions, in order."""
+    return [str(rec["params"]["answer"]) for rec in getattr(state, "completed", None) or []
+            if rec.get("type") == "ask_user" and (rec.get("params") or {}).get("answer") is not None]
+
+
+def window(turns: list[dict], replies: int) -> list[dict]:
+    """The last `replies` model replies, with any answers that followed them."""
+    if replies <= 0:
+        return []
+    starts = [i for i, turn in enumerate(turns) if turn["role"] == "assistant"]
+    return turns[starts[-replies]:] if len(starts) > replies else list(turns)
 
 
 def instruction(task: str, subgoal: str | None = None) -> str:
@@ -73,11 +93,14 @@ def instruction(task: str, subgoal: str | None = None) -> str:
     return task if not subgoal else f"{task}\nCurrent step: {subgoal}"
 
 
-def messages(task: str, shot_b64: str, history: list[str]) -> list[dict]:
-    """Official layout: system, task text, earlier replies as assistant turns, then the screenshot."""
+def messages(task: str, shot_b64: str, history: list) -> list[dict]:
+    """Official layout: system, task text, earlier replies as assistant turns, then the screenshot.
+    A history item is a reply (str) or a turn {"role", "text"}; a person's answer is a user turn after its question."""
     out = [{"role": "system", "content": [{"type": "text", "text": mai_ui.SYSTEM_PROMPT}]},
            {"role": "user", "content": [{"type": "text", "text": task}]}]
-    out += [{"role": "assistant", "content": [{"type": "text", "text": reply}]} for reply in history]
+    for item in history:
+        turn = item if isinstance(item, dict) else {"role": "assistant", "text": item}
+        out.append({"role": turn["role"], "content": [{"type": "text", "text": turn["text"]}]})
     out.append({"role": "user", "content": [
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{shot_b64}"}}]})
     return out

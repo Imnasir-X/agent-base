@@ -102,7 +102,7 @@ class TestClient(unittest.TestCase):
         Image.new("RGB", (W, H), "white").save(self.shot)
         self.obs = SimpleNamespace(raw_screenshot_path=str(self.shot), som_screenshot_path=str(self.shot),
                                    elements=ELEMENTS)
-        vlm._replies.clear()
+        vlm._turns.clear()
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -136,6 +136,22 @@ class TestClient(unittest.TestCase):
         with patcher:
             vlm.decide(self.obs, self.state(step=0))
         self.assertEqual(len(calls[0]["messages"]), 3)
+
+    def test_a_persons_answer_follows_the_question(self):
+        ask = reply({"action": "ask_user", "text": "Which city?"}, thinking="I need the city.")
+        patcher, calls = serve(payload(ask), payload(reply({"action": "wait"})), payload(reply({"action": "wait"})))
+        asked = [{"type": "ask_user", "params": {"question": "Which city?", "answer": "Dhaka"}, "success": True}]
+        with patcher:
+            vlm.decide(self.obs, self.state(step=0))
+            vlm.decide(self.obs, self.state(step=1, completed=asked))
+            vlm.decide(self.obs, self.state(step=2, completed=asked + [{"type": "wait", "params": {}}]))
+        roles = [m["role"] for m in calls[1]["messages"]]
+        self.assertEqual(roles, ["system", "user", "assistant", "user", "user"])
+        self.assertEqual(calls[1]["messages"][3]["content"][0]["text"], "The user answered: Dhaka")
+        texts = [m["content"][0].get("text") for m in calls[2]["messages"]]
+        self.assertEqual(texts.count("The user answered: Dhaka"), 1)  # added once, not on every turn
+        self.assertEqual(vlm.window([{"role": "assistant", "text": "a"}, {"role": "user", "text": "x"},
+                                     {"role": "assistant", "text": "b"}], 1), [{"role": "assistant", "text": "b"}])
 
     def test_malformed_output_is_wait_then_ask_never_click(self):
         patcher, _ = serve(payload("I think I should click the blue button"), payload("<tool_call>oops</tool_call>"))

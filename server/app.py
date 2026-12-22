@@ -1,26 +1,26 @@
 """FastAPI app: REST for task lists and replay, one WebSocket for live messages and commands.
 
-Every request needs the server token: "Authorization: Bearer <token>" on REST,
-and on the WebSocket either that header or ?token=<token> (some mobile clients
-cannot set headers on a WebSocket). Without a token anyone who can reach the
-port could drive a browser that is logged in to your accounts.
+Every request needs the server token: "Authorization: Bearer <token>" on REST, and on the WebSocket
+that header or ?token=<token>. Without it anyone on the network could drive your logged-in browser.
 
-  GET  /health                        no token; {"ok": true, "mode": "real" | "fake"}
+  GET  /health                        no token; {"ok": true, "mode": "real" | "fake" | "sandbox"}
+  GET  /dev                           no token; the dev console (it asks for the token)
+  GET  /presets                       ready-made tasks: [{"id", "app", "task", "start_url", "scripted", "note"}]
   GET  /tasks                         newest first
   POST /tasks       {"task", "start_url"?}  -> the task record (same as WebSocket start)
   GET  /tasks/{id}
   GET  /tasks/{id}/events?after=0     replay: every message after seq
   POST /tasks/{id}/stop
-  WS   /ws                            send start / approve / reject / answer / stop / resume;
-                                      receive every task's messages as they happen
-Each start is answered {"type": "notice", "ok": true, "text": "started", "task_id", "client_ref"}
-before the task's first message; a refused command comes back as a notice with ok false
-(or a 409 on REST) and never ends a task.
+  WS   /ws                            send start / approve / reject / answer / stop / resume; receive every task's messages
+A start is answered {"type": "notice", "ok": true, "text": "started", "task_id", "client_ref"} before the task's
+first message; a refused command gets a notice with ok false (409 on REST) and never ends a task.
 """
 import asyncio
 import secrets
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from server import contract
@@ -31,7 +31,10 @@ class StartBody(BaseModel):
     start_url: str | None = None
 
 
-def create_app(hub, runner, token: str, mode: str = "real") -> FastAPI:
+CONSOLE = Path(__file__).resolve().parent / "static" / "dev.html"
+
+
+def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] | None = None) -> FastAPI:
     app = FastAPI(title="agent-base server", version="1")
 
     def check(authorization: str | None) -> None:
@@ -53,6 +56,15 @@ def create_app(hub, runner, token: str, mode: str = "real") -> FastAPI:
     @app.get("/health")
     def health():
         return {"ok": True, "mode": mode}
+
+    @app.get("/dev", response_class=HTMLResponse)
+    def console():
+        return HTMLResponse(CONSOLE.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+    @app.get("/presets")
+    def preset_list(authorization: str | None = Header(default=None)):
+        check(authorization)
+        return presets or []
 
     @app.get("/tasks")
     def tasks(authorization: str | None = Header(default=None)):
@@ -87,10 +99,10 @@ def create_app(hub, runner, token: str, mode: str = "real") -> FastAPI:
     @app.websocket("/ws")
     async def socket(ws: WebSocket):
         given = ws.query_params.get("token") or (ws.headers.get("authorization") or "").removeprefix("Bearer ").strip()
+        await ws.accept()  # accept first: a close before accepting reaches a browser as a bare 1006, without the code
         if not secrets.compare_digest(given or "", token):
             await ws.close(code=4401)
             return
-        await ws.accept()
         loop, outbox = asyncio.get_running_loop(), asyncio.Queue()
         hub.listen(loop, outbox)
         sender = asyncio.create_task(_pump(ws, outbox))

@@ -41,6 +41,9 @@ py-modules = [
 ]
 packages = ["apps", "proactive", "server"]
 
+[tool.setuptools.package-data]
+server = ["static/*.html"]
+
 [tool.ruff]
 line-length = 130
 target-version = "py311"

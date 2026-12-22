@@ -109,6 +109,18 @@ def test_models_own_reply_is_kept_only_if_it_grounds_to_the_same_element(tmp_pat
     assert targets[1] != wrong and "click 'Send'" in targets[1]
 
 
+def test_an_answer_follows_its_question_in_later_samples(tmp_path, shot):
+    rows = (turn(0, shot, {"type": "ask_user", "params": {"question": "What should I write?"}}, {}, ok=True, error="waiting_user")
+            + [{"kind": "user_answer", "answer": "Received"}]
+            + turn(1, shot, {"type": "click_element", "params": {"id": 9}}, {"9": SEND}))
+    out = tmp_path / "out"
+    export_sft.export([log(tmp_path, "real_q", rows)], out, val_share=0)
+    second = json.loads((out / "train.jsonl").read_text().splitlines()[1])["messages"]
+    assert [m["role"] for m in second] == ["system", "user", "assistant", "user", "user", "assistant"]
+    assert second[3] == {"role": "user", "content": "The user answered: Received"}
+    assert '"ask_user"' in second[2]["content"] and second[2]["loss"] is False
+
+
 def test_click_point_avoids_a_smaller_element_on_the_centre():
     outer = {"box": [100, 100, 300, 60], "text": "Row", "tag": "a"}
     inner = {"box": [220, 110, 60, 40], "text": "Star", "tag": "button"}  # covers the outer box's centre

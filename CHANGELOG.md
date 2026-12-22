@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-22 — Local test kit: dev console, sandbox mode, answers reach the local model
+
+- **Dev console** at `/dev`: a single plain-JavaScript page with no external files. It is a client for the whole
+  contract:
+  - chat, a live browser pane with a filmstrip, approval cards with the form's fields, question bubbles answered from
+    the input bar, result cards with a verified badge, and error cards with Retry
+  - Stop, task history (replayed over REST), presets, and reconnect with `resume`
+  - token and theme settings
+
+  The server prints its link with the token.
+- **Sandbox mode** (`python -m server --apps`):
+  - It starts the local Shop admin and Webmail apps and lists their 26 tasks, plus one that asks a question, as
+    presets (`GET /presets`).
+  - Before each preset task it resets the apps to their seed data. When the task completes, the preset's checks set
+    `done.verified`, and the new `done.checks` field lists what failed.
+  - `ScriptedPolicy` plays 7 presets with no model: approve, reject, a question, an out-of-scope refusal, a search
+    and an answer. `--policy model` uses the configured model.
+- **Answers reach the local model:** a person's reply to `ask_user` now follows the question as a user turn ("The
+  user answered: …"). This is our own convention; MAI-UI's reference agent was not reachable to compare. The SFT
+  exporter writes the same turns.
+- **A wrong token now reaches a browser as close code 4401.** Closing before accepting showed up as a bare 1006.
+- After an approval, the step that runs no longer repeats its status line.
+- Tests:
+  - `tests/test_dev_console.py`: 4 tests in Chromium against a live server
+  - `tests/test_sandbox.py`: 9 tests; every scripted preset passes its checks through the real runner
+  - new tests for answer turns in the adapter and the exporter
+  - Full suite: 290 passed.
+
 ## 2026-12-16 — Benchmark across machines, MAI-UI training data export
 
 - `bench.py`:

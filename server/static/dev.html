@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-base dev console</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --line: #e3e6ea; --text: #1d2330; --muted: #6b7280;
+    --accent: #e85d3f; --ok: #1f8a4c; --warn: #b7791f; --bad: #c53030; --chip: #eef0f3; --agent: #f0f2f5; --user: #fde8e2;
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1a1e26; --line: #2a303b; --text: #e6e8ec; --muted: #9aa3b2;
+    --chip: #252b35; --agent: #222833; --user: #3a2620;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1a1e26; --line: #2a303b; --text: #e6e8ec; --muted: #9aa3b2;
+      --chip: #252b35; --agent: #222833; --user: #3a2620;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 6px 12px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  .app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+  aside { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .brand b { flex: 1; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--ok); }
+  .side-scroll { overflow: auto; flex: 1; }
+  .section { padding: 10px 16px 4px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .item { padding: 9px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .item:hover, .item.sel { background: var(--chip); }
+  .item .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .item .m { color: var(--muted); font-size: 12px; margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--chip); color: var(--muted); }
+  .chip.running, .chip.queued { color: var(--warn); }
+  .chip.waiting { color: var(--accent); }
+  .chip.done { color: var(--ok); }
+  .chip.error { color: var(--bad); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 44%); min-height: 0; }
+  .chat { display: flex; flex-direction: column; min-height: 0; }
+  .thread { flex: 1; overflow: auto; padding: 18px 22px; }
+  .pane { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 14px; }
+  .empty { color: var(--muted); text-align: center; margin-top: 18vh; }
+  .live { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .live img.now { display: block; width: 100%; height: auto; background: #0b0d11; }
+  .live .none { padding: 60px 20px; text-align: center; color: var(--muted); }
+  .live .bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+  .live .bar .s { flex: 1; color: var(--muted); }
+  .strip { display: flex; gap: 6px; padding: 0 12px 10px; overflow-x: auto; }
+  .strip img { flex: none; height: 52px; width: auto; border-radius: 4px; border: 1px solid var(--line); cursor: zoom-in; }
+  .msg { max-width: 760px; margin: 8px 0; }
+  .bubble { display: inline-block; padding: 9px 13px; border-radius: 14px; white-space: pre-wrap; }
+  .me { text-align: right; margin-left: auto; }
+  .me .bubble { background: var(--user); }
+  .agent .bubble { background: var(--agent); }
+  .status { color: var(--muted); font-size: 13px; margin: 3px 0; }
+  .card { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 12px 14px; max-width: 560px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; }
+  .card td { padding: 4px 6px; border-top: 1px solid var(--line); vertical-align: top; word-break: break-word; }
+  .card td:first-child { color: var(--muted); width: 34%; }
+  .card .row { display: flex; gap: 8px; justify-content: flex-end; }
+  .card .url { color: var(--muted); font-size: 12px; word-break: break-all; }
+  .card.done { border-color: var(--ok); }
+  .card.error { border-color: var(--bad); }
+  .badge { font-size: 12px; padding: 1px 8px; border-radius: 99px; margin-left: 6px; }
+  .badge.ok { background: rgba(31,138,76,.15); color: var(--ok); }
+  .badge.no { background: var(--chip); color: var(--muted); }
+  .badge.bad { background: rgba(197,48,48,.15); color: var(--bad); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .composer { border-top: 1px solid var(--line); background: var(--panel); padding: 10px 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .composer input { grid-column: 1 / 3; font-size: 12px; }
+  .composer textarea { resize: none; height: 44px; }
+  .toast { position: fixed; bottom: 86px; right: 20px; background: var(--text); color: var(--bg); padding: 9px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 420px; }
+  .toast.show { opacity: .95; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); width: min(460px, 92vw); }
+  dialog label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12px; }
+  dialog input, dialog select { width: 100%; }
+  .zoom { max-width: 92vw; max-height: 86vh; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .pane { order: -1; max-height: 38vh; border-left: 0; border-bottom: 1px solid var(--line); } }
+  @media (max-width: 760px) { .app { grid-template-columns: 1fr; } aside { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="side">
+    <div class="brand"><span class="dot" id="dot" title="disconnected"></span><b>agent-base</b>
+      <span class="chip" id="mode">…</span><button id="gear" title="Settings">⚙</button></div>
+    <div style="padding:10px 16px"><button class="primary" id="newTask" style="width:100%">New task</button></div>
+    <div class="side-scroll">
+      <div class="section" id="presetHead">Presets</div>
+      <div id="presets"></div>
+      <div class="section">Tasks</div>
+      <div id="tasks"></div>
+    </div>
+  </aside>
+  <main>
+    <div class="chat">
+      <div class="thread" id="thread"><div class="empty" id="empty">Type a task below, or pick a preset.</div></div>
+      <div class="composer">
+        <input id="startUrl" placeholder="Start page (optional), e.g. http://127.0.0.1:8766/mail">
+        <textarea id="text" placeholder="What should the agent do?"></textarea>
+        <button class="primary" id="send">Send</button>
+      </div>
+    </div>
+    <div class="pane" id="pane"><div class="live"><div class="none">The browser appears here while a task runs.</div></div></div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<dialog id="settings">
+  <h3 style="margin-top:0">Settings</h3>
+  <label for="tokenIn">Server token (printed when the server starts)</label>
+  <input id="tokenIn" type="password" autocomplete="off">
+  <label for="themeIn">Theme</label>
+  <select id="themeIn"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  <p class="muted">Server: <span id="origin"></span></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button id="closeSettings">Cancel</button><button class="primary" id="saveSettings">Save</button></div>
+</dialog>
+<dialog id="viewer"><img class="zoom" id="zoomImg" alt="screenshot"><div style="text-align:right"><button id="closeViewer">Close</button></div></dialog>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const store = window.localStorage;
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.get("token")) { store.setItem("ab.token", hash.get("token")); history.replaceState(null, "", location.pathname); }
+let token = store.getItem("ab.token") || "";
+const tasks = new Map();        // id -> {id, task, start_url, status, result, created, msgs: Map(seq -> msg)}
+const refs = new Map();         // client_ref -> {task, start_url} for starts not yet acknowledged
+const sentAnswers = JSON.parse(store.getItem("ab.answers") || "{}");   // "task:qid" -> text
+const decisions = JSON.parse(store.getItem("ab.decisions") || "{}");   // "task:aid" -> approve | reject
+let selected = null, ws = null, retryMs = 1000, presets = [];
+
+function el(tag, attrs = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v; else if (k.startsWith("on")) node.addEventListener(k.slice(2), v); else node.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid !== null && kid !== undefined) node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return node;
+}
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 3500); }
+function theme(value) { if (value === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = value; }
+theme(store.getItem("ab.theme") || "system");
+
+async function api(path, options = {}) {
+  const response = await fetch(path, { ...options, headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", ...(options.headers || {}) } });
+  if (response.status === 401) { openSettings("The token was refused."); throw new Error("unauthorized"); }
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail || response.statusText);
+  return response.json();
+}
+
+// ---- connection -------------------------------------------------------------------
+function connect() {
+  if (!token) { openSettings("Enter the token the server printed."); return; }
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(`${proto}//${location.host}/ws?token=${encodeURIComponent(token)}`);
+  ws.onopen = async () => {
+    retryMs = 1000; $("dot").classList.add("on"); $("dot").title = "connected";
+    await Promise.all([loadTasks(), loadPresets()]).catch(() => {});
+    if (selected && tasks.has(selected)) ws.send(JSON.stringify({ type: "resume", task_id: selected, after: lastSeq(tasks.get(selected)) }));
+  };
+  ws.onclose = (event) => {
+    $("dot").classList.remove("on"); $("dot").title = "disconnected";
+    if (event.code === 4401) { openSettings("The token was refused."); return; }
+    setTimeout(connect, retryMs); retryMs = Math.min(retryMs * 2, 10000);
+  };
+  ws.onmessage = (event) => receive(JSON.parse(event.data));
+}
+function send(msg) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) { toast("Not connected yet."); return false; }
+  ws.send(JSON.stringify(msg)); return true;
+}
+async function loadTasks() {
+  for (const row of await api("/tasks")) {
+    const task = tasks.get(row.id);
+    if (task) Object.assign(task, row, { msgs: task.msgs }); else tasks.set(row.id, { ...row, msgs: new Map() });
+  }
+  renderList();
+}
+async function loadPresets() {
+  presets = await api("/presets");
+  const box = $("presets"); box.replaceChildren();
+  $("presetHead").style.display = presets.length ? "" : "none";
+  for (const p of presets) {
+    box.append(el("div", { class: "item", "data-preset": p.id, onclick: () => usePreset(p) },
+      el("div", { class: "t" }, p.task),
+      el("div", { class: "m" }, el("span", { class: "chip" }, p.app), p.scripted ? null : el("span", { class: "chip" }, "needs a model"), p.note || "")));
+  }
+}
+function usePreset(p) { selectTask(null); $("text").value = p.task; $("startUrl").value = p.start_url || ""; $("text").focus(); }
+
+// ---- messages -----------------------------------------------------------------------
+function receive(msg) {
+  if (msg.type === "notice") {
+    if (msg.ok && msg.client_ref && refs.has(msg.client_ref)) {
+      const asked = refs.get(msg.client_ref); refs.delete(msg.client_ref);
+      if (!tasks.has(msg.task_id)) tasks.set(msg.task_id, { id: msg.task_id, task: asked.task, start_url: asked.start_url, status: "queued", result: "", created: Date.now() / 1000, msgs: new Map() });
+      selectTask(msg.task_id);
+    } else if (!msg.ok) toast(msg.text);
+    return;
+  }
+  let task = tasks.get(msg.task_id);
+  if (!task) { task = { id: msg.task_id, task: "…", start_url: "", status: "queued", result: "", created: msg.ts, msgs: new Map() }; tasks.set(msg.task_id, task); loadTasks().catch(() => {}); }
+  if (task.msgs.has(msg.seq)) return;
+  task.msgs.set(msg.seq, msg);
+  // the same status rules as the server's hub
+  if (msg.type === "approval" || msg.type === "question") task.status = "waiting";
+  else if (msg.type === "done" || msg.type === "error") { task.status = msg.type; task.result = msg.result || msg.text || ""; }
+  else if (task.status === "waiting" || (task.status === "queued" && msg.type === "status" && msg.text !== "Queued")) task.status = "running";
+  renderList();
+  if (task.id === selected) renderThread();
+}
+const lastSeq = (task) => Math.max(0, ...task.msgs.keys());
+const ordered = (task) => [...task.msgs.values()].sort((a, b) => a.seq - b.seq);
+function activeCard(task) {
+  const cards = ordered(task).filter((m) => ["approval", "question", "done", "error"].includes(m.type));
+  const last = cards[cards.length - 1];
+  return last && task.status === "waiting" && (last.type === "approval" || last.type === "question") ? last : null;
+}
+
+// ---- rendering ----------------------------------------------------------------------
+function renderList() {
+  const box = $("tasks"); box.replaceChildren();
+  const rows = [...tasks.values()].sort((a, b) => b.created - a.created);
+  for (const task of rows) {
+    box.append(el("div", { class: "item" + (task.id === selected ? " sel" : ""), "data-task": task.id, onclick: () => selectTask(task.id) },
+      el("div", { class: "t" }, task.task),
+      el("div", { class: "m" }, el("span", { class: "chip " + task.status }, task.status), new Date(task.created * 1000).toLocaleTimeString())));
+  }
+  updateComposer();
+}
+async function selectTask(id) {
+  selected = id; renderList(); renderThread();
+  if (!id) return;
+  const task = tasks.get(id);
+  try { for (const msg of await api(`/tasks/${id}/events?after=0`)) receive(msg); } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
+  if (task) renderThread();
+}
+function renderThread() {
+  const box = $("thread");
+  const task = selected && tasks.get(selected);
+  if (!task) {
+    box.replaceChildren(el("div", { class: "empty" }, "Type a task below, or pick a preset."));
+    $("pane").replaceChildren(el("div", { class: "live" }, el("div", { class: "none" }, "The browser appears here while a task runs.")));
+    updateComposer(); return;
+  }
+  const msgs = ordered(task);
+  const shots = msgs.filter((m) => m.type === "screenshot" && m.image);
+  const statuses = msgs.filter((m) => m.type === "status");
+  const live = el("div", { class: "live", id: "live" });
+  live.append(shots.length ? el("img", { class: "now", src: "data:image/jpeg;base64," + shots[shots.length - 1].image, alt: "the browser now", id: "liveImg" })
+    : el("div", { class: "none" }, "Waiting for the first screenshot…"));
+  const running = ["queued", "running", "waiting"].includes(task.status);
+  live.append(el("div", { class: "bar" }, el("span", { class: "chip " + task.status }, task.status),
+    el("span", { class: "s", id: "liveStatus" }, task.status === "done" ? "Finished" : task.status === "error" ? "Stopped"
+      : statuses.length ? statuses[statuses.length - 1].text : ""),
+    running ? el("button", { class: "danger", id: "stop", onclick: () => send({ type: "stop", task_id: task.id }) }, "Stop") : null));
+  if (shots.length > 1) live.append(el("div", { class: "strip" }, ...shots.slice(-16).map((m) =>
+    el("img", { src: "data:image/jpeg;base64," + m.image, alt: "step " + m.seq, onclick: () => zoom(m.image) }))));
+  $("pane").replaceChildren(live);
+  const nodes = [el("div", { class: "msg me" }, el("div", { class: "bubble" }, task.task),
+    task.start_url ? el("div", { class: "muted" }, task.start_url) : null)];
+  const active = activeCard(task);
+  for (const m of msgs) {
+    if (m.type === "status" && m.text !== "Queued") nodes.push(el("div", { class: "status" }, "• " + m.text));
+    else if (m.type === "approval") nodes.push(approvalCard(task, m, active === m));
+    else if (m.type === "question") {
+      nodes.push(el("div", { class: "msg agent" }, el("div", { class: "bubble", "data-question": m.id }, m.text)));
+      const said = sentAnswers[task.id + ":" + m.id];
+      if (said) nodes.push(el("div", { class: "msg me" }, el("div", { class: "bubble" }, said)));
+      else if (active === m) nodes.push(el("div", { class: "muted" }, "Type your answer below."));
+    } else if (m.type === "done") nodes.push(doneCard(m));
+    else if (m.type === "error") nodes.push(errorCard(task, m));
+  }
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 240;  // follow new messages unless scrolled back
+  box.replaceChildren(...nodes);
+  if (nearBottom || box.dataset.task !== task.id) box.scrollTop = box.scrollHeight;
+  box.dataset.task = task.id;
+  updateComposer();
+}
+function approvalCard(task, m, active) {
+  const key = task.id + ":" + m.id;
+  const rows = Object.entries(m.fields || {}).map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", {}, v)));
+  const decided = decisions[key];
+  const decide = (kind) => { if (send({ type: kind, task_id: task.id, approval_id: m.id })) { decisions[key] = kind; store.setItem("ab.decisions", JSON.stringify(decisions)); renderThread(); } };
+  return el("div", { class: "msg" }, el("div", { class: "card approval", "data-approval": m.id },
+    el("h4", {}, `Approve: ${m.action}?`),
+    m.url ? el("div", { class: "url" }, m.url) : null,
+    rows.length ? el("table", {}, ...rows) : el("div", { class: "muted", style: "margin:6px 0" }, "No form fields."),
+    active && !decided ? el("div", { class: "row" }, el("button", { class: "danger", onclick: () => decide("reject") }, "Reject"),
+      el("button", { class: "primary", onclick: () => decide("approve") }, "Approve"))
+      : el("div", { class: "muted" }, decided === "approve" ? "Approved" : decided === "reject" ? "Rejected" : "Answered")));
+}
+function doneCard(m) {
+  const badge = m.verified ? el("span", { class: "badge ok" }, "verified")
+    : (m.checks && m.checks.length) ? el("span", { class: "badge bad" }, "checks failed") : el("span", { class: "badge no" }, "not checked");
+  return el("div", { class: "msg" }, el("div", { class: "card done" }, el("h4", {}, "Done", badge),
+    el("div", { style: "white-space:pre-wrap" }, m.result),
+    (m.checks && m.checks.length) ? el("ul", { class: "muted" }, ...m.checks.map((c) => el("li", {}, c))) : null));
+}
+function errorCard(task, m) {
+  return el("div", { class: "msg" }, el("div", { class: "card error" }, el("h4", {}, "Stopped"),
+    el("div", {}, m.text), el("div", { class: "muted" }, m.reason),
+    m.retryable ? el("div", { class: "row" }, el("button", { onclick: () => startTask(task.task, task.start_url) }, "Retry")) : null));
+}
+function zoom(image) { $("zoomImg").src = "data:image/jpeg;base64," + image; $("viewer").showModal(); }
+
+// ---- composer ------------------------------------------------------------------------
+function question() { const task = selected && tasks.get(selected); const card = task && activeCard(task); return card && card.type === "question" ? card : null; }
+function updateComposer() {
+  const q = question();
+  $("text").placeholder = q ? "Answer: " + q.text : "What should the agent do?";
+  $("send").textContent = q ? "Answer" : "Send";
+  $("startUrl").style.display = q ? "none" : "";
+}
+function startTask(text, startUrl) {
+  const ref = "c" + Math.random().toString(36).slice(2, 10);
+  const msg = { type: "start", task: text, client_ref: ref };
+  if (startUrl) msg.start_url = startUrl;
+  if (send(msg)) refs.set(ref, { task: text, start_url: startUrl || "" });
+}
+function submit() {
+  const text = $("text").value.trim();
+  const q = question();
+  if (q) {
+    if (send({ type: "answer", task_id: selected, question_id: q.id, text })) {
+      sentAnswers[selected + ":" + q.id] = text || "(no answer)"; store.setItem("ab.answers", JSON.stringify(sentAnswers));
+      $("text").value = ""; renderThread();
+    }
+    return;
+  }
+  if (!text) return;
+  startTask(text, $("startUrl").value.trim());
+  $("text").value = "";
+}
+$("send").onclick = submit;
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
+$("newTask").onclick = () => { selectTask(null); $("text").focus(); };
+
+// ---- settings -------------------------------------------------------------------------
+function openSettings(why) { if (why) toast(why); $("tokenIn").value = token; $("themeIn").value = store.getItem("ab.theme") || "system"; $("origin").textContent = location.origin; if (!$("settings").open) $("settings").showModal(); }
+$("gear").onclick = () => openSettings();
+$("closeSettings").onclick = () => $("settings").close();
+$("closeViewer").onclick = () => $("viewer").close();
+$("saveSettings").onclick = () => {
+  token = $("tokenIn").value.trim(); store.setItem("ab.token", token);
+  store.setItem("ab.theme", $("themeIn").value); theme($("themeIn").value);
+  $("settings").close();
+  if (ws) { ws.onclose = null; ws.close(); }
+  connect();
+};
+fetch("/health").then((r) => r.json()).then((h) => { $("mode").textContent = h.mode; }).catch(() => {});
+connect();
+</script>
+</body>
+</html>

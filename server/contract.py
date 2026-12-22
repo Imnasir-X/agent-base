@@ -5,7 +5,8 @@ Server -> app (every message also carries task_id, seq and ts):
   screenshot  {"image"}                                  base64 JPEG of the page (secret fields blacked out)
   approval    {"id", "action", "fields", "url"}          a risky step waits for Approve / Reject
   question    {"id", "text"}                             the agent needs information
-  done        {"result", "verified"}                     finished; verified says whether a check confirmed it
+  done        {"result", "verified", "checks"?}          finished; verified says whether a check confirmed it
+                                                         (sandbox presets: checks lists the failed checks)
   error       {"text", "reason", "retryable"}            stopped without finishing
 App -> server:
   start   {"task", "start_url"?, "client_ref"?}

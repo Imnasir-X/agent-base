@@ -4,7 +4,8 @@
   python export_sft.py LOG... --out DIR --val 0.1 --unchecked
 
 Each sample is one step: the system prompt, the task, the last HARNESS_VLM_HISTORY
-replies as assistant turns, the screenshot, and the target reply
+replies as assistant turns (a person's answer to a question follows it as a user turn),
+the screenshot, and the target reply
 "<thinking>..</thinking><tool_call>{"name": "mobile_use", ...}</tool_call>" with
 coordinates on the 0-999 grid. It is built with model_local_vlm.messages, so
 training sees exactly what inference sends. History replies carry "loss": false:
@@ -190,7 +191,8 @@ def same_action(text: str, want: dict, boxes: dict, width: int, height: int, foc
 # episodes -> samples ------------------------------------------------------------
 def episode_samples(rows: list[dict], images: Path, history: int, tally: Counter) -> list[dict]:
     has_plan = any(r["kind"] == "plan" for r in rows)
-    replies: list[str] = []
+    answers = answers_by_turn(rows)
+    history_turns: list[dict] = []  # replies and answers, as the adapter keeps them
     focus, out = None, []
     for intent, outcome in turns(rows):
         if not worked(intent, outcome):
@@ -223,18 +225,32 @@ def episode_samples(rows: list[dict], images: Path, history: int, tally: Counter
             if not same_action(text, args, boxes, width, height, focus, target):
                 made = None
                 break
-            made.append(sample(task, image, replies[-history:] if history > 0 else [], text))
-            replies.append(text)
+            made.append(sample(task, image, vlm.window(history_turns, history), text))
+            history_turns.append({"role": "assistant", "text": text})
             focus = target if args["action"] in ("click", "type") and target is not None else focus
             tally["target:model's own reply" if text == (own or "").strip() else "target:written from the action"] += 1
         if made is None:
             tally["episode_cut:round_trip_failed"] += 1
             break
         out += made
+        if intent["turn_id"] in answers:  # the person's reply follows the question, as at inference
+            history_turns.append({"role": "user", "text": vlm.ANSWER.format(answer=answers[intent["turn_id"]])})
     return out
 
 
-def sample(task: str, image: str, history: list[str], target: str) -> dict:
+def answers_by_turn(rows: list[dict]) -> dict:
+    """turn_id of an ask_user turn -> the answer the person gave to it."""
+    out, current = {}, None
+    for row in rows:
+        if row["kind"] == "intent":
+            asks = [a for a in row.get("actions") or [] if a["type"] == "ask_user"]
+            current = row.get("turn_id") if asks else None
+        elif row["kind"] == "user_answer" and current is not None:
+            out[current] = str(row.get("answer", ""))
+    return out
+
+
+def sample(task: str, image: str, history: list[dict], target: str) -> dict:
     chat = vlm.messages(task, "", history)
     messages = []
     for message in chat:

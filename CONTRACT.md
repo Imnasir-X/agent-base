@@ -15,14 +15,30 @@ pip install -e ".[server]"
 python -m server --fake
 ```
 
-`--fake` plays made-up tasks (no browser, no model), so the app can be built against a real
-socket from day one. Without `--fake`, tasks run in a real browser with the configured model.
-It prints the address and token, for example:
+```bash
+python -m server --apps
+```
+
+There are three modes:
+- **`--fake`** plays made-up tasks (no browser, no model), so the app can be built against a real socket from day
+  one.
+- **`--apps`** (sandbox) runs real tasks in a real browser against the local Shop admin and Webmail apps. A scripted
+  policy stands in for the model, so real approval cards, questions and results come through. Add `--policy model`
+  to use the configured model instead.
+- **Neither flag:** tasks run in a real browser on real sites with the configured model.
+
+The server prints its address and token, for example:
 
 ```
 agent-base server (fake) on http://192.168.1.20:8765
+  Dev console: http://192.168.1.20:8765/dev#token=Qe3...
   WebSocket: ws://192.168.1.20:8765/ws?token=Qe3...
 ```
+
+The **dev console** at `/dev` is a working web client for this whole contract. It has the chat, the live browser,
+approval and question cards, result and error cards, Stop, Retry, the task list and presets. Open it in a laptop
+browser to test without the phone app. Its source (`server/static/dev.html`, plain JavaScript) is a reference for
+every message.
 
 The phone and the laptop must be on the same network. Set `HARNESS_SERVER_TOKEN` to keep one
 token between restarts; the app stores the address and token in Settings.
@@ -50,7 +66,7 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 | `screenshot` | `image`: base64 JPEG, 720 px wide | the live browser card; password fields come blacked out |
 | `approval` | `id`, `action`, `fields` {label: value}, `url` | approval card: "<action>?", the fields as rows, Reject / Approve |
 | `question` | `id`, `text` | question bubble; the next thing typed is the answer |
-| `done` | `result`, `verified` (bool) | result card; with `verified` false, add "not checked" |
+| `done` | `result`, `verified` (bool), `checks`? (list) | result card; with `verified` false, add "not checked". In the sandbox, `checks` lists the preset's failed checks (empty when it passed) |
 | `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
 
 `done` and `error` are final: nothing more comes for that task.
@@ -108,7 +124,9 @@ The server answers some commands with a `notice` message:
 
 All REST endpoints except `/health` need `Authorization: Bearer <token>`.
 
-- `GET /health` → `{"ok": true, "mode": "fake" | "real"}` (no token): use it for the Settings "Test connection" button.
+- `GET /health` → `{"ok": true, "mode": "fake" | "sandbox" | "real"}` (no token): use it for the Settings "Test connection" button.
+- `GET /presets` → ready-made tasks: `[{"id", "app", "task", "start_url", "scripted", "note"}]`. Start one by
+  sending its `task` and `start_url`. `scripted` presets run without a model; the list is empty in real mode.
 - `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq"}]`.
   `status` is `queued | running | waiting | done | error`.
 - `GET /tasks/{id}` → one task.

@@ -19,6 +19,12 @@ from server import contract
 from server.runner import jpeg
 
 
+PRESETS = [{"id": i, "app": "jobs", "task": t, "start_url": "", "scripted": True, "note": n} for i, t, n in (  # for the dev console
+    ("fake_full", "Search React jobs on jobs.example.com", "a question, then an approval, then a result"),
+    ("fake_quick", "quick search for Python jobs", "no question, no approval"),
+    ("fake_fail", "quick search that will fail", "ends with a retryable error"))]
+
+
 def frame(title: str, lines: list[str], step: int) -> str:
     """A fake browser screenshot: address bar, a heading, a few lines, a highlighted box."""
     image = Image.new("RGB", (720, 450), (246, 247, 249))

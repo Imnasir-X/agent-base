@@ -154,7 +154,9 @@ Flutter app  <-- WebSocket /ws + REST /tasks -->  app.py  <-->  hub.py  <-- publ
 | `hub.py` | task records; numbers each task's messages (`seq`), keeps them for replay, writes them to disk, fans them out to sockets |
 | `runner.py` | the worker thread owns Playwright and runs one task at a time through `runtime.run`; `Translator` turns harness events into messages |
 | `fake.py` | scripted tasks with drawn screenshots, for building the app with no browser or model |
-| `app.py` | token auth, REST, the WebSocket; refused commands come back as a `notice`, never as an error |
+| `app.py` | token auth, REST, the WebSocket, `/presets`, the dev console at `/dev`; refused commands come back as a `notice` |
+| `sandbox.py` | `--apps`: the local Shop and Webmail apps, their tasks as presets, a reset before each, the preset's checks on done, and a scripted policy |
+| `static/dev.html` | the dev console: a plain-JavaScript client for the whole contract, and a reference for the phone app |
 
 There is no `input()` anywhere. An approver that returns `None` makes the Safety Policy answer `ask`; the episode
 waits (`waiting_approval`) and the runner publishes an approval card with the form's filled fields. Then it blocks on
