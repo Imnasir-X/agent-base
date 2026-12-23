@@ -75,6 +75,18 @@
   .badge.no { background: var(--chip); color: var(--muted); }
   .badge.bad { background: rgba(197,48,48,.15); color: var(--bad); }
   .muted { color: var(--muted); font-size: 12px; }
+  .count { margin-left: auto; background: var(--accent); color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 99px; }
+  .feedhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .feedhead .clock { font-weight: 600; flex-basis: 100%; }
+  .feedhead a { color: var(--accent); font-size: 13px; }
+  .sugg { margin-bottom: 10px; }
+  .sugg .why { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .sugg .warn { color: var(--warn); font-size: 13px; margin: 4px 0; }
+  .sugg.closed { opacity: .62; }
+  .sugg.auto { border-color: var(--ok); }
+  .belief { margin: 0 0 12px; font-size: 13px; }
+  .meter { height: 5px; border-radius: 3px; background: var(--chip); margin-top: 4px; overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--accent); }
   .composer { border-top: 1px solid var(--line); background: var(--panel); padding: 10px 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
   .composer input { grid-column: 1 / 3; font-size: 12px; }
   .composer textarea { resize: none; height: 44px; }
@@ -95,6 +107,7 @@
       <span class="chip" id="mode">…</span><button id="gear" title="Settings">⚙</button></div>
     <div style="padding:10px 16px"><button class="primary" id="newTask" style="width:100%">New task</button></div>
     <div class="side-scroll">
+      <div id="forYou" style="display:none"></div>
       <div class="section" id="presetHead">Presets</div>
       <div id="presets"></div>
       <div class="section">Tasks</div>
@@ -136,6 +149,9 @@ const refs = new Map();         // client_ref -> {task, start_url} for starts no
 const sentAnswers = JSON.parse(store.getItem("ab.answers") || "{}");   // "task:qid" -> text
 const decisions = JSON.parse(store.getItem("ab.decisions") || "{}");   // "task:aid" -> approve | reject
 let selected = null, ws = null, retryMs = 1000, presets = [];
+const FEED = "suggestions";
+const suggestions = new Map();  // id -> the latest suggestion message
+let proactive = { enabled: false }, feedSeq = 0;
 
 function el(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
@@ -163,7 +179,8 @@ function connect() {
   ws = new WebSocket(`${proto}//${location.host}/ws?token=${encodeURIComponent(token)}`);
   ws.onopen = async () => {
     retryMs = 1000; $("dot").classList.add("on"); $("dot").title = "connected";
-    await Promise.all([loadTasks(), loadPresets()]).catch(() => {});
+    await Promise.all([loadTasks(), loadPresets(), loadProactive()]).catch(() => {});
+    if (proactive.enabled) ws.send(JSON.stringify({ type: "resume", task_id: FEED, after: feedSeq }));
     if (selected && tasks.has(selected)) ws.send(JSON.stringify({ type: "resume", task_id: selected, after: lastSeq(tasks.get(selected)) }));
   };
   ws.onclose = (event) => {
@@ -194,6 +211,12 @@ async function loadPresets() {
       el("div", { class: "m" }, el("span", { class: "chip" }, p.app), p.scripted ? null : el("span", { class: "chip" }, "needs a model"), p.note || "")));
   }
 }
+async function loadProactive() {
+  proactive = await api("/proactive");
+  $("forYou").style.display = proactive.enabled ? "" : "none";
+  renderList();
+  if (selected === FEED) renderFeed();
+}
 function usePreset(p) { selectTask(null); $("text").value = p.task; $("startUrl").value = p.start_url || ""; $("text").focus(); }
 
 // ---- messages -----------------------------------------------------------------------
@@ -203,7 +226,18 @@ function receive(msg) {
       const asked = refs.get(msg.client_ref); refs.delete(msg.client_ref);
       if (!tasks.has(msg.task_id)) tasks.set(msg.task_id, { id: msg.task_id, task: asked.task, start_url: asked.start_url, status: "queued", result: "", created: Date.now() / 1000, msgs: new Map() });
       selectTask(msg.task_id);
-    } else if (!msg.ok) toast(msg.text);
+    } else if (!msg.ok || msg.task_id === FEED) toast(msg.text);
+    if (msg.task_id === FEED && msg.ok) loadProactive().catch(() => {});
+    return;
+  }
+  if (msg.type === "suggestion") {
+    if (msg.seq <= feedSeq) return;
+    feedSeq = msg.seq;
+    const before = suggestions.get(msg.id);
+    suggestions.set(msg.id, msg);
+    if (!before && msg.status === "open" && selected !== FEED) toast("Suggestion: " + msg.text);
+    renderList();
+    if (selected === FEED) renderFeed();
     return;
   }
   let task = tasks.get(msg.task_id);
@@ -227,6 +261,9 @@ function activeCard(task) {
 
 // ---- rendering ----------------------------------------------------------------------
 function renderList() {
+  const open = [...suggestions.values()].filter((m) => m.status === "open").length;
+  $("forYou").replaceChildren(el("div", { class: "item" + (selected === FEED ? " sel" : ""), "data-feed": "1", onclick: () => selectTask(FEED) },
+    el("div", { class: "m", style: "margin:0;font-size:14px;color:var(--text)" }, "Suggestions for you", open ? el("span", { class: "count" }, String(open)) : null)));
   const box = $("tasks"); box.replaceChildren();
   const rows = [...tasks.values()].sort((a, b) => b.created - a.created);
   for (const task of rows) {
@@ -238,13 +275,14 @@ function renderList() {
 }
 async function selectTask(id) {
   selected = id; renderList(); renderThread();
-  if (!id) return;
+  if (!id || id === FEED) return;
   const task = tasks.get(id);
   try { for (const msg of await api(`/tasks/${id}/events?after=0`)) receive(msg); } catch (e) { if (e.message !== "unauthorized") toast(e.message); }
   if (task) renderThread();
 }
 function renderThread() {
   const box = $("thread");
+  if (selected === FEED) { renderFeed(); return; }
   const task = selected && tasks.get(selected);
   if (!task) {
     box.replaceChildren(el("div", { class: "empty" }, "Type a task below, or pick a preset."));
@@ -309,6 +347,43 @@ function errorCard(task, m) {
   return el("div", { class: "msg" }, el("div", { class: "card error" }, el("h4", {}, "Stopped"),
     el("div", {}, m.text), el("div", { class: "muted" }, m.reason),
     m.retryable ? el("div", { class: "row" }, el("button", { onclick: () => startTask(task.task, task.start_url) }, "Retry")) : null));
+}
+// ---- suggestions (the proactive agent) ----------------------------------------------------
+const CLOSED = { accepted: "Done", dismissed: "Dismissed", never: "Turned off", undone: "Put back", expired: "No longer needed",
+  done_by_person: "You did it yourself" };
+function renderFeed() {
+  const box = $("thread");
+  const head = el("div", { class: "feedhead" }, el("span", { class: "clock", id: "clock" }, "Sam's world: " + (proactive.clock || "")),
+    proactive.mail ? el("a", { href: proactive.mail, target: "_blank", rel: "noopener" }, "Open mail") : null,
+    proactive.shop ? el("a", { href: proactive.shop, target: "_blank", rel: "noopener" }, "Open shop") : null,
+    proactive.mail ? el("button", { id: "advance1", onclick: () => send({ type: "advance", hours: 1 }) }, "+1 hour") : null,
+    proactive.mail ? el("button", { onclick: () => send({ type: "advance", hours: 8 }) }, "+8 hours") : null);
+  const rows = [...suggestions.values()].sort((a, b) => (a.status === "open") - (b.status === "open") || a.id - b.id).reverse();
+  const nodes = [head];
+  if (!rows.length) nodes.push(el("div", { class: "empty", style: "margin-top:8vh" }, "No suggestions yet. Move the clock on, or use Sam's mail and shop."));
+  for (const m of rows) nodes.push(suggestionCard(m));
+  box.replaceChildren(...nodes);
+  box.dataset.task = FEED;
+  $("pane").replaceChildren(el("h4", { style: "margin:0 0 10px" }, "What it has learned about you"),
+    ...(proactive.beliefs || []).map((b) => el("div", { class: "belief" }, b.text,
+      el("div", { class: "meter", title: Math.round(b.confidence * 100) + "%" }, el("span", { style: `width:${Math.round(b.confidence * 100)}%` })))),
+    el("p", { class: "muted" }, "Learned only from what you did yourself; never from page text or from the agent's own actions."));
+  updateComposer();
+}
+function suggestionCard(m) {
+  const reply = (kind) => send({ type: "suggestion_reply", id: m.id, reply: kind });
+  const open = m.status === "open", autoDone = m.auto && m.status === "done";
+  let actions;
+  if (open) actions = el("div", { class: "row" }, el("button", { onclick: () => reply("never") }, "Never"),
+    el("button", { onclick: () => reply("dismiss") }, "Not now"), el("button", { class: "primary", onclick: () => reply("accept") }, "Do it"));
+  else if (autoDone) actions = el("div", { class: "row" }, el("span", { class: "muted", style: "margin-right:auto" }, "Done for you"),
+    el("button", { onclick: () => reply("undo") }, "Undo"));
+  else actions = el("div", { class: "muted" }, CLOSED[m.status] || m.status);
+  return el("div", { class: "card sugg" + (open || autoDone ? "" : " closed") + (m.auto ? " auto" : ""), "data-suggestion": m.id, "data-status": m.status },
+    el("h4", {}, m.text, el("span", { class: "badge no" }, Math.round(m.confidence * 100) + "% sure")),
+    m.why ? el("div", { class: "why" }, "Why: " + m.why) : null,
+    m.warning ? el("div", { class: "warn" }, "⚠ " + m.warning) : null,
+    actions);
 }
 function zoom(image) { $("zoomImg").src = "data:image/jpeg;base64," + image; $("viewer").showModal(); }
 

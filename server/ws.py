@@ -1,0 +1,43 @@
+"""The WebSocket's message handling: one writer per socket, and every inbound command routed or refused with a notice."""
+import asyncio
+
+from fastapi import WebSocket
+from pydantic import ValidationError
+
+from server import contract
+
+
+async def pump(ws: WebSocket, outbox: asyncio.Queue) -> None:
+    """The only writer to the socket, so replies and live messages keep their order."""
+    while True:
+        await ws.send_json(await outbox.get())
+
+
+def notice(text: str, task_id: str | None, ok: bool = False, **extra) -> dict:
+    return {"type": "notice", "ok": ok, "text": text, "task_id": task_id, **extra}
+
+
+async def handle(raw, outbox: asyncio.Queue, hub, runner, feed=None) -> None:
+    try:
+        msg = contract.INBOUND.validate_python(raw).model_dump()
+    except ValidationError as exc:
+        return outbox.put_nowait(notice(f"Bad message: {exc.errors()[0]['msg']}", None))
+    if msg["type"] in ("suggestion_reply", "advance"):
+        if not feed:
+            return outbox.put_nowait(notice("Suggestions are off on this server. Start it with --apps or --fake.", contract.FEED))
+        ok, text = await asyncio.to_thread(feed.command, msg)
+        return outbox.put_nowait(notice(text, contract.FEED, ok=ok))
+    if msg["type"] == "start":
+        record = hub.create(msg["task"], msg.get("start_url") or "")
+        outbox.put_nowait(notice("started", record.id, ok=True, client_ref=msg.get("client_ref")))
+        return await asyncio.to_thread(runner.submit, record)
+    if not hub.get(msg["task_id"]):
+        return outbox.put_nowait(notice("No such task.", msg["task_id"]))
+    if msg["type"] == "resume":
+        for old in hub.since(msg["task_id"], msg["after"]):
+            outbox.put_nowait(old)
+        return None
+    problem = await asyncio.to_thread(runner.command, msg)
+    if problem:
+        outbox.put_nowait(notice(problem, msg["task_id"]))
+    return None

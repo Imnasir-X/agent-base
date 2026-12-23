@@ -185,6 +185,46 @@ Screenshots of real sites can hold personal data (password fields are blacked ou
 The format has not been run through a trainer here. ms-swift documents this layout, but check that your trainer
 honours the per-message `loss` flag. If it does not, mask everything but the last assistant message.
 
+### Record demos yourself (`record_demo.py`)
+
+Agent runs only teach the model what the agent can already do. A demo teaches it something new: you do the task by
+hand in a visible browser, and your steps become training samples in the same format.
+
+```bash
+python record_demo.py --list
+```
+
+```bash
+python record_demo.py --preset mail_reply_karim
+```
+
+```bash
+python record_demo.py --task "Search React jobs in Dhaka" --url https://www.bdjobs.com
+```
+
+The first command lists the sandbox tasks. The second records one on the local apps: it resets them first and runs
+the task's checks when you finish. The third records any task on any site; you say at the end whether it worked.
+
+While you work, the terminal prints each step it records. Press Enter there when you are done (you are asked for the
+answer if the task asks a question). Type `ask` to record that the agent should ask you something at this point,
+with your answer. Type `cancel` to throw the recording away.
+
+The log lands in `logs/demo_<task>_<time>.jsonl`. It has the same events as an agent run: for each step, the
+screenshot you were looking at, the element you used and its box. `python export_sft.py` picks demos up along with
+agent runs.
+
+How your actions become steps:
+- A click on a numbered element becomes `click_element`. A click on anything else becomes `click_xy`.
+- Typing in a field becomes one `type` step with the field's final text, on the screenshot from before you started.
+  Pressing Enter in it makes that step `submit`.
+- Choosing from a list becomes `select`, scrolling becomes `scroll`, and an address typed by hand becomes `goto`.
+- A password becomes `fill_secret` with no value. A password is never written down.
+
+What is left out:
+- Demos of held-out tasks are recorded but never exported.
+- A step whose element was not on the screenshot (the page changed faster than the recorder could look) is marked
+  `stale_snapshot`. The export of that demo stops there.
+
 ## How it works
 
 The loop is described in [`ARCHITECTURE.md`](ARCHITECTURE.md). In short: each task runs as an **episode**, a small state machine (`created → running → waiting_for_human → completed | stopped`). Every stage writes an event to an append-only log, and one pure reducer rebuilds the episode's state from those events, so a log file can be replayed into the exact state the agent had.
@@ -277,10 +317,12 @@ proactive/        the proactive agent: features.py (perceive), user_model.py (be
 eval_proactive.py four simulated weeks: gate vs always-suggest vs never
 server/           the phone app's server: app.py (FastAPI, WebSocket, auth), hub.py (task messages, replay, disk),
                   runner.py (Playwright worker, harness events -> messages), fake.py (scripted tasks), contract.py,
-                  sandbox.py (local apps, presets, scripted policy, checks), static/dev.html (the dev console)
+                  sandbox.py (local apps, presets, scripted policy, checks), static/dev.html (the dev console),
+                  feed.py (proactive suggestion cards over Sam's world), ws.py (WebSocket command routing)
 CONTRACT.md       every message between the app and the server
 bench.py          machine profile, model speed probe, task eval with timing, compare two machines; bench_images/ probes
 export_sft.py     successful runs -> MAI-UI SFT samples (the adapter's prompt, 0-999 targets checked by parsing back)
+record_demo.py    record a person doing a task in a visible browser, as a run log the exporter reads
 eval_fixtures/    local HTML pages, including 8 captcha pages
 replay.py         re-execute a log on a fresh fixture server
 replay_html.py    static HTML viewer for one trajectory log
@@ -448,6 +490,23 @@ A scripted policy plays 7 presets without a model:
 - reading an email and answering
 
 `--policy model` runs the same presets, and the rest of the 26, with the configured model.
+
+**Proactive cards.** The console's "Suggestions for you" shows what the proactive agent offers on its own:
+- "Forward this invoice to accounts@?", with Do it / Not now / Never
+- "Mark order #1067 as shipped?", with Do it / Not now / Never
+- an archive it already did by itself, with Undo
+
+Each card says why ("When an email about 'invoice' arrives, you forward it…") and how sure it is. A warning appears
+when an action would send information somewhere it never went before. The side panel lists everything it has
+learned.
+
+With `--apps`, the server runs Sam's world, a second copy of the mail and shop (the printed `Sam's world` links). It
+first plays 10 simulated days there, so the agent has learned Sam's habits. From then on, you are Sam:
+- What you do in that mail and shop teaches the agent. Delete an email yourself and its card closes as "You did it
+  yourself".
+- **+1 hour** and **+8 hours** move the world's clock, so new mail and orders arrive and new cards appear.
+
+`--fake` sends three canned cards instead, for building the phone screen. The messages are in `CONTRACT.md`.
 
 ## Results
 

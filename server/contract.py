@@ -8,12 +8,15 @@ Server -> app (every message also carries task_id, seq and ts):
   done        {"result", "verified", "checks"?}          finished; verified says whether a check confirmed it
                                                          (sandbox presets: checks lists the failed checks)
   error       {"text", "reason", "retryable"}            stopped without finishing
+  suggestion  {"id", "text", "why", "confidence", "auto", "status", "warning", ...}   on task_id "suggestions" (proactive)
 App -> server:
   start   {"task", "start_url"?, "client_ref"?}
   approve {"task_id", "approval_id"}     reject {"task_id", "approval_id"}
   answer  {"task_id", "question_id", "text"}
   stop    {"task_id"}
   resume  {"task_id", "after"}           optional: resend everything after seq (after a reconnect)
+  suggestion_reply {"id", "reply": accept | dismiss | never | undo}
+  advance {"hours"}                      sandbox only: move the proactive world's clock
 """
 import time
 from typing import Literal
@@ -21,7 +24,8 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, TypeAdapter
 
-OUT_TYPES = ("status", "screenshot", "approval", "question", "done", "error")
+OUT_TYPES = ("status", "screenshot", "approval", "question", "done", "error", "suggestion")
+FEED = "suggestions"  # the task_id of the proactive suggestion stream
 STOP_TEXT = {
     "user_stop": "Stopped.",
     "budget_exhausted": "Ran out of steps before finishing.",
@@ -65,7 +69,18 @@ class Resume(BaseModel):
     after: int = 0
 
 
-INBOUND = TypeAdapter(Start | Decide | Answer | Stop | Resume)
+class SuggestionReply(BaseModel):
+    type: Literal["suggestion_reply"]
+    id: int
+    reply: Literal["accept", "dismiss", "never", "undo"]
+
+
+class Advance(BaseModel):
+    type: Literal["advance"]
+    hours: int = Field(default=1, ge=1, le=72)
+
+
+INBOUND = TypeAdapter(Start | Decide | Answer | Stop | Resume | SuggestionReply | Advance)
 
 
 def message(kind: str, task_id: str, **data) -> dict:

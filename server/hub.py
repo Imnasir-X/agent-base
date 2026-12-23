@@ -55,7 +55,15 @@ class Hub:
 
     def summaries(self) -> list[dict]:
         with self.lock:
-            return [r.summary() for r in sorted(self.tasks.values(), key=lambda r: r.created, reverse=True)]
+            return [r.summary() for r in sorted(self.tasks.values(), key=lambda r: r.created, reverse=True) if r.id != contract.FEED]
+
+    def open_feed(self) -> None:
+        """A fresh suggestion stream (task_id "suggestions"): its world is new on every start, so old cards are dropped."""
+        with self.lock:
+            for path in (self.dir / f"{contract.FEED}.json", self.dir / f"{contract.FEED}.jsonl"):
+                path.unlink(missing_ok=True)
+            self.tasks[contract.FEED] = TaskRecord(contract.FEED, "Suggestions", status="running")
+            self.events[contract.FEED] = []
 
     def get(self, task_id: str) -> TaskRecord | None:
         return self.tasks.get(task_id)
@@ -79,7 +87,7 @@ class Hub:
             elif msg["type"] in FINISHED:
                 record.status = msg["type"]
                 record.result = str(msg.get("result") or msg.get("text") or "")
-            elif record.status == "waiting":
+            elif record.status == "waiting" and record.id != contract.FEED:
                 record.status = "running"  # the app answered; runners mark queued -> running themselves
             self._append_disk(msg)
             self._write_index(record)
@@ -119,6 +127,8 @@ class Hub:
 
     def _load(self) -> None:
         for index in self.dir.glob("*.json"):
+            if index.stem == contract.FEED:
+                continue  # an old feed: open_feed starts a new one
             record = TaskRecord(**json.loads(index.read_text(encoding="utf-8")))
             interrupted = record.status in ("queued", "running", "waiting")
             self.tasks[record.id] = record

@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-22 — Demo recorder and proactive suggestion cards
+
+- **Demo recorder** (`record_demo.py`): you do a task by hand in a visible browser, and it becomes a run log with
+  the same events as an agent run.
+  - Each step has the screenshot you were looking at, the element you used and its box.
+  - Clicks, typing, Enter, choices, scrolling and addresses typed by hand all become steps.
+  - Passwords become `fill_secret` with no value.
+  - `ask` records a question for the agent and your answer.
+  - Sandbox presets are checked when you finish. On other sites you say whether the task worked.
+  - `export_sft.py` now reads `demo_*.jsonl` too. It stops a demo's export at a step whose element was missing from
+    its screenshot (`stale_snapshot`), and still never exports a held-out task.
+- **Proactive cards** reach the app:
+  - a `suggestion` message on its own stream (`task_id` `"suggestions"`), with the habit behind it (`why`), the
+    confidence, a warning for a new information flow, and its status
+  - two new commands: `suggestion_reply` (accept, dismiss, never, undo) and `advance` (sandbox only)
+  - `GET /proactive`: what the agent has learned
+  - In `--apps` mode, a proactive agent runs over Sam's world, a second copy of the mail and shop warmed up with 10
+    simulated days. What the person does there teaches it.
+  - `--fake` sends three canned cards.
+  - The dev console has a "Suggestions for you" view with Do it / Not now / Never / Undo, a clock you can move, and a
+    "What it has learned" panel.
+- Habit sentences now read properly: "When an email from karim@… about 'invoice' arrives, you forward it to …".
+- WebSocket command routing moved to `server/ws.py`.
+- Tests:
+  - `tests/test_record_demo.py`: 3 browser tests
+  - `tests/test_feed.py`: 8 tests, in CI
+  - a console test for the cards
+  - Full suite: 302 passed.
+
 ## 2026-12-22 — Local test kit: dev console, sandbox mode, answers reach the local model
 
 - **Dev console** at `/dev`: a single plain-JavaScript page with no external files. It is a client for the whole

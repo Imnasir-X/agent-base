@@ -1,6 +1,6 @@
 """Turn logged runs into SFT data for MAI-UI: the same prompt the adapter sends, with the right action as the target.
 
-  python export_sft.py                         logs/real_*.jsonl -> data/sft/{train,val}.jsonl + images/
+  python export_sft.py                         logs/real_*.jsonl and demo_*.jsonl -> data/sft/{train,val}.jsonl + images/
   python export_sft.py LOG... --out DIR --val 0.1 --unchecked
 
 Each sample is one step: the system prompt, the task, the last HARNESS_VLM_HISTORY
@@ -64,7 +64,8 @@ def judge(rows: list[dict], unchecked: bool, heldout: set[str]) -> tuple[bool, s
         return False, "heldout"
     end = [r for r in rows if r["kind"] == "task_end"]
     if end:
-        return (True, "checked") if end[-1].get("success") else (False, "failed_checks")
+        judged_by = "person" if end[-1].get("judge") == "person" else "checked"  # a demo on a site with no checks
+        return (True, judged_by) if end[-1].get("success") else (False, "failed_checks")
     statuses = [r for r in rows if r["kind"] == "status"]
     if not statuses or statuses[-1].get("status") != COMPLETED:
         return False, "not_completed"
@@ -195,6 +196,9 @@ def episode_samples(rows: list[dict], images: Path, history: int, tally: Counter
     history_turns: list[dict] = []  # replies and answers, as the adapter keeps them
     focus, out = None, []
     for intent, outcome in turns(rows):
+        if outcome.get("error") == "stale_snapshot":  # a recorded demo step whose screenshot came too late
+            tally["episode_cut:stale_snapshot"] += 1
+            break
         if not worked(intent, outcome):
             tally["step_skipped:did_not_work"] += 1
             continue
@@ -301,7 +305,7 @@ def main(argv=None) -> None:
     parser.add_argument("--history", type=int, default=int(os.environ.get("HARNESS_VLM_HISTORY", "3")))
     parser.add_argument("--unchecked", action="store_true", help="also keep completed runs no check judged (phone runs)")
     args = parser.parse_args(argv)
-    paths = [Path(p) for p in args.logs] or sorted(config.LOG_DIR.glob("real_*.jsonl"))
+    paths = [Path(p) for p in args.logs] or sorted([*config.LOG_DIR.glob("real_*.jsonl"), *config.LOG_DIR.glob("demo_*.jsonl")])
     manifest = export(paths, Path(args.out), args.history, args.val, args.unchecked)
     print(json.dumps({k: v for k, v in manifest.items() if k != "sources"}, indent=1))
 

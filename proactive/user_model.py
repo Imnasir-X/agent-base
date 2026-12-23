@@ -82,10 +82,12 @@ class Proposition:
         return cond_key(self.condition) + " -> " + action_key(self.verb, self.params)
 
     def text(self) -> str:
-        what = {"sender": "an email from {}", "domain": "an email from @{}", "word": "an email about '{}'",
-                "status": "an order is {}", "age": "{}"}
-        ages = {"new": "under a week old", "week+": "over a week old", "month+": "over a month old"}
-        when = " and ".join(what[k].format(ages.get(v, v) if k == "age" else v) for k, v in self.condition.items())
+        c, ages = self.condition, {"new": "under a week old", "week+": "over a week old", "month+": "over a month old"}
+        if "status" in c or "age" in c:  # "an order is paid and over a month old"
+            when = "an order is " + " and ".join(x for x in (c.get("status"), ages.get(c.get("age"), c.get("age"))) if x)
+        else:  # "an email from karim@... about 'invoice' arrives"
+            sender = c.get("sender") or (c.get("domain") and "@" + c["domain"])
+            when = "an email" + (f" from {sender}" if sender else "") + (f" about '{c['word']}'" if c.get("word") else "") + " arrives"
         act = {"forward": "forward it to {to}", "archive": "archive it", "delete": "delete it", "reply": "reply to it",
                "set_status": "mark it {to}"}[self.verb].format(**self.params)
         return f"When {when}, you {act}."

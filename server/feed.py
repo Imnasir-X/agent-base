@@ -1,0 +1,174 @@
+"""Proactive suggestions for the app: the proactive agent watches a world of its own and offers cards.
+
+Sandbox mode runs a second copy of the local Webmail and Shop admin: Sam's
+world. At start it plays WARM_DAYS of the proactive simulation there (mail and
+orders arrive, a simulated Sam handles them), so the agent has learned Sam's
+habits. Then the person using the app is Sam: what they do in that mail and
+shop (in a normal browser tab) is evidence, the agent ticks when they act, and
+"advance" moves the world's clock so new mail and orders arrive.
+
+Each suggestion goes out as a "suggestion" message on the feed stream
+(task_id "suggestions"), and again whenever its status changes. The app
+answers with suggestion_reply: accept (the agent does it, through the apps'
+API, audited as the agent), dismiss, never, or undo (an automatic action is
+put back, as the person: the agent learns it was wrong). See CONTRACT.md.
+"""
+import random
+import threading
+
+from apps.mail import Mail
+from apps.shop import Shop
+from apps.web import AppServer
+from events import EventLog
+from proactive import simulate
+from proactive.agent import ProactiveAgent
+from server import contract
+
+FEED = contract.FEED
+WARM_DAYS = 10
+SHOWN = ("open", "accepted", "dismissed", "never", "done", "undone", "expired", "done_by_person")
+
+
+def card(agent: ProactiveAgent, s) -> dict:
+    prop = agent.model.props.get(s.prop)
+    return {"id": s.id, "text": s.text, "verb": s.verb, "item": s.item, "confidence": s.p, "auto": s.auto,
+            "status": s.status, "why": prop.text() if prop else "", "clock": agent.store.clock,
+            "warning": "You have never sent this sender's mail to that address." if s.new_flow else ""}
+
+
+class ProactiveFeed:
+    def __init__(self, hub, log_path, warm_days: int = WARM_DAYS, seed: int = 7, poll_s: float = 0.5):
+        self.hub, self.lock = hub, threading.RLock()
+        self.server = AppServer([Shop(), Mail()]).start()
+        self.store = self.server.store
+        self.agent = ProactiveAgent(self.store, log=EventLog(log_path))
+        self.rng, self.sam = random.Random(seed), {"rng": random.Random(seed + 1)}
+        self.plan, self.day, self.hour = simulate.world_events(self.rng), 0, 0
+        self._warm(warm_days)
+        # the past is not shown, except the cards still waiting for Sam
+        self.sent: dict[int, str] = {s.id: s.status for s in self.agent.suggestions.values() if s.status != "open"}
+        self.past = set(self.sent)  # never shown, so never answerable
+        hub.open_feed()
+        self._publish()
+        self.stop_event = threading.Event()
+        self.thread = threading.Thread(target=self._watch, args=(poll_s,), daemon=True)
+        self.thread.start()
+
+    def _warm(self, days: int) -> None:
+        """Sam's past: the world runs and the simulated Sam answers suggestions and does the rest by hand."""
+        stats = simulate._Stats()
+        while (self.day, self.hour) < (days, 8):  # up to 08:00 on the first live day; Sam last looked at 17:00 the day before
+            self._hour()
+            if self.hour in simulate.SESSIONS:
+                simulate._session(self.store, self.agent, self.day, self.sam, stats)
+                self.agent.tick()
+            self._next_hour()
+        self._hour()
+
+    def _hour(self) -> None:
+        self.store.clock = simulate._at(self.day, self.hour)
+        for event in self.plan.get((self.day, self.hour), []):
+            simulate.apply_world(self.store, event, self.rng)
+        self.agent.tick()
+
+    def _next_hour(self) -> None:
+        self.hour = (self.hour + 1) % 24
+        self.day += self.hour == 0
+
+    # live --------------------------------------------------------------------
+    def _watch(self, poll_s: float) -> None:
+        """Tick when the person did something in Sam's mail or shop."""
+        while not self.stop_event.wait(poll_s):
+            if len(self.store.audit) != self.seen:
+                with self.lock:
+                    self.agent.tick()
+                    self._publish()
+
+    def _publish(self) -> None:
+        self.seen = len(self.store.audit)
+        for s in self.agent.suggestions.values():
+            if self.sent.get(s.id) != s.status and s.status in SHOWN:
+                self.sent[s.id] = s.status
+                self.hub.publish(contract.message("suggestion", FEED, **card(self.agent, s)))
+
+    def command(self, msg: dict) -> tuple[bool, str]:
+        """suggestion_reply or advance: (ok, text for the notice)."""
+        with self.lock:
+            if msg["type"] == "advance":
+                if self.day >= simulate.DAYS:
+                    return False, "Sam's world has run out of days. Restart the server for a new one."
+                for _ in range(msg["hours"]):
+                    self._next_hour()
+                    self._hour()
+                self._publish()
+                return True, f"It is now {self.store.clock}."
+            s = self.agent.suggestions.get(msg["id"])
+            if not s or msg["id"] not in self.sent or msg["id"] in self.past:
+                return False, "No such suggestion."
+            if msg["reply"] == "undo":
+                if not (s.auto and s.status == "done" and s.item.startswith("mail:")):
+                    return False, "Only an action the agent took by itself can be undone."
+                self.store.act_as("mail", "user").change("messages", int(s.item.partition(":")[2]), folder="inbox")
+                self.agent.tick()  # it sees the person's undo and learns from it
+            elif s.status != "open":
+                return False, f"That suggestion is already {s.status}."
+            elif not self.agent.feedback(s.id, msg["reply"]) and msg["reply"] == "accept":
+                self._publish()
+                return False, "It could not be done: the item changed since the suggestion was made."
+            self._publish()
+            return True, {"accept": "Done.", "dismiss": "Dismissed.", "never": "It will not suggest that again.",
+                          "undo": "Put back."}[msg["reply"]]
+
+    def info(self) -> dict:
+        with self.lock:
+            return {"enabled": True, "clock": self.store.clock, "mail": self.server.url("/mail"),
+                    "shop": self.server.url("/shop"),
+                    "beliefs": [{"confidence": c, "text": t} for c, t in self.agent.model.beliefs(self.store.clock, 0.5)]}
+
+    def close(self) -> None:
+        self.stop_event.set()
+        self.server.stop()
+
+
+class FakeFeed:
+    """Canned cards for building the app with --fake: every kind and status, no world behind them."""
+    CARDS = [
+        {"text": "Forward the email \"Invoice INV-2321 for last week\" from Karim Rahman to finance@example.com?",
+         "verb": "forward", "item": "mail:41", "confidence": 0.86, "auto": False, "status": "open",
+         "why": "When an email from karim@supplier.example.com arrives, you forward it to finance@example.com.", "warning": ""},
+        {"text": "Forward the email \"Invoice LC-85 for tea leaves\" from Leaf and Co to finance@example.com?",
+         "verb": "forward", "item": "mail:44", "confidence": 0.71, "auto": False, "status": "open",
+         "why": "When an email about 'invoice' arrives, you forward it to finance@example.com.",
+         "warning": "You have never sent this sender's mail to that address."},
+        {"text": "Archive the email \"TechWeekly Newsletter: issue 12\"?", "verb": "archive", "item": "mail:45",
+         "confidence": 0.95, "auto": True, "status": "done", "why": "When an email about 'newsletter' arrives, you archive it.",
+         "warning": ""},
+    ]
+
+    def __init__(self, hub):
+        self.hub, self.cards = hub, {i + 1: {"id": i + 1, "clock": "2026-12-11 09:00", **c} for i, c in enumerate(self.CARDS)}
+        hub.open_feed()
+        for c in self.cards.values():
+            hub.publish(contract.message("suggestion", FEED, **c))
+
+    def command(self, msg: dict) -> tuple[bool, str]:
+        if msg["type"] == "advance":
+            return False, "The fake server has no world to advance. Use --apps."
+        c = self.cards.get(msg["id"])
+        if not c:
+            return False, "No such suggestion."
+        done = {"accept": "accepted", "dismiss": "dismissed", "never": "never"}
+        if msg["reply"] == "undo" and not (c["auto"] and c["status"] == "done"):
+            return False, "Only an action the agent took by itself can be undone."
+        if msg["reply"] != "undo" and c["status"] != "open":
+            return False, f"That suggestion is already {c['status']}."
+        c["status"] = "undone" if msg["reply"] == "undo" else done[msg["reply"]]
+        self.hub.publish(contract.message("suggestion", FEED, **c))
+        return True, "Done."
+
+    def info(self) -> dict:
+        return {"enabled": True, "clock": "2026-12-11 09:00", "mail": "", "shop": "",
+                "beliefs": [{"confidence": c["confidence"], "text": c["why"]} for c in self.CARDS]}
+
+    def close(self) -> None:
+        pass

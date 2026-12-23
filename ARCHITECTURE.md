@@ -156,6 +156,8 @@ Flutter app  <-- WebSocket /ws + REST /tasks -->  app.py  <-->  hub.py  <-- publ
 | `fake.py` | scripted tasks with drawn screenshots, for building the app with no browser or model |
 | `app.py` | token auth, REST, the WebSocket, `/presets`, the dev console at `/dev`; refused commands come back as a `notice` |
 | `sandbox.py` | `--apps`: the local Shop and Webmail apps, their tasks as presets, a reset before each, the preset's checks on done, and a scripted policy |
+| `feed.py` | proactive cards: a `ProactiveAgent` over Sam's world (a second copy of the apps, warmed up with 10 simulated days); ticks when the person acts there; `suggestion` messages on the `suggestions` stream |
+| `ws.py` | the WebSocket's command routing: task commands to the runner, `suggestion_reply` and `advance` to the feed |
 | `static/dev.html` | the dev console: a plain-JavaScript client for the whole contract, and a reference for the phone app |
 
 There is no `input()` anywhere. An approver that returns `None` makes the Safety Policy answer `ask`; the episode

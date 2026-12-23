@@ -6,6 +6,7 @@ that header or ?token=<token>. Without it anyone on the network could drive your
   GET  /health                        no token; {"ok": true, "mode": "real" | "fake" | "sandbox"}
   GET  /dev                           no token; the dev console (it asks for the token)
   GET  /presets                       ready-made tasks: [{"id", "app", "task", "start_url", "scripted", "note"}]
+  GET  /proactive                     {"enabled", "clock", "mail", "shop", "beliefs": [{"confidence", "text"}]}
   GET  /tasks                         newest first
   POST /tasks       {"task", "start_url"?}  -> the task record (same as WebSocket start)
   GET  /tasks/{id}
@@ -21,9 +22,9 @@ from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
-from server import contract
+from server.ws import handle, pump
 
 
 class StartBody(BaseModel):
@@ -34,7 +35,7 @@ class StartBody(BaseModel):
 CONSOLE = Path(__file__).resolve().parent / "static" / "dev.html"
 
 
-def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] | None = None) -> FastAPI:
+def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] | None = None, feed=None) -> FastAPI:
     app = FastAPI(title="agent-base server", version="1")
 
     def check(authorization: str | None) -> None:
@@ -65,6 +66,11 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
     def preset_list(authorization: str | None = Header(default=None)):
         check(authorization)
         return presets or []
+
+    @app.get("/proactive")
+    def proactive(authorization: str | None = Header(default=None)):
+        check(authorization)
+        return feed.info() if feed else {"enabled": False}
 
     @app.get("/tasks")
     def tasks(authorization: str | None = Header(default=None)):
@@ -105,10 +111,10 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
             return
         loop, outbox = asyncio.get_running_loop(), asyncio.Queue()
         hub.listen(loop, outbox)
-        sender = asyncio.create_task(_pump(ws, outbox))
+        sender = asyncio.create_task(pump(ws, outbox))
         try:
             while True:
-                await _handle(await ws.receive_json(), outbox, hub, runner)
+                await handle(await ws.receive_json(), outbox, hub, runner, feed)
         except (WebSocketDisconnect, RuntimeError):
             pass
         finally:
@@ -116,34 +122,3 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
             sender.cancel()
 
     return app
-
-
-async def _pump(ws: WebSocket, outbox: asyncio.Queue) -> None:
-    """The only writer to the socket, so replies and live messages keep their order."""
-    while True:
-        await ws.send_json(await outbox.get())
-
-
-def notice(text: str, task_id: str | None, ok: bool = False, **extra) -> dict:
-    return {"type": "notice", "ok": ok, "text": text, "task_id": task_id, **extra}
-
-
-async def _handle(raw, outbox: asyncio.Queue, hub, runner) -> None:
-    try:
-        msg = contract.INBOUND.validate_python(raw).model_dump()
-    except ValidationError as exc:
-        return outbox.put_nowait(notice(f"Bad message: {exc.errors()[0]['msg']}", None))
-    if msg["type"] == "start":
-        record = hub.create(msg["task"], msg.get("start_url") or "")
-        outbox.put_nowait(notice("started", record.id, ok=True, client_ref=msg.get("client_ref")))
-        return await asyncio.to_thread(runner.submit, record)
-    if not hub.get(msg["task_id"]):
-        return outbox.put_nowait(notice("No such task.", msg["task_id"]))
-    if msg["type"] == "resume":
-        for old in hub.since(msg["task_id"], msg["after"]):
-            outbox.put_nowait(old)
-        return None
-    problem = await asyncio.to_thread(runner.command, msg)
-    if problem:
-        outbox.put_nowait(notice(problem, msg["task_id"]))
-    return None

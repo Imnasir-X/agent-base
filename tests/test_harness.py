@@ -48,7 +48,7 @@ class TestShape(unittest.TestCase):
                      "plan.py", "plan_rules.py", "planner.py", "scope.py", "apps/checks.py", "apps/web.py",
                      "proactive/agent.py", "proactive/user_model.py", "proactive/gate.py", "proactive/features.py",
                      "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py",
-                     "server/sandbox.py"):  # only server/runner.py drives a browser
+                     "server/sandbox.py", "server/ws.py", "server/feed.py"):  # only server/runner.py drives a browser
             self._no_browser_or_sdk(ROOT / name)
 
     def _no_browser_or_sdk(self, path):
@@ -76,7 +76,7 @@ class TestShape(unittest.TestCase):
             "safety.py", "verifier.py", "progress.py", "human.py", "memory_writer.py",
             "plan.py", "plan_rules.py", "plan_model.py", "scope.py", "apps/checks.py",
             "proactive/gate.py", "proactive/features.py", "proactive/handoff.py",
-            "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py", "server/sandbox.py",
+            "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py", "server/sandbox.py", "server/ws.py",
         ]:
             self.assertLessEqual(_lines(ROOT / name), 150, name)
 

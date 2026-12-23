@@ -120,6 +120,43 @@ The server answers some commands with a `notice` message:
   malformed, names an unknown task, uses a stale approval or question id, or goes to a task that has already
   finished. A refused command never ends the task.
 
+## Proactive suggestions (the "For you" screen)
+
+The proactive agent suggests things on its own: "Forward this invoice to finance@?", "Mark order #1067 as shipped?".
+Its cards arrive on their own stream: messages of type `suggestion` with `task_id` `"suggestions"`, numbered by `seq`
+like a task. After a reconnect, send `resume` with `task_id` `"suggestions"` to catch up.
+`GET /proactive` says whether this server sends any. They come in `--apps` mode, over Sam's world, and in `--fake`
+mode as three canned cards.
+
+| field | meaning |
+|---|---|
+| `id` (int) | the suggestion; the same `id` comes again whenever its `status` changes: replace the card |
+| `text` | the question to show: "Forward the email "Invoice BT-420" from Bean Traders to accounts@example.com?" |
+| `why` | the learned habit behind it: "When an email about 'invoice' arrives, you forward it to accounts@example.com." |
+| `confidence` | 0 to 1: how sure the agent is that this is what you would do |
+| `warning` | not empty when the action moves information somewhere it never went before: show it prominently |
+| `auto` (bool) | the agent already did it by itself (only reversible actions, only when very sure) |
+| `status` | `open` (show Do it / Not now / Never), `done` (with `auto`: show Undo), or closed: `accepted`, `dismissed`, `never`, `undone`, `expired`, `done_by_person` |
+| `verb`, `item`, `clock` | the action, the item it is about (`mail:41`, `shop:1067`) and the world's time |
+
+The app answers with:
+
+| type | fields | when |
+|---|---|---|
+| `suggestion_reply` | `id`, `reply`: `accept` \| `dismiss` \| `never` \| `undo` | Do it, Not now, Never (stop suggesting this habit), Undo (only on an `auto` card that is `done`) |
+| `advance` | `hours` (1 to 72) | sandbox only: move Sam's world's clock, so new mail and orders arrive |
+
+Each is answered by a `notice` with `task_id` `"suggestions"`: `ok: true` and a short text ("Done.", "It is now
+2026-12-11 14:00."), or `ok: false` with the reason (already answered, the item changed, no world to advance).
+
+```json
+{"type": "suggestion", "task_id": "suggestions", "seq": 3, "ts": 1797966286.74, "id": 30, "status": "open",
+ "text": "Forward the email \"Invoice BT-420 for coffee beans\" from Bean Traders to accounts@example.com?",
+ "why": "When an email about 'invoice' arrives, you forward it to accounts@example.com.", "confidence": 0.86,
+ "warning": "", "auto": false, "verb": "forward", "item": "mail:80", "clock": "2026-12-11 11:00"}
+{"type": "suggestion_reply", "id": 30, "reply": "accept"}
+```
+
 ## REST (the Tasks screen)
 
 All REST endpoints except `/health` need `Authorization: Bearer <token>`.
@@ -127,6 +164,9 @@ All REST endpoints except `/health` need `Authorization: Bearer <token>`.
 - `GET /health` → `{"ok": true, "mode": "fake" | "sandbox" | "real"}` (no token): use it for the Settings "Test connection" button.
 - `GET /presets` → ready-made tasks: `[{"id", "app", "task", "start_url", "scripted", "note"}]`. Start one by
   sending its `task` and `start_url`. `scripted` presets run without a model; the list is empty in real mode.
+- `GET /proactive` → `{"enabled": false}`, or `{"enabled": true, "clock", "mail", "shop", "beliefs": [{"confidence",
+  "text"}]}`: what the agent has learned about you, for a "What it knows" screen. `mail` and `shop` link to Sam's
+  world in sandbox mode.
 - `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq"}]`.
   `status` is `queued | running | waiting | done | error`.
 - `GET /tasks/{id}` → one task.

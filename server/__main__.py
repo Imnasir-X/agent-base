@@ -6,6 +6,8 @@
         policy is the scripted one (no model); --policy model uses the configured model.
 Otherwise tasks run in a real browser with the model main.load_decide picks
 (HARNESS_MODEL etc.); sites outside HARNESS_ALLOW_DOMAINS are refused.
+With --apps or --fake the server also sends proactive suggestion cards (server/feed.py);
+--apps runs them over Sam's world, a second copy of the apps with weeks of history.
 Open the printed dev console address in a browser to try it all without the phone app.
 The token comes from HARNESS_SERVER_TOKEN, or a new one is printed at start.
 """
@@ -45,10 +47,11 @@ def main(argv=None) -> None:
     token = os.environ.get("HARNESS_SERVER_TOKEN") or secrets.token_urlsafe(16)
     data = Path(args.data)
     hub = Hub(data)
-    sandbox, presets = None, []
+    sandbox, presets, feed = None, [], None
     if args.fake:
         from server.fake import PRESETS, FakeRunner
-        runner, mode, presets = FakeRunner(hub), "fake", PRESETS
+        from server.feed import FakeFeed
+        runner, mode, presets, feed = FakeRunner(hub), "fake", PRESETS, FakeFeed(hub)
     else:
         from server.runner import RealRunner
         policy = None
@@ -59,6 +62,8 @@ def main(argv=None) -> None:
             hosts = os.environ.get("HARNESS_ALLOW_DOMAINS", "127.0.0.1,localhost")
             if "127.0.0.1" not in hosts.split(","):
                 os.environ["HARNESS_ALLOW_DOMAINS"] = hosts + ",127.0.0.1"  # the sandbox apps must stay reachable
+            from server.feed import ProactiveFeed
+            feed = ProactiveFeed(hub, data / "proactive.jsonl")
             if (args.policy or "scripted") == "scripted":
                 policy = ScriptedPolicy(sandbox)
         elif args.policy == "scripted":
@@ -71,12 +76,15 @@ def main(argv=None) -> None:
     print(f"  WebSocket: ws://{shown}:{args.port}/ws?token={token}")
     if sandbox:
         print(f"  Local apps: {sandbox.base}/shop and {sandbox.base}/mail ({len(presets)} preset tasks)")
+        print(f"  Sam's world (proactive suggestions): {feed.info()['mail']} and {feed.info()['shop']}")
     if "HARNESS_SERVER_TOKEN" not in os.environ:
         print("  (new token each start; set HARNESS_SERVER_TOKEN to keep one)")
     try:
-        uvicorn.run(create_app(hub, runner, token, mode, presets), host=args.host, port=args.port, log_level="warning")
+        uvicorn.run(create_app(hub, runner, token, mode, presets, feed), host=args.host, port=args.port, log_level="warning")
     finally:
         runner.close()
+        if feed:
+            feed.close()
         if sandbox:
             sandbox.close()
 

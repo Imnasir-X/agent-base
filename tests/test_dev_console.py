@@ -10,6 +10,7 @@ import uvicorn
 
 from server.app import create_app
 from server.fake import PRESETS, FakeRunner
+from server.feed import FakeFeed
 from server.hub import Hub
 
 pytestmark = pytest.mark.browser
@@ -27,7 +28,7 @@ def site(tmp_path_factory):
     hub = Hub(tmp_path_factory.mktemp("console"))
     runner = FakeRunner(hub, delay=0.05)
     port = _free_port()
-    server = uvicorn.Server(uvicorn.Config(create_app(hub, runner, TOKEN, "fake", PRESETS), host="127.0.0.1", port=port,
+    server = uvicorn.Server(uvicorn.Config(create_app(hub, runner, TOKEN, "fake", PRESETS, FakeFeed(hub)), host="127.0.0.1", port=port,
                                            log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -125,3 +126,26 @@ def test_a_wrong_token_opens_settings(browser, site):
     tab.wait_for_selector("#dot.on")
     tab.wait_for_selector("[data-preset=fake_quick]")
     tab.close()
+
+
+def test_suggestion_cards(page):
+    page.wait_for_selector("[data-feed] .count")
+    assert page.inner_text("[data-feed] .count") == "2"
+    page.click("[data-feed]")
+    page.wait_for_selector("[data-suggestion]")
+    assert page.locator("[data-suggestion]").count() == 3
+    assert "never sent this sender's mail" in page.inner_text("[data-suggestion='2']")
+    assert "Why: When an email from karim@" in page.inner_text("[data-suggestion='1']")
+    assert "What it has learned" in page.inner_text("#pane") and page.locator(".belief").count() == 3
+    page.click("[data-suggestion='1'] button.primary")
+    page.wait_for_selector("[data-suggestion='1'][data-status=accepted]")
+    page.click("[data-suggestion='3'] button")  # Undo on the automatic action
+    page.wait_for_selector("[data-suggestion='3'][data-status=undone]")
+    page.click("[data-suggestion='2'] button:has-text('Not now')")
+    page.wait_for_selector("[data-suggestion='2'][data-status=dismissed]")
+    assert page.locator("[data-feed] .count").count() == 0
+    page.reload()  # the cards come back from the server, as they are now
+    page.wait_for_selector("#dot.on")
+    page.click("[data-feed]")
+    page.wait_for_selector("[data-suggestion='2'][data-status=dismissed]")
+    assert page.locator("button:has-text('+1 hour')").count() == 0  # the fake feed has no world to move
