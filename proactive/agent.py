@@ -36,7 +36,7 @@ class Suggestion:
     created: str
     auto: bool = False
     new_flow: bool = False
-    status: str = "open"  # open | accepted | dismissed | never | done_by_person | expired | done | undone
+    status: str = "open"  # open | running | accepted | failed | dismissed | never | done_by_person | expired | done | undone
     notes: list = field(default_factory=list)
 
 
@@ -162,18 +162,35 @@ class ProactiveAgent:
             prop = self.model.props[s.prop]
             self.emit("feedback", suggestion=sid, reply=reply)
             if reply == "accept":
+                s.status = "running"
                 ran = self.execute(s)
-                s.status = "accepted" if ran else "expired"
-                if ran:
-                    self.model.settle(s.item, s.verb, s.params, now)  # the person chose this action
-                    if s.verb in ("forward", "reply"):
-                        self.handled.add(s.item)
-                    if s.verb == "forward":
-                        self.flows.add((self._domain(s.item), s.params["to"]))
-                self.emit("act", suggestion=sid, item=s.item, verb=s.verb, params=s.params, auto=False, status=s.status)
+                self.finish(sid, ran, failed="expired")
                 return ran
             if reply == "never":
                 self.model.never(prop)
             self.model.dismiss(prop, now)
             s.status = "never" if reply == "never" else "dismissed"
             return False
+
+    def begin(self, sid: int) -> Suggestion | None:
+        """The person accepted, and the action will be carried out elsewhere (the GUI agent): call finish() after."""
+        with self.store.lock:
+            s = self.suggestions[sid]
+            if s.status != "open":
+                return None
+            self.emit("feedback", suggestion=sid, reply="accept")
+            s.status = "running"
+            return s
+
+    def finish(self, sid: int, ran: bool, failed: str = "failed") -> None:
+        """An accepted action is over: ran says whether it took effect (read from the data, not from the doer)."""
+        with self.store.lock:
+            s, now = self.suggestions[sid], self.store.clock
+            s.status = "accepted" if ran else failed
+            if ran:
+                self.model.settle(s.item, s.verb, s.params, now)  # the person chose this action
+                if s.verb in ("forward", "reply"):
+                    self.handled.add(s.item)
+                if s.verb == "forward":
+                    self.flows.add((self._domain(s.item), s.params["to"]))
+            self.emit("act", suggestion=sid, item=s.item, verb=s.verb, params=s.params, auto=False, status=s.status)

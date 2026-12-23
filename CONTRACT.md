@@ -136,7 +136,8 @@ mode as three canned cards.
 | `confidence` | 0 to 1: how sure the agent is that this is what you would do |
 | `warning` | not empty when the action moves information somewhere it never went before: show it prominently |
 | `auto` (bool) | the agent already did it by itself (only reversible actions, only when very sure) |
-| `status` | `open` (show Do it / Not now / Never), `done` (with `auto`: show Undo), or closed: `accepted`, `dismissed`, `never`, `undone`, `expired`, `done_by_person` |
+| `status` | `open` (show Do it / Not now / Never); `running` (Do it was pressed and a task is doing it: show "Watch it"); `done` (with `auto`: show Undo); or closed: `accepted`, `failed` (the task ended but nothing changed), `dismissed`, `never`, `undone`, `expired`, `done_by_person` |
+| `run_task_id` | the task doing it after Do it (empty before): an ordinary task, with its live browser, approval cards and result. Open its chat for "Watch it" or "See how" |
 | `verb`, `item`, `clock` | the action, the item it is about (`mail:41`, `shop:1067`) and the world's time |
 
 The app answers with:
@@ -146,7 +147,16 @@ The app answers with:
 | `suggestion_reply` | `id`, `reply`: `accept` \| `dismiss` \| `never` \| `undo` | Do it, Not now, Never (stop suggesting this habit), Undo (only on an `auto` card that is `done`) |
 | `advance` | `hours` (1 to 72) | sandbox only: move Sam's world's clock, so new mail and orders arrive |
 
-Each is answered by a `notice` with `task_id` `"suggestions"`: `ok: true` and a short text ("Done.", "It is now
+**Do it runs a task.** In `--apps` mode, Do it hands the action to the GUI agent, which does it in a real browser on
+Sam's world. The card comes back as `running` with `run_task_id`, and the task's messages follow on that id.
+- Do it approves the one step the card named: its own button, clicked once, on the item's page. So archive, delete and
+  ship need no second tap.
+- A forward still sends an `approval` card with the fields before Send, because information leaves.
+- When the task ends, the data decides the card: `accepted` if the item changed as the card said, `failed` if not.
+- `--fake` plays a short fake task in the same way.
+- `python -m server --apps --hands api` makes the change at once instead, with no task.
+
+Each is answered by a `notice` with `task_id` `"suggestions"`: `ok: true` and a short text ("Doing it in the browser.", "Done.", "It is now
 2026-12-11 14:00."), or `ok: false` with the reason (already answered, the item changed, no world to advance).
 
 ```json

@@ -25,6 +25,20 @@ def still_valid(tables: dict, s) -> bool:
     return bool(order) and order["status"] in MOVES.get(s.params.get("to", ""), ())
 
 
+def achieved(tables: dict, s) -> bool:
+    """The suggestion's action has taken effect, read from the data (whoever or whatever claims to have done it)."""
+    app, _, rid = s.item.partition(":")
+    if app == "mail":
+        messages = tables["mail"]["messages"]
+        if s.verb in FOLDER:
+            return (messages.get(int(rid)) or {}).get("folder") == FOLDER[s.verb]
+        if s.verb == "forward":
+            return any(m["folder"] == "sent" and m.get("forward_of") == int(rid) and s.params.get("to", "") in m["to"]
+                       for m in messages.values())
+        return False
+    return (tables["shop"]["orders"].get(int(rid)) or {}).get("status") == s.params.get("to")
+
+
 def api_execute(store, s, actor: str = "agent") -> bool:
     if not still_valid(store.tables, s):
         return False

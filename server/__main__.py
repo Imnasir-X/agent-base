@@ -36,6 +36,8 @@ def main(argv=None) -> None:
     parser.add_argument("--headed", action="store_true", help="show the browser window")
     parser.add_argument("--apps", action="store_true", help="sandbox: local Shop and Webmail apps, preset tasks, checks")
     parser.add_argument("--apps-port", type=int, default=0, help="port of the local apps (default: any free port)")
+    parser.add_argument("--hands", choices=("gui", "api"), default="gui",
+                        help="with --apps: an accepted suggestion is done in the browser (gui) or through the apps' API")
     parser.add_argument("--gen", action="store_true", help="with --apps: also offer the tasks taskgen.py wrote as presets")
     parser.add_argument("--policy", choices=("model", "scripted"), help="scripted plays the sandbox presets without a model")
     args = parser.parse_args(argv)
@@ -52,7 +54,8 @@ def main(argv=None) -> None:
     if args.fake:
         from server.fake import PRESETS, FakeRunner
         from server.feed import FakeFeed
-        runner, mode, presets, feed = FakeRunner(hub), "fake", PRESETS, FakeFeed(hub)
+        runner = FakeRunner(hub)
+        mode, presets, feed = "fake", PRESETS, FakeFeed(hub, runner.submit)
     else:
         from server.runner import RealRunner
         policy = None
@@ -64,12 +67,14 @@ def main(argv=None) -> None:
             if "127.0.0.1" not in hosts.split(","):
                 os.environ["HARNESS_ALLOW_DOMAINS"] = hosts + ",127.0.0.1"  # the sandbox apps must stay reachable
             from server.feed import ProactiveFeed
-            feed = ProactiveFeed(hub, data / "proactive.jsonl")
+            feed = ProactiveFeed(hub, data / "proactive.jsonl", hands=args.hands)
             if (args.policy or "scripted") == "scripted":
-                policy = ScriptedPolicy(sandbox)
+                policy = ScriptedPolicy(sandbox, feed)
         elif args.policy == "scripted":
             parser.error("--policy scripted needs --apps: it only plays the sandbox presets")
-        runner = RealRunner(hub, data, policy=policy, headless=not args.headed, sandbox=sandbox)
+        runner = RealRunner(hub, data, policy=policy, headless=not args.headed, sandbox=sandbox, sites=[feed] if feed else [])
+        if feed:
+            feed.submit = runner.submit  # an accepted card becomes a browser task
         mode = "sandbox" if args.apps else "real"
     shown = lan_address() if args.host == "0.0.0.0" else args.host
     print(f"agent-base server ({mode}) on http://{shown}:{args.port}")

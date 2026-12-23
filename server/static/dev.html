@@ -349,7 +349,7 @@ function errorCard(task, m) {
     m.retryable ? el("div", { class: "row" }, el("button", { onclick: () => startTask(task.task, task.start_url) }, "Retry")) : null));
 }
 // ---- suggestions (the proactive agent) ----------------------------------------------------
-const CLOSED = { accepted: "Done", dismissed: "Dismissed", never: "Turned off", undone: "Put back", expired: "No longer needed",
+const CLOSED = { accepted: "Done", failed: "Could not be done: it is unchanged", dismissed: "Dismissed", never: "Turned off", undone: "Put back", expired: "No longer needed",
   done_by_person: "You did it yourself" };
 function renderFeed() {
   const box = $("thread");
@@ -376,10 +376,13 @@ function suggestionCard(m) {
   let actions;
   if (open) actions = el("div", { class: "row" }, el("button", { onclick: () => reply("never") }, "Never"),
     el("button", { onclick: () => reply("dismiss") }, "Not now"), el("button", { class: "primary", onclick: () => reply("accept") }, "Do it"));
+  else if (m.status === "running") actions = el("div", { class: "row" }, el("span", { class: "muted", style: "margin-right:auto" }, "Doing it in the browser…"),
+    m.run_task_id ? el("button", { class: "primary", onclick: () => selectTask(m.run_task_id) }, "Watch it") : null);
   else if (autoDone) actions = el("div", { class: "row" }, el("span", { class: "muted", style: "margin-right:auto" }, "Done for you"),
     el("button", { onclick: () => reply("undo") }, "Undo"));
-  else actions = el("div", { class: "muted" }, CLOSED[m.status] || m.status);
-  return el("div", { class: "card sugg" + (open || autoDone ? "" : " closed") + (m.auto ? " auto" : ""), "data-suggestion": m.id, "data-status": m.status },
+  else actions = el("div", { class: "row" }, el("span", { class: "muted", style: "margin-right:auto" }, CLOSED[m.status] || m.status),
+    m.run_task_id ? el("button", { onclick: () => selectTask(m.run_task_id) }, "See how") : null);
+  return el("div", { class: "card sugg" + (open || autoDone || m.status === "running" ? "" : " closed") + (m.auto ? " auto" : ""), "data-suggestion": m.id, "data-status": m.status },
     el("h4", {}, m.text, el("span", { class: "badge no" }, Math.round(m.confidence * 100) + "% sure")),
     m.why ? el("div", { class: "why" }, "Why: " + m.why) : null,
     m.warning ? el("div", { class: "warn" }, "⚠ " + m.warning) : null,

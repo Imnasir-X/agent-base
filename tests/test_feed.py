@@ -157,3 +157,15 @@ def test_a_restart_starts_a_new_feed(tmp_path):
     assert again.get(contract.FEED) is None and again.summaries() == []
     FakeFeed(again)
     assert [m["seq"] for m in again.since(contract.FEED)] == [1, 2, 3]
+
+
+def test_the_fake_feed_plays_a_task_when_a_runner_is_attached(tmp_path):
+    hub = Hub(tmp_path)
+    runner = FakeRunner(hub, delay=0)
+    feed = FakeFeed(hub, runner.submit)
+    assert feed.command({"type": "suggestion_reply", "id": 1, "reply": "accept"}) == (True, "Doing it in the browser.")
+    running = [m for m in hub.since(contract.FEED) if m["id"] == 1][-1]
+    assert running["status"] == "running" and hub.get(running["run_task_id"])
+    assert wait_for(lambda: [m for m in hub.since(contract.FEED) if m["id"] == 1][-1]["status"] == "accepted")
+    assert hub.get(running["run_task_id"]).status == "done"
+    runner.close()

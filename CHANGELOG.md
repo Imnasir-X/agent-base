@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-23 — Suggestion cards drive the browser
+
+- **Do it runs a GUI task.** In `--apps` mode, an accepted card becomes a real browser task on Sam's world. The card
+  goes to `running` with `run_task_id`, and the console shows a Watch it button.
+  - Do it approves exactly the step the card named (its button, once, on the item's page). A forward still asks
+    before Send.
+  - The task's requests are marked as the agent's, so the proactive agent never learns from them.
+  - When the task ends, the data decides the card: `accepted`, or the new status `failed`.
+  - `--hands api` keeps the old instant change.
+  - `--fake` plays a short fake task on Do it.
+- Supporting changes:
+  - `ProactiveAgent.begin` / `finish` for actions carried out elsewhere
+  - `handoff.achieved` reads the effect from the data
+  - the runner takes `sites` (prepare, judge, preapproved) besides the sandbox
+  - `ScriptedPolicy` takes more script sources
+  - the hub has synchronous observers
+- Tests:
+  - `tests/test_feed_hands.py`: 5 browser tests (delete and ship with no second approval, forward approved and
+    rejected, the scope of Do it's approval, no runner)
+  - fake-feed and console tests for the running card
+  - Full suite: 329 passed.
+
 ## 2026-12-23 — Task generator
 
 - **`taskgen.py`** generates `tasks_gen.json`:

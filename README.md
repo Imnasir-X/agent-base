@@ -553,7 +553,20 @@ first plays 10 simulated days there, so the agent has learned Sam's habits. From
   yourself".
 - **+1 hour** and **+8 hours** move the world's clock, so new mail and orders arrive and new cards appear.
 
-`--fake` sends three canned cards instead, for building the phone screen. The messages are in `CONTRACT.md`.
+**Do it is done in the browser.** Pressing Do it hands the action to the GUI agent: a real browser task on Sam's
+world, with its own live screenshots. The card says "Doing it in the browser…" with a **Watch it** button.
+- Do it counts as approval for exactly the step the card named: that button, once, on that item's page. So archive,
+  delete and ship run straight through.
+- A forward still stops at Send with an approval card showing the fields, because information is leaving.
+- The agent's browser marks its requests as the agent's, so the proactive agent never learns from them as if you had
+  done them.
+- When the task ends, the data decides whether the card is Done or "Could not be done", not the agent's own report.
+
+With the scripted policy, the clicks come from the card itself. With `--policy model`, the model works them out.
+`--hands api` makes the change directly instead.
+
+`--fake` sends three canned cards instead, for building the phone screen; Do it there plays a short fake task. The
+messages are in `CONTRACT.md`.
 
 ## Results
 

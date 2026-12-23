@@ -167,9 +167,12 @@ class Translator:
 
 
 class RealRunner:
-    def __init__(self, hub, data_dir, policy=None, headless: bool = True, context_factory=None, sandbox=None):
+    def __init__(self, hub, data_dir, policy=None, headless: bool = True, context_factory=None, sandbox=None, sites=()):
         self.hub, self.data_dir, self.headless = hub, data_dir, headless
         self.policy, self.context_factory, self.sandbox = policy, context_factory, sandbox
+        # local sites (the sandbox, the proactive feed's world): prepare(page, record), judge(record, answer, events),
+        # and optionally preapproved(record, actions, snapshot) for a step the person already approved elsewhere
+        self.sites = [site for site in (sandbox, *sites) if site]
         self.queue: queue.Queue = queue.Queue()
         self.lock = threading.Lock()
         self.active: dict = {}  # task_id, episode, pending, inbox of the running task
@@ -258,21 +261,25 @@ class RealRunner:
         page = context.new_page()
         try:
             self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
-            if self.sandbox:
-                self.sandbox.prepare(page, record)
+            for site in self.sites:
+                site.prepare(page, record)
             if start != "about:blank":
                 page.goto(start)
             pending, inbox = {}, queue.Queue()
             log = EventLog(self.data_dir / "tasks" / f"{record.id}.episode.jsonl")
-            judge = None
-            if self.sandbox:
-                judge = lambda answer: self.sandbox.judge(record, answer, [{"kind": e.kind, **e.data} for e in log.events])  # noqa: E731
+            def judge(answer):
+                events = [{"kind": e.kind, **e.data} for e in log.events]
+                return next((v for v in (site.judge(record, answer, events) for site in self.sites) if v is not None), None)
             log.subscribe(Translator(self.hub, record.id, page, pending, judge))
             steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
             episode = episodes.start(TaskState.new(record.task, "server"), Settings.from_env(steps), log)
             with self.lock:
                 self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
-            approver = lambda actions, snap: None if is_risky(actions, snap) else True  # noqa: E731  risky: ask the app
+            def approver(actions, snap):  # risky: ask the app, unless the person already approved this very step
+                if not is_risky(actions, snap):
+                    return True
+                return True if any(getattr(site, "preapproved", None) and site.preapproved(record, actions, snap)
+                                   for site in self.sites) else None
             while True:
                 runtime.run(episode, page, self._policy(), approver, None)
                 if episode.status != WAITING:

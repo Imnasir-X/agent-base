@@ -9,10 +9,23 @@ shop (in a normal browser tab) is evidence, the agent ticks when they act, and
 
 Each suggestion goes out as a "suggestion" message on the feed stream
 (task_id "suggestions"), and again whenever its status changes. The app
-answers with suggestion_reply: accept (the agent does it, through the apps'
-API, audited as the agent), dismiss, never, or undo (an automatic action is
-put back, as the person: the agent learns it was wrong). See CONTRACT.md.
+answers with suggestion_reply: accept, dismiss, never, or undo (an automatic
+action is put back, as the person: the agent learns it was wrong). See CONTRACT.md.
+
+Accept is carried out one of two ways:
+  hands="gui"  the GUI agent does it in a real browser on Sam's world, as a task
+               of its own (handoff.gui_task): the card goes to "running" with
+               run_task_id, so the app can show the live browser. Pressing Do it
+               approves the one step the card named (that button, on that item's
+               page); anything else risky still asks. A forward always shows its
+               approval card: information leaves, so the person sees the fields.
+               When the task ends, the data decides: "accepted" if the change
+               happened, "failed" if not.
+  hands="api"  the apps' API does it at once (the simulation's executor).
+The agent's browser marks its requests as the agent's (X-Actor: agent), so the
+proactive agent never learns from its own actions as if they were Sam's.
 """
+from urllib.parse import urlparse
 import random
 import threading
 
@@ -21,24 +34,29 @@ from apps.shop import Shop
 from apps.web import AppServer
 from events import EventLog
 from proactive import simulate
+from apps.shop_views import LABEL
+from proactive import handoff
 from proactive.agent import ProactiveAgent
 from server import contract
 
 FEED = contract.FEED
 WARM_DAYS = 10
-SHOWN = ("open", "accepted", "dismissed", "never", "done", "undone", "expired", "done_by_person")
+SHOWN = ("open", "running", "accepted", "failed", "dismissed", "never", "done", "undone", "expired", "done_by_person")
+CLICK = {"archive": "Archive", "delete": "Delete"}  # the one button a card's acceptance approves; set_status: LABEL[to]
 
 
-def card(agent: ProactiveAgent, s) -> dict:
+def card(agent: ProactiveAgent, s, run_task_id: str = "") -> dict:
     prop = agent.model.props.get(s.prop)
-    return {"id": s.id, "text": s.text, "verb": s.verb, "item": s.item, "confidence": s.p, "auto": s.auto,
+    return {"run_task_id": run_task_id, "id": s.id, "text": s.text, "verb": s.verb, "item": s.item, "confidence": s.p, "auto": s.auto,
             "status": s.status, "why": prop.text() if prop else "", "clock": agent.store.clock,
             "warning": "You have never sent this sender's mail to that address." if s.new_flow else ""}
 
 
 class ProactiveFeed:
-    def __init__(self, hub, log_path, warm_days: int = WARM_DAYS, seed: int = 7, poll_s: float = 0.5):
-        self.hub, self.lock = hub, threading.RLock()
+    def __init__(self, hub, log_path, warm_days: int = WARM_DAYS, seed: int = 7, poll_s: float = 0.5, hands: str = "api"):
+        self.hub, self.lock, self.hands = hub, threading.RLock(), hands
+        self.submit = None  # the runner's submit(record), for hands="gui"
+        self.jobs: dict[str, dict] = {}  # task_id -> {"sid", "task", "used"}: tasks doing an accepted suggestion
         self.server = AppServer([Shop(), Mail()]).start()
         self.store = self.server.store
         self.agent = ProactiveAgent(self.store, log=EventLog(log_path))
@@ -49,6 +67,7 @@ class ProactiveFeed:
         self.sent: dict[int, str] = {s.id: s.status for s in self.agent.suggestions.values() if s.status != "open"}
         self.past = set(self.sent)  # never shown, so never answerable
         hub.open_feed()
+        hub.observers.append(self._observe)
         self._publish()
         self.stop_event = threading.Event()
         self.thread = threading.Thread(target=self._watch, args=(poll_s,), daemon=True)
@@ -89,7 +108,8 @@ class ProactiveFeed:
         for s in self.agent.suggestions.values():
             if self.sent.get(s.id) != s.status and s.status in SHOWN:
                 self.sent[s.id] = s.status
-                self.hub.publish(contract.message("suggestion", FEED, **card(self.agent, s)))
+                run = next((t for t, j in self.jobs.items() if j["sid"] == s.id), "")
+                self.hub.publish(contract.message("suggestion", FEED, **card(self.agent, s, run)))
 
     def command(self, msg: dict) -> tuple[bool, str]:
         """suggestion_reply or advance: (ok, text for the notice)."""
@@ -112,12 +132,72 @@ class ProactiveFeed:
                 self.agent.tick()  # it sees the person's undo and learns from it
             elif s.status != "open":
                 return False, f"That suggestion is already {s.status}."
+            elif msg["reply"] == "accept" and self.hands == "gui" and handoff.still_valid(self.store.tables, s):
+                return self._start(s)
             elif not self.agent.feedback(s.id, msg["reply"]) and msg["reply"] == "accept":
                 self._publish()
                 return False, "It could not be done: the item changed since the suggestion was made."
             self._publish()
             return True, {"accept": "Done.", "dismiss": "Dismissed.", "never": "It will not suggest that again.",
                           "undo": "Put back."}[msg["reply"]]
+
+    # the GUI agent as the hands -----------------------------------------------------
+    def _start(self, s) -> tuple[bool, str]:
+        if not self.submit:
+            return False, "No browser runner is attached to do it."
+        self.agent.begin(s.id)
+        job = handoff.gui_task(self.store.tables, s)
+        record = self.hub.create(job["task"], self.server.url(job["start"]))
+        self.jobs[record.id] = {"sid": s.id, "task": job, "used": False}
+        self._publish()  # the card says "running" with the task's id before the task's first message
+        self.submit(record)
+        return True, "Doing it in the browser."
+
+    def _observe(self, msg: dict) -> None:
+        if msg.get("task_id") in self.jobs and msg["type"] in ("done", "error"):
+            with self.lock:
+                job = self.jobs[msg["task_id"]]
+                s = self.agent.suggestions[job["sid"]]
+                if s.status == "running":
+                    self.agent.finish(s.id, handoff.achieved(self.store.tables, s))
+                    self._publish()
+
+    def prepare(self, page, record) -> None:
+        if (record.start_url or "").startswith(self.server.base):
+            page.set_extra_http_headers({"X-Actor": "agent"})  # never mistaken for Sam's own actions
+
+    def judge(self, record, answer, events):
+        job = self.jobs.get(record.id)
+        if not job:
+            return None
+        s = self.agent.suggestions[job["sid"]]
+        done = handoff.achieved(self.store.tables, s)
+        return done, [] if done else [f"{s.item} was not changed as the suggestion said"]
+
+    def preapproved(self, record, actions, snapshot) -> bool:
+        """Do it approved exactly one step: the card's own button, clicked once, on the item's page."""
+        job = self.jobs.get(record.id)
+        if not job or job["used"] or len(actions) != 1 or actions[0].type != "click_element":
+            return False
+        s = self.agent.suggestions[job["sid"]]
+        label = CLICK.get(s.verb) or (LABEL.get(s.params.get("to", "")) if s.verb == "set_status" else None)
+        target = next((el for el in snapshot.elements if el["id"] == (actions[0].params or {}).get("id")), {})
+        if not label or target.get("text") != label or urlparse(snapshot.url).path != job["task"]["start"]:
+            return False
+        job["used"] = True
+        self.agent.emit("preapproved", suggestion=s.id, task=record.id, label=label)
+        return True
+
+    def script_for(self, task: str):
+        """For the scripted policy: the clicks that do an accepted suggestion (the task starts on the item's page)."""
+        job = next((j for j in self.jobs.values() if j["task"]["task"] == task.strip()), None)
+        if not job:
+            return None
+        s = self.agent.suggestions[job["sid"]]
+        steps = {"archive": [("click", "Archive")], "delete": [("click", "Delete")],
+                 "forward": [("click", "Forward"), ("type", "To", s.params.get("to", "")), ("click", "Send")],
+                 "set_status": [("click", LABEL.get(s.params.get("to", ""), ""))]}.get(s.verb)
+        return (steps, self.server) if steps else None
 
     def info(self) -> dict:
         with self.lock:
@@ -145,9 +225,12 @@ class FakeFeed:
          "warning": ""},
     ]
 
-    def __init__(self, hub):
-        self.hub, self.cards = hub, {i + 1: {"id": i + 1, "clock": "2026-12-11 09:00", **c} for i, c in enumerate(self.CARDS)}
+    def __init__(self, hub, submit=None):
+        """submit: the fake runner's; then Do it plays a short fake task (status "running" with run_task_id) first."""
+        self.hub, self.submit, self.runs = hub, submit, {}
+        self.cards = {i + 1: {"id": i + 1, "clock": "2026-12-11 09:00", "run_task_id": "", **c} for i, c in enumerate(self.CARDS)}
         hub.open_feed()
+        hub.observers.append(self._observe)
         for c in self.cards.values():
             hub.publish(contract.message("suggestion", FEED, **c))
 
@@ -162,9 +245,22 @@ class FakeFeed:
             return False, "Only an action the agent took by itself can be undone."
         if msg["reply"] != "undo" and c["status"] != "open":
             return False, f"That suggestion is already {c['status']}."
+        if msg["reply"] == "accept" and self.submit:
+            record = self.hub.create("quick: " + c["text"])  # "quick": no question, no approval
+            c.update(status="running", run_task_id=record.id)
+            self.runs[record.id] = c["id"]
+            self.hub.publish(contract.message("suggestion", FEED, **c))
+            self.submit(record)
+            return True, "Doing it in the browser."
         c["status"] = "undone" if msg["reply"] == "undo" else done[msg["reply"]]
         self.hub.publish(contract.message("suggestion", FEED, **c))
         return True, "Done."
+
+    def _observe(self, msg: dict) -> None:
+        if msg.get("task_id") in self.runs and msg["type"] in ("done", "error"):
+            c = self.cards[self.runs.pop(msg["task_id"])]
+            c["status"] = "accepted" if msg["type"] == "done" else "failed"
+            self.hub.publish(contract.message("suggestion", FEED, **c))
 
     def info(self) -> dict:
         return {"enabled": True, "clock": "2026-12-11 09:00", "mail": "", "shop": "",

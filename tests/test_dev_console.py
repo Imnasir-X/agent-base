@@ -28,7 +28,7 @@ def site(tmp_path_factory):
     hub = Hub(tmp_path_factory.mktemp("console"))
     runner = FakeRunner(hub, delay=0.05)
     port = _free_port()
-    server = uvicorn.Server(uvicorn.Config(create_app(hub, runner, TOKEN, "fake", PRESETS, FakeFeed(hub)), host="127.0.0.1", port=port,
+    server = uvicorn.Server(uvicorn.Config(create_app(hub, runner, TOKEN, "fake", PRESETS, FakeFeed(hub, runner.submit)), host="127.0.0.1", port=port,
                                            log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -137,8 +137,13 @@ def test_suggestion_cards(page):
     assert "never sent this sender's mail" in page.inner_text("[data-suggestion='2']")
     assert "Why: When an email from karim@" in page.inner_text("[data-suggestion='1']")
     assert "What it has learned" in page.inner_text("#pane") and page.locator(".belief").count() == 3
-    page.click("[data-suggestion='1'] button.primary")
+    page.click("[data-suggestion='1'] button.primary")  # Do it: a task does it, and the card links to it
     page.wait_for_selector("[data-suggestion='1'][data-status=accepted]")
+    page.click("[data-suggestion='1'] button:has-text('See how')")
+    page.wait_for_selector(".card.done")
+    assert "quick: Forward the email" in page.inner_text("#thread")
+    page.click("[data-feed]")
+    page.wait_for_selector("[data-suggestion]")
     page.click("[data-suggestion='3'] button")  # Undo on the automatic action
     page.wait_for_selector("[data-suggestion='3'][data-status=undone]")
     page.click("[data-suggestion='2'] button:has-text('Not now')")

@@ -42,6 +42,7 @@ class Hub:
         self.tasks: dict[str, TaskRecord] = {}
         self.events: dict[str, list[dict]] = {}
         self.listeners: list[tuple[asyncio.AbstractEventLoop, asyncio.Queue]] = []
+        self.observers: list = []  # callables(msg) run on the publishing thread, e.g. the feed waiting for a task
         self._load()
 
     # tasks -----------------------------------------------------------------
@@ -92,6 +93,8 @@ class Hub:
             self._append_disk(msg)
             self._write_index(record)
             listeners = list(self.listeners)
+        for observe in list(self.observers):
+            observe(msg)
         for loop, queue in listeners:
             try:
                 loop.call_soon_threadsafe(queue.put_nowait, msg)

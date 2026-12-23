@@ -81,6 +81,12 @@ class Sandbox:
             self.server.reset()  # every sandbox task starts from the seed data, as in the eval
             page.set_extra_http_headers({"X-Actor": "agent"})  # the audit log tells the agent from a person
 
+    def script_for(self, task: str):
+        """(script, app server) for a preset with a script, or None."""
+        preset = next((t for t in self.tasks.values() if t["task"] == task.strip()), None)
+        script = SCRIPTS.get(preset["id"]) if preset else None
+        return (script, self.server) if script else None
+
     def judge(self, record, answer, events: list[dict]):
         """(passed, failures) by the preset's checks, or None for a task that is not a preset."""
         preset = self.preset_for(record)
@@ -110,14 +116,14 @@ def last_answer(state) -> str:
 class ScriptedPolicy:
     """Plays a preset's script one step per turn, then finishes. Stands in for a model when testing the app."""
 
-    def __init__(self, sandbox: Sandbox):
-        self.sandbox, self.task, self.index = sandbox, None, 0
+    def __init__(self, sandbox: Sandbox, *more):
+        self.sources, self.task, self.index = [sandbox, *more], None, 0  # anything with script_for(task)
 
     def __call__(self, view, state) -> list[dict]:
         if state.step == 0 or state.task != self.task:
             self.task, self.index = state.task, 0
-        preset = next((t for t in self.sandbox.tasks.values() if t["task"] == state.task.strip()), None)
-        script = SCRIPTS.get(preset["id"]) if preset else None
+        found = next((f for f in (src.script_for(state.task) for src in self.sources) if f), None)
+        script, server = found or (None, None)
         if not script:
             return [{"type": "done", "answer": "The scripted policy has no script for this task. Run the server with "
                                               "--policy model to use a model."}]
@@ -127,7 +133,7 @@ class ScriptedPolicy:
         self.index += 1
         kind = step[0]
         if kind == "go":
-            return [{"type": "goto", "url": self.sandbox.server.url(step[1])}]
+            return [{"type": "goto", "url": server.url(step[1])}]
         if kind == "click":
             return [{"type": "click_element", "id": _find(view, step[1])}]
         if kind == "type":
