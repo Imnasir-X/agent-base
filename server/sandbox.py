@@ -52,10 +52,13 @@ NOTES = {
 
 
 class Sandbox:
-    def __init__(self, port: int = 0):
+    def __init__(self, port: int = 0, generated: bool = False):
         self.server = AppServer([Shop(), Mail()], port=port).start()
         tasks = json.loads((config.ROOT / "tasks_real.json").read_text(encoding="utf-8"))
         ordered = sorted(tasks, key=lambda t: (t["id"] not in SCRIPTS, t["app"], t["id"]))
+        if generated:  # tasks_gen.json from taskgen.py, after the real ones
+            import taskgen
+            ordered += sorted(taskgen.load(), key=lambda t: (t["split"] != "train", t["id"]))
         self.tasks = {t["id"]: t for t in [ASK_PRESET] + ordered}
 
     @property
@@ -64,7 +67,7 @@ class Sandbox:
 
     def presets(self) -> list[dict]:
         return [{"id": t["id"], "app": t["app"], "task": t["task"], "start_url": self.server.url(t["start"]),
-                 "scripted": t["id"] in SCRIPTS, "note": NOTES.get(t["id"], ""), "split": t.get("split", "sandbox")}
+                 "scripted": t["id"] in SCRIPTS, "note": NOTES.get(t["id"], "generated" if t["id"].startswith("gen_") else ""), "split": t.get("split", "sandbox")}
                 for t in self.tasks.values()]
 
     def preset_for(self, record) -> dict | None:

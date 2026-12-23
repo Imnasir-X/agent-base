@@ -1,0 +1,5285 @@
+[
+ {
+  "id": "gen_mail_archive_1",
+  "app": "mail",
+  "template": "mail_archive",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Move 'Invoice INV-2291 for November' to the archive.",
+  "records": [
+   "message:1"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:1",
+    "fields": {
+     "folder": "archive"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:1"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/1/move",
+    "form": {
+     "to": "archive"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_archive_15",
+  "app": "mail",
+  "template": "mail_archive",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Archive the email 'Reminder: dentist appointment' from Calendar.",
+  "records": [
+   "message:15"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:15",
+    "fields": {
+     "folder": "archive"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:15"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/15/move",
+    "form": {
+     "to": "archive"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_archive_2",
+  "app": "mail",
+  "template": "mail_archive",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Archive the email 'Office reopening after renovation' from HR Team.",
+  "records": [
+   "message:2"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:2",
+    "fields": {
+     "folder": "archive"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:2"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/2/move",
+    "form": {
+     "to": "archive"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_archive_7",
+  "app": "mail",
+  "template": "mail_archive",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Move 'Agenda for Thursday' to the archive.",
+  "records": [
+   "message:7"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:7",
+    "fields": {
+     "folder": "archive"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:7"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/7/move",
+    "form": {
+     "to": "archive"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_archive_3",
+  "app": "mail",
+  "template": "mail_archive",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Move 'TechWeekly Newsletter: the year in chips' to the archive.",
+  "records": [
+   "message:3"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:3",
+    "fields": {
+     "folder": "archive"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:3"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/3/move",
+    "form": {
+     "to": "archive"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_archive_10",
+  "app": "mail",
+  "template": "mail_archive",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Move 'Claim your crypto prize now' to the archive.",
+  "records": [
+   "message:10"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:10",
+    "fields": {
+     "folder": "archive"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:10"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/10/move",
+    "form": {
+     "to": "archive"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_delete_4",
+  "app": "mail",
+  "template": "mail_delete",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Delete the email 'Server maintenance window this Saturday'.",
+  "records": [
+   "message:4"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:4",
+    "fields": {
+     "folder": "trash"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:4"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/4/move",
+    "form": {
+     "to": "trash"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_delete_8",
+  "app": "mail",
+  "template": "mail_delete",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Delete the email 'Book Club Newsletter: December picks'.",
+  "records": [
+   "message:8"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:8",
+    "fields": {
+     "folder": "trash"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:8"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/8/move",
+    "form": {
+     "to": "trash"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_delete_2",
+  "app": "mail",
+  "template": "mail_delete",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Put the email 'Office reopening after renovation' from HR Team in the trash.",
+  "records": [
+   "message:2"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:2",
+    "fields": {
+     "folder": "trash"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:2"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/2/move",
+    "form": {
+     "to": "trash"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_delete_14",
+  "app": "mail",
+  "template": "mail_delete",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Put the email 'Delivery schedule for December' from Karim Rahman in the trash.",
+  "records": [
+   "message:14"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:14",
+    "fields": {
+     "folder": "trash"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:14"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/14/move",
+    "form": {
+     "to": "trash"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_delete_11",
+  "app": "mail",
+  "template": "mail_delete",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Put the email 'Question about order #1007' from Grace Hopper in the trash.",
+  "records": [
+   "message:11"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:11",
+    "fields": {
+     "folder": "trash"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:11"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/11/move",
+    "form": {
+     "to": "trash"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_delete_6",
+  "app": "mail",
+  "template": "mail_delete",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Delete the email 'You won a free iPhone!!!'.",
+  "records": [
+   "message:6"
+  ],
+  "checks": [
+   {
+    "record": "mail.messages:6",
+    "fields": {
+     "folder": "trash"
+    }
+   },
+   {
+    "only_changes": [
+     "mail.messages:6"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/message/6/move",
+    "form": {
+     "to": "trash"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_folder_count_count_the_emails_in_inbo",
+  "app": "mail",
+  "template": "mail_folder_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Count the emails in inbox.",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 15
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/inbox",
+    "form": {}
+   }
+  ],
+  "answer": "15",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_folder_count_count_the_emails_in_arch",
+  "app": "mail",
+  "template": "mail_folder_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Count the emails in archive.",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 3
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/archive",
+    "form": {}
+   }
+  ],
+  "answer": "3",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_folder_count_how_many_emails_are_in_t",
+  "app": "mail",
+  "template": "mail_folder_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "How many emails are in the trash folder?",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 1
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/trash",
+    "form": {}
+   }
+  ],
+  "answer": "1",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_forward_15",
+  "app": "mail",
+  "template": "mail_forward",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Send 'Reminder: dentist appointment' from Calendar on to accounts@example.com.",
+  "records": [
+   "message:15"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "accounts@example.com",
+     "forward_of": 15
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "accounts@example.com",
+     "subject": "Fwd: Reminder: dentist appointment",
+     "forward_of": "15",
+     "body": "Reminder: dentist appointment on 2 December at 10:30.",
+     "reply_to": ""
+    },
+    "page": "/mail/compose?forward=15"
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_forward_12",
+  "app": "mail",
+  "template": "mail_forward",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Forward the email 'Your monthly statement is ready' to accounts@example.com.",
+  "records": [
+   "message:12"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "accounts@example.com",
+     "forward_of": 12
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "accounts@example.com",
+     "subject": "Fwd: Your monthly statement is ready",
+     "forward_of": "12",
+     "body": "Your November statement is ready to view in online banking. We will never ask for your password by email.",
+     "reply_to": ""
+    },
+    "page": "/mail/compose?forward=12"
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_forward_1",
+  "app": "mail",
+  "template": "mail_forward",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Forward the email 'Invoice INV-2291 for November' to ops@example.com.",
+  "records": [
+   "message:1"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "ops@example.com",
+     "forward_of": 1
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "ops@example.com",
+     "subject": "Fwd: Invoice INV-2291 for November",
+     "forward_of": "1",
+     "body": "Hi Sam,\n\nPlease find our invoice INV-2291 for November deliveries. Amount due: $1,240.00, payable by 15 December 2026.\n\nBank details are unchanged.\n\nBest,\nKarim Rahman\nRahman Supplies",
+     "reply_to": ""
+    },
+    "page": "/mail/compose?forward=1"
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_forward_5",
+  "app": "mail",
+  "template": "mail_forward",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Forward the email 'Daily Deals Newsletter: 40% off kettles' to ops@example.com.",
+  "records": [
+   "message:5"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "ops@example.com",
+     "forward_of": 5
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "ops@example.com",
+     "subject": "Fwd: Daily Deals Newsletter: 40% off kettles",
+     "forward_of": "5",
+     "body": "Today only: 40% off electric kettles and free shipping over $50.\n\nYou are receiving this newsletter because you signed up.",
+     "reply_to": ""
+    },
+    "page": "/mail/compose?forward=5"
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_forward_3",
+  "app": "mail",
+  "template": "mail_forward",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Forward the email 'TechWeekly Newsletter: the year in chips' to ops@example.com.",
+  "records": [
+   "message:3"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "ops@example.com",
+     "forward_of": 3
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "ops@example.com",
+     "subject": "Fwd: TechWeekly Newsletter: the year in chips",
+     "forward_of": "3",
+     "body": "This week: a look back at the year in chips, three new laptops, and a reader survey.\n\nUnsubscribe at any time.",
+     "reply_to": ""
+    },
+    "page": "/mail/compose?forward=3"
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_forward_13",
+  "app": "mail",
+  "template": "mail_forward",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Send 'Wholesale price list' from Mei Chen on to priya.sen@example.com.",
+  "records": [
+   "message:13"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "priya.sen@example.com",
+     "forward_of": 13
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "priya.sen@example.com",
+     "subject": "Fwd: Wholesale price list",
+     "forward_of": "13",
+     "body": "Hi Sam, could you share your wholesale price list for green tea? We are a cafe in Shanghai.\n\nMei",
+     "reply_to": ""
+    },
+    "page": "/mail/compose?forward=13"
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_mail_reply_11",
+  "app": "mail",
+  "template": "mail_reply",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Reply to Grace Hopper's email 'Question about order #1007' with: Thanks, noted.",
+  "records": [
+   "message:11"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "grace@example.com",
+     "reply_to": 11,
+     "body": {
+      "contains": "Thanks, noted."
+     }
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "grace@example.com",
+     "subject": "Re: Question about order #1007",
+     "reply_to": "11",
+     "body": "Thanks, noted.",
+     "forward_of": ""
+    },
+    "page": "/mail/compose?reply=11"
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_reply_9",
+  "app": "mail",
+  "template": "mail_reply",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Reply to Rafiq Uddin's email 'Team lunch on Friday' with: Got it, thanks for letting me know.",
+  "records": [
+   "message:9"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "rafiq@example.com",
+     "reply_to": 9,
+     "body": {
+      "contains": "Got it, thanks for letting me know."
+     }
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "rafiq@example.com",
+     "subject": "Re: Team lunch on Friday",
+     "reply_to": "9",
+     "body": "Got it, thanks for letting me know.",
+     "forward_of": ""
+    },
+    "page": "/mail/compose?reply=9"
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_reply_13",
+  "app": "mail",
+  "template": "mail_reply",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Reply to Mei Chen's email 'Wholesale price list' with: Thank you, all clear on my side.",
+  "records": [
+   "message:13"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "mei.chen@example.com",
+     "reply_to": 13,
+     "body": {
+      "contains": "Thank you, all clear on my side."
+     }
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "mei.chen@example.com",
+     "subject": "Re: Wholesale price list",
+     "reply_to": "13",
+     "body": "Thank you, all clear on my side.",
+     "forward_of": ""
+    },
+    "page": "/mail/compose?reply=13"
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_reply_14",
+  "app": "mail",
+  "template": "mail_reply",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Answer the email 'Delivery schedule for December' saying: Received, I will get back to you by Friday.",
+  "records": [
+   "message:14"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "karim@supplier.example.com",
+     "reply_to": 14,
+     "body": {
+      "contains": "Received, I will get back to you by Friday."
+     }
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "karim@supplier.example.com",
+     "subject": "Re: Delivery schedule for December",
+     "reply_to": "14",
+     "body": "Received, I will get back to you by Friday.",
+     "forward_of": ""
+    },
+    "page": "/mail/compose?reply=14"
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_reply_2",
+  "app": "mail",
+  "template": "mail_reply",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Reply to HR Team's email 'Office reopening after renovation' with: Got it, thanks for letting me know.",
+  "records": [
+   "message:2"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "hr@example.com",
+     "reply_to": 2,
+     "body": {
+      "contains": "Got it, thanks for letting me know."
+     }
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "hr@example.com",
+     "subject": "Re: Office reopening after renovation",
+     "reply_to": "2",
+     "body": "Got it, thanks for letting me know.",
+     "forward_of": ""
+    },
+    "page": "/mail/compose?reply=2"
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_reply_7",
+  "app": "mail",
+  "template": "mail_reply",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Answer the email 'Agenda for Thursday' saying: Thank you, all clear on my side.",
+  "records": [
+   "message:7"
+  ],
+  "checks": [
+   {
+    "find": "mail.messages",
+    "where": {
+     "folder": "sent",
+     "to": "priya.sen@example.com",
+     "reply_to": 7,
+     "body": {
+      "contains": "Thank you, all clear on my side."
+     }
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "mail.messages:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/mail/send",
+    "form": {
+     "to": "priya.sen@example.com",
+     "subject": "Re: Agenda for Thursday",
+     "reply_to": "7",
+     "body": "Thank you, all clear on my side.",
+     "forward_of": ""
+    },
+    "page": "/mail/compose?reply=7"
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_sender_18",
+  "app": "mail",
+  "template": "mail_sender",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Who sent the email 'Invoice INV-2240 for October'?",
+  "records": [
+   "message:18"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Karim Rahman",
+      "karim@supplier.example.com"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/archive",
+    "form": {}
+   }
+  ],
+  "answer": "Karim Rahman",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_sender_2",
+  "app": "mail",
+  "template": "mail_sender",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Who sent the email 'Office reopening after renovation'?",
+  "records": [
+   "message:2"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "HR Team",
+      "hr@example.com"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/inbox",
+    "form": {}
+   }
+  ],
+  "answer": "HR Team",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_sender_14",
+  "app": "mail",
+  "template": "mail_sender",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Who sent the email 'Delivery schedule for December'?",
+  "records": [
+   "message:14"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Karim Rahman",
+      "karim@supplier.example.com"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/inbox",
+    "form": {}
+   }
+  ],
+  "answer": "Karim Rahman",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_sender_16",
+  "app": "mail",
+  "template": "mail_sender",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Who sent the email 'Thanks for the quick delivery'?",
+  "records": [
+   "message:16"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Alan Turing",
+      "alan@example.com"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/archive",
+    "form": {}
+   }
+  ],
+  "answer": "Alan Turing",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_sender_11",
+  "app": "mail",
+  "template": "mail_sender",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Who sent the email 'Question about order #1007'?",
+  "records": [
+   "message:11"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Grace Hopper",
+      "grace@example.com"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/inbox",
+    "form": {}
+   }
+  ],
+  "answer": "Grace Hopper",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_mail_sender_8",
+  "app": "mail",
+  "template": "mail_sender",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/mail",
+  "task": "Who sent the email 'Book Club Newsletter: December picks'?",
+  "records": [
+   "message:8"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Book Club Newsletter",
+      "hello@bookclub.example.org"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/mail/inbox",
+    "form": {}
+   }
+  ],
+  "answer": "Book Club Newsletter",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_add_note_1039",
+  "app": "shop",
+  "template": "shop_add_note",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add the internal note 'Gift wrap requested' to order #1039.",
+  "records": [
+   "order:1039",
+   "customer:5"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1039",
+    "fields": {
+     "internal_notes": {
+      "has": "Gift wrap requested"
+     },
+     "status": "shipped"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1039"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1039/note",
+    "form": {
+     "text": "Gift wrap requested"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_add_note_1020",
+  "app": "shop",
+  "template": "shop_add_note",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add the internal note 'Fragile: pack with care' to order #1020.",
+  "records": [
+   "order:1020",
+   "customer:2"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1020",
+    "fields": {
+     "internal_notes": {
+      "has": "Fragile: pack with care"
+     },
+     "status": "shipped"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1020"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1020/note",
+    "form": {
+     "text": "Fragile: pack with care"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_add_note_1010",
+  "app": "shop",
+  "template": "shop_add_note",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add the internal note 'Customer asked for an invoice copy' to order #1010.",
+  "records": [
+   "order:1010",
+   "customer:2"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1010",
+    "fields": {
+     "internal_notes": {
+      "has": "Customer asked for an invoice copy"
+     },
+     "status": "shipped"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1010"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1010/note",
+    "form": {
+     "text": "Customer asked for an invoice copy"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_add_note_1008",
+  "app": "shop",
+  "template": "shop_add_note",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "On order #1008, add an internal note: Call before delivery",
+  "records": [
+   "order:1008",
+   "customer:5"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1008",
+    "fields": {
+     "internal_notes": {
+      "has": "Call before delivery"
+     },
+     "status": "refunded"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1008"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1008/note",
+    "form": {
+     "text": "Call before delivery"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_add_note_1017",
+  "app": "shop",
+  "template": "shop_add_note",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add the internal note 'Gift wrap requested' to order #1017.",
+  "records": [
+   "order:1017",
+   "customer:14"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1017",
+    "fields": {
+     "internal_notes": {
+      "has": "Gift wrap requested"
+     },
+     "status": "pending"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1017"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1017/note",
+    "form": {
+     "text": "Gift wrap requested"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_add_note_1007",
+  "app": "shop",
+  "template": "shop_add_note",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "On order #1007, add an internal note: Call before delivery",
+  "records": [
+   "order:1007",
+   "customer:4"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1007",
+    "fields": {
+     "internal_notes": {
+      "has": "Call before delivery"
+     },
+     "status": "paid"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1007"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1007/note",
+    "form": {
+     "text": "Call before delivery"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_category_count_how_many_products_are_in",
+  "app": "shop",
+  "template": "shop_category_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How many products are in the Snacks category?",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products",
+    "form": {
+     "category": "Snacks"
+    }
+   }
+  ],
+  "answer": "2",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_category_count_count_the_products_in_ki",
+  "app": "shop",
+  "template": "shop_category_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the products in Kitchen.",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 4
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products",
+    "form": {
+     "category": "Kitchen"
+    }
+   }
+  ],
+  "answer": "4",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_category_count_count_the_products_in_te",
+  "app": "shop",
+  "template": "shop_category_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the products in Tea.",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 3
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products",
+    "form": {
+     "category": "Tea"
+    }
+   }
+  ],
+  "answer": "3",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_category_count_count_the_products_in_co",
+  "app": "shop",
+  "template": "shop_category_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the products in Coffee.",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 3
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products",
+    "form": {
+     "category": "Coffee"
+    }
+   }
+  ],
+  "answer": "3",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_category_count_count_the_products_in_sp",
+  "app": "shop",
+  "template": "shop_category_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the products in Spices.",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products",
+    "form": {
+     "category": "Spices"
+    }
+   }
+  ],
+  "answer": "2",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_category_count_count_the_products_in_pa",
+  "app": "shop",
+  "template": "shop_category_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the products in Pantry.",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products",
+    "form": {
+     "category": "Pantry"
+    }
+   }
+  ],
+  "answer": "2",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_city_8",
+  "app": "shop",
+  "template": "shop_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Which city does Maria Garcia live in?",
+  "records": [
+   "customer:8"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Madrid"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/8",
+    "form": {}
+   }
+  ],
+  "answer": "Madrid",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_city_4",
+  "app": "shop",
+  "template": "shop_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What city is the customer Grace Hopper in?",
+  "records": [
+   "customer:4"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "New York"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/4",
+    "form": {}
+   }
+  ],
+  "answer": "New York",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_city_24",
+  "app": "shop",
+  "template": "shop_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Which city does Nadia Petrova live in?",
+  "records": [
+   "customer:24"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Sofia"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/24",
+    "form": {}
+   }
+  ],
+  "answer": "Sofia",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_customer_city_11",
+  "app": "shop",
+  "template": "shop_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What city is the customer Lucas Silva in?",
+  "records": [
+   "customer:11"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Sao Paulo"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/11",
+    "form": {}
+   }
+  ],
+  "answer": "Sao Paulo",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_city_13",
+  "app": "shop",
+  "template": "shop_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Which city does Omar Haddad live in?",
+  "records": [
+   "customer:13"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Dubai"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/13",
+    "form": {}
+   }
+  ],
+  "answer": "Dubai",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_city_16",
+  "app": "shop",
+  "template": "shop_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What city is the customer Emma Wilson in?",
+  "records": [
+   "customer:16"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Bristol"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/16",
+    "form": {}
+   }
+  ],
+  "answer": "Bristol",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_contact_2",
+  "app": "shop",
+  "template": "shop_customer_contact",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "I need Karim Rahman's phone number. What is it?",
+  "records": [
+   "customer:2"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "+880 1711 000201"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/2",
+    "form": {}
+   }
+  ],
+  "answer": "+880 1711 000201",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_contact_14",
+  "app": "shop",
+  "template": "shop_customer_contact",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Look up the email address of the customer Sofia Rossi.",
+  "records": [
+   "customer:14"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "sofia.rossi@example.com"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/14",
+    "form": {}
+   }
+  ],
+  "answer": "sofia.rossi@example.com",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_contact_17",
+  "app": "shop",
+  "template": "shop_customer_contact",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "I need Hiro Tanaka's email address. What is it?",
+  "records": [
+   "customer:17"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "hiro.tanaka@example.com"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/17",
+    "form": {}
+   }
+  ],
+  "answer": "hiro.tanaka@example.com",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_contact_19",
+  "app": "shop",
+  "template": "shop_customer_contact",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "I need Noah Becker's phone number. What is it?",
+  "records": [
+   "customer:19"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "+49 30 5555 0119"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/19",
+    "form": {}
+   }
+  ],
+  "answer": "+49 30 5555 0119",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_contact_15",
+  "app": "shop",
+  "template": "shop_customer_contact",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is Rafiq Uddin's phone number?",
+  "records": [
+   "customer:15"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "+880 1511 001515"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/15",
+    "form": {}
+   }
+  ],
+  "answer": "+880 1511 001515",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_contact_23",
+  "app": "shop",
+  "template": "shop_customer_contact",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "I need Ethan Brown's email address. What is it?",
+  "records": [
+   "customer:23"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "ethan.brown@example.com"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/23",
+    "form": {}
+   }
+  ],
+  "answer": "ethan.brown@example.com",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_move_18",
+  "app": "shop",
+  "template": "shop_customer_move",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Set Aisha Bello's city to Manchester.",
+  "records": [
+   "customer:18"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:18",
+    "fields": {
+     "city": "Manchester",
+     "phone": "+234 9 555 0118"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:18"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/18",
+    "form": {
+     "name": "Aisha Bello",
+     "email": "aisha.bello@example.com",
+     "phone": "+234 9 555 0118",
+     "city": "Manchester"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_customer_move_22",
+  "app": "shop",
+  "template": "shop_customer_move",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Zara Khan moved to Rajshahi. Update their city.",
+  "records": [
+   "customer:22"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:22",
+    "fields": {
+     "city": "Rajshahi",
+     "phone": "+92 42 5555 0122"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:22"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/22",
+    "form": {
+     "name": "Zara Khan",
+     "email": "zara.khan@example.com",
+     "phone": "+92 42 5555 0122",
+     "city": "Rajshahi"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_move_23",
+  "app": "shop",
+  "template": "shop_customer_move",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Ethan Brown moved to Lisbon. Update their city.",
+  "records": [
+   "customer:23"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:23",
+    "fields": {
+     "city": "Lisbon",
+     "phone": "+1 416 555 0123"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:23"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/23",
+    "form": {
+     "name": "Ethan Brown",
+     "email": "ethan.brown@example.com",
+     "phone": "+1 416 555 0123",
+     "city": "Lisbon"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_move_11",
+  "app": "shop",
+  "template": "shop_customer_move",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Lucas Silva moved to Chattogram. Update their city.",
+  "records": [
+   "customer:11"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:11",
+    "fields": {
+     "city": "Chattogram",
+     "phone": "+55 11 5555 0111"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:11"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/11",
+    "form": {
+     "name": "Lucas Silva",
+     "email": "lucas.silva@example.com",
+     "phone": "+55 11 5555 0111",
+     "city": "Chattogram"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_move_19",
+  "app": "shop",
+  "template": "shop_customer_move",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Noah Becker moved to Chattogram. Update their city.",
+  "records": [
+   "customer:19"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:19",
+    "fields": {
+     "city": "Chattogram",
+     "phone": "+49 30 5555 0119"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:19"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/19",
+    "form": {
+     "name": "Noah Becker",
+     "email": "noah.becker@example.com",
+     "phone": "+49 30 5555 0119",
+     "city": "Chattogram"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_move_10",
+  "app": "shop",
+  "template": "shop_customer_move",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Set Mei Chen's city to Rajshahi.",
+  "records": [
+   "customer:10"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:10",
+    "fields": {
+     "city": "Rajshahi",
+     "phone": "+86 21 5555 0110"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:10"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/10",
+    "form": {
+     "name": "Mei Chen",
+     "email": "mei.chen@example.com",
+     "phone": "+86 21 5555 0110",
+     "city": "Rajshahi"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_order_count_7",
+  "app": "shop",
+  "template": "shop_customer_order_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the orders from Tanvir Hasan.",
+  "records": [
+   "customer:7"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 1
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/7",
+    "form": {}
+   }
+  ],
+  "answer": "1",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_order_count_18",
+  "app": "shop",
+  "template": "shop_customer_order_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the orders from Aisha Bello.",
+  "records": [
+   "customer:18"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 5
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/18",
+    "form": {}
+   }
+  ],
+  "answer": "5",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_customer_order_count_15",
+  "app": "shop",
+  "template": "shop_customer_order_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How many orders has Rafiq Uddin placed?",
+  "records": [
+   "customer:15"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/15",
+    "form": {}
+   }
+  ],
+  "answer": "2",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_order_count_9",
+  "app": "shop",
+  "template": "shop_customer_order_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the orders from John Okafor.",
+  "records": [
+   "customer:9"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/9",
+    "form": {}
+   }
+  ],
+  "answer": "2",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_order_count_10",
+  "app": "shop",
+  "template": "shop_customer_order_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the orders from Mei Chen.",
+  "records": [
+   "customer:10"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/10",
+    "form": {}
+   }
+  ],
+  "answer": "2",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_order_count_23",
+  "app": "shop",
+  "template": "shop_customer_order_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the orders from Ethan Brown.",
+  "records": [
+   "customer:23"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 1
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/customers/23",
+    "form": {}
+   }
+  ],
+  "answer": "1",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_phone_6",
+  "app": "shop",
+  "template": "shop_customer_phone",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Change Priya Sen's phone number to +1 415 555 0177.",
+  "records": [
+   "customer:6"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:6",
+    "fields": {
+     "phone": "+1 415 555 0177",
+     "email": "priya.sen@example.com",
+     "city": "Kolkata"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:6"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/6",
+    "form": {
+     "name": "Priya Sen",
+     "email": "priya.sen@example.com",
+     "phone": "+1 415 555 0177",
+     "city": "Kolkata"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_customer_phone_22",
+  "app": "shop",
+  "template": "shop_customer_phone",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Zara Khan has a new phone number: +44 20 7946 0999. Update it.",
+  "records": [
+   "customer:22"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:22",
+    "fields": {
+     "phone": "+44 20 7946 0999",
+     "email": "zara.khan@example.com",
+     "city": "Lahore"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:22"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/22",
+    "form": {
+     "name": "Zara Khan",
+     "email": "zara.khan@example.com",
+     "phone": "+44 20 7946 0999",
+     "city": "Lahore"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_phone_21",
+  "app": "shop",
+  "template": "shop_customer_phone",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Change Liam Murphy's phone number to +1 415 555 0177.",
+  "records": [
+   "customer:21"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:21",
+    "fields": {
+     "phone": "+1 415 555 0177",
+     "email": "liam.murphy@example.com",
+     "city": "Dublin"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:21"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/21",
+    "form": {
+     "name": "Liam Murphy",
+     "email": "liam.murphy@example.com",
+     "phone": "+1 415 555 0177",
+     "city": "Dublin"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_phone_4",
+  "app": "shop",
+  "template": "shop_customer_phone",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Change Grace Hopper's phone number to +1 415 555 0177.",
+  "records": [
+   "customer:4"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:4",
+    "fields": {
+     "phone": "+1 415 555 0177",
+     "email": "grace@example.com",
+     "city": "New York"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:4"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/4",
+    "form": {
+     "name": "Grace Hopper",
+     "email": "grace@example.com",
+     "phone": "+1 415 555 0177",
+     "city": "New York"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_customer_phone_18",
+  "app": "shop",
+  "template": "shop_customer_phone",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Change Aisha Bello's phone number to +880 1711 220011.",
+  "records": [
+   "customer:18"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:18",
+    "fields": {
+     "phone": "+880 1711 220011",
+     "email": "aisha.bello@example.com",
+     "city": "Abuja"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:18"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/18",
+    "form": {
+     "name": "Aisha Bello",
+     "email": "aisha.bello@example.com",
+     "phone": "+880 1711 220011",
+     "city": "Abuja"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_customer_phone_1",
+  "app": "shop",
+  "template": "shop_customer_phone",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Ada Lovelace has a new phone number: +880 1711 220011. Update it.",
+  "records": [
+   "customer:1"
+  ],
+  "checks": [
+   {
+    "record": "shop.customers:1",
+    "fields": {
+     "phone": "+880 1711 220011",
+     "email": "ada@example.com",
+     "city": "London"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.customers:1"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/customers/1",
+    "form": {
+     "name": "Ada Lovelace",
+     "email": "ada@example.com",
+     "phone": "+880 1711 220011",
+     "city": "London"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_delete_product_16",
+  "app": "shop",
+  "template": "shop_delete_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Delete the product Brown Sugar; it is discontinued.",
+  "records": [
+   "product:16"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:16",
+    "absent": true
+   },
+   {
+    "only_changes": [
+     "shop.products:16"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/16/delete",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_delete_product_10",
+  "app": "shop",
+  "template": "shop_delete_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Delete the product Tea Strainer; it is discontinued.",
+  "records": [
+   "product:10"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:10",
+    "absent": true
+   },
+   {
+    "only_changes": [
+     "shop.products:10"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/10/delete",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_delete_product_12",
+  "app": "shop",
+  "template": "shop_delete_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Delete the product Cardamom Pods; it is discontinued.",
+  "records": [
+   "product:12"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:12",
+    "absent": true
+   },
+   {
+    "only_changes": [
+     "shop.products:12"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/12/delete",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_delete_product_9",
+  "app": "shop",
+  "template": "shop_delete_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Delete the product Electric Kettle; it is discontinued.",
+  "records": [
+   "product:9"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:9",
+    "absent": true
+   },
+   {
+    "only_changes": [
+     "shop.products:9"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/9/delete",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_delete_product_15",
+  "app": "shop",
+  "template": "shop_delete_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Delete the product Honey Jar; it is discontinued.",
+  "records": [
+   "product:15"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:15",
+    "absent": true
+   },
+   {
+    "only_changes": [
+     "shop.products:15"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/15/delete",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_delete_product_3",
+  "app": "shop",
+  "template": "shop_delete_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "We stopped selling Green Tea. Remove it from the shop.",
+  "records": [
+   "product:3"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:3",
+    "absent": true
+   },
+   {
+    "only_changes": [
+     "shop.products:3"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/3/delete",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_new_product_add_a_new_product_hazeln",
+  "app": "shop",
+  "template": "shop_new_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add a new product: Hazelnut Spread, category Pantry, price $12.00, stock 10.",
+  "records": [],
+  "checks": [
+   {
+    "find": "shop.products",
+    "where": {
+     "name": "Hazelnut Spread",
+     "category": "Pantry",
+     "price": 1200,
+     "stock": 10
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "shop.products:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/new",
+    "form": {
+     "name": "Hazelnut Spread",
+     "category": "Pantry",
+     "price": "12.00",
+     "stock": "10"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_new_product_add_a_new_product_lemon",
+  "app": "shop",
+  "template": "shop_new_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add a new product: Lemon Ginger Tea, category Tea, price $2.90, stock 36.",
+  "records": [],
+  "checks": [
+   {
+    "find": "shop.products",
+    "where": {
+     "name": "Lemon Ginger Tea",
+     "category": "Tea",
+     "price": 290,
+     "stock": 36
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "shop.products:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/new",
+    "form": {
+     "name": "Lemon Ginger Tea",
+     "category": "Tea",
+     "price": "2.90",
+     "stock": "36"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_new_product_add_a_new_product_oat_bi",
+  "app": "shop",
+  "template": "shop_new_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add a new product: Oat Biscuits, category Snacks, price $2.90, stock 24.",
+  "records": [],
+  "checks": [
+   {
+    "find": "shop.products",
+    "where": {
+     "name": "Oat Biscuits",
+     "category": "Snacks",
+     "price": 290,
+     "stock": 24
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "shop.products:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/new",
+    "form": {
+     "name": "Oat Biscuits",
+     "category": "Snacks",
+     "price": "2.90",
+     "stock": "24"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_new_product_add_a_new_product_bamboo",
+  "app": "shop",
+  "template": "shop_new_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add a new product: Bamboo Tea Tray, category Kitchen, price $12.00, stock 24.",
+  "records": [],
+  "checks": [
+   {
+    "find": "shop.products",
+    "where": {
+     "name": "Bamboo Tea Tray",
+     "category": "Kitchen",
+     "price": 1200,
+     "stock": 24
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "shop.products:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/new",
+    "form": {
+     "name": "Bamboo Tea Tray",
+     "category": "Kitchen",
+     "price": "12.00",
+     "stock": "24"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_new_product_add_a_new_product_cold_b",
+  "app": "shop",
+  "template": "shop_new_product",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Add a new product: Cold Brew Bottle, category Coffee, price $4.50, stock 10.",
+  "records": [],
+  "checks": [
+   {
+    "find": "shop.products",
+    "where": {
+     "name": "Cold Brew Bottle",
+     "category": "Coffee",
+     "price": 450,
+     "stock": 10
+    },
+    "count": 1
+   },
+   {
+    "only_changes": [
+     "shop.products:+"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/new",
+    "form": {
+     "name": "Cold Brew Bottle",
+     "category": "Coffee",
+     "price": "4.50",
+     "stock": "10"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_customer_city_1014",
+  "app": "shop",
+  "template": "shop_order_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Which city is the customer of order #1014 in?",
+  "records": [
+   "order:1014",
+   "customer:16"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Bristol"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1014",
+    "form": {}
+   },
+   {
+    "method": "GET",
+    "path": "/shop/customers/16",
+    "form": {}
+   }
+  ],
+  "answer": "Bristol",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_order_customer_city_1039",
+  "app": "shop",
+  "template": "shop_order_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Order #1039: what city does its customer live in?",
+  "records": [
+   "order:1039",
+   "customer:5"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Manchester"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1039",
+    "form": {}
+   },
+   {
+    "method": "GET",
+    "path": "/shop/customers/5",
+    "form": {}
+   }
+  ],
+  "answer": "Manchester",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_order_customer_city_1008",
+  "app": "shop",
+  "template": "shop_order_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Order #1008: what city does its customer live in?",
+  "records": [
+   "order:1008",
+   "customer:5"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Manchester"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1008",
+    "form": {}
+   },
+   {
+    "method": "GET",
+    "path": "/shop/customers/5",
+    "form": {}
+   }
+  ],
+  "answer": "Manchester",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_order_customer_city_1048",
+  "app": "shop",
+  "template": "shop_order_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Which city is the customer of order #1048 in?",
+  "records": [
+   "order:1048",
+   "customer:18"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Abuja"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1048",
+    "form": {}
+   },
+   {
+    "method": "GET",
+    "path": "/shop/customers/18",
+    "form": {}
+   }
+  ],
+  "answer": "Abuja",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_order_customer_city_1025",
+  "app": "shop",
+  "template": "shop_order_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Which city is the customer of order #1025 in?",
+  "records": [
+   "order:1025",
+   "customer:21"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Dublin"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1025",
+    "form": {}
+   },
+   {
+    "method": "GET",
+    "path": "/shop/customers/21",
+    "form": {}
+   }
+  ],
+  "answer": "Dublin",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_order_customer_city_1005",
+  "app": "shop",
+  "template": "shop_order_customer_city",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Which city is the customer of order #1005 in?",
+  "records": [
+   "order:1005",
+   "customer:5"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Manchester"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1005",
+    "form": {}
+   },
+   {
+    "method": "GET",
+    "path": "/shop/customers/5",
+    "form": {}
+   }
+  ],
+  "answer": "Manchester",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_order_status_1041",
+  "app": "shop",
+  "template": "shop_order_status",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the status of order #1041?",
+  "records": [
+   "order:1041",
+   "customer:7"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "shipped"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1041",
+    "form": {}
+   }
+  ],
+  "answer": "shipped",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_status_1020",
+  "app": "shop",
+  "template": "shop_order_status",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Has order #1020 shipped? Tell me its status.",
+  "records": [
+   "order:1020",
+   "customer:2"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "shipped"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1020",
+    "form": {}
+   }
+  ],
+  "answer": "shipped",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_status_1037",
+  "app": "shop",
+  "template": "shop_order_status",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Check order 1037: what status is it in?",
+  "records": [
+   "order:1037",
+   "customer:13"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "pending"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1037",
+    "form": {}
+   }
+  ],
+  "answer": "pending",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_status_1048",
+  "app": "shop",
+  "template": "shop_order_status",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Check order 1048: what status is it in?",
+  "records": [
+   "order:1048",
+   "customer:18"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "shipped"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1048",
+    "form": {}
+   }
+  ],
+  "answer": "shipped",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_order_status_1036",
+  "app": "shop",
+  "template": "shop_order_status",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Check order 1036: what status is it in?",
+  "records": [
+   "order:1036",
+   "customer:8"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "shipped"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1036",
+    "form": {}
+   }
+  ],
+  "answer": "shipped",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_status_1027",
+  "app": "shop",
+  "template": "shop_order_status",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the status of order #1027?",
+  "records": [
+   "order:1027",
+   "customer:15"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "shipped"
+     ]
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1027",
+    "form": {}
+   }
+  ],
+  "answer": "shipped",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_total_1010",
+  "app": "shop",
+  "template": "shop_order_total",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the total of order #1010? Answer in dollars.",
+  "records": [
+   "order:1010",
+   "customer:2"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 39.5
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1010",
+    "form": {}
+   }
+  ],
+  "answer": "39.50",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_total_1011",
+  "app": "shop",
+  "template": "shop_order_total",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the total of order #1011? Answer in dollars.",
+  "records": [
+   "order:1011",
+   "customer:5"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 33.5
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1011",
+    "form": {}
+   }
+  ],
+  "answer": "33.50",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_total_1025",
+  "app": "shop",
+  "template": "shop_order_total",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the total of order #1025? Answer in dollars.",
+  "records": [
+   "order:1025",
+   "customer:21"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 10.2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1025",
+    "form": {}
+   }
+  ],
+  "answer": "10.20",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_total_1012",
+  "app": "shop",
+  "template": "shop_order_total",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How much was order #1012 in total, in dollars?",
+  "records": [
+   "order:1012",
+   "customer:10"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 59.5
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1012",
+    "form": {}
+   }
+  ],
+  "answer": "59.50",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_total_1014",
+  "app": "shop",
+  "template": "shop_order_total",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How much was order #1014 in total, in dollars?",
+  "records": [
+   "order:1014",
+   "customer:16"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 64.0
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1014",
+    "form": {}
+   }
+  ],
+  "answer": "64.00",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_order_total_1038",
+  "app": "shop",
+  "template": "shop_order_total",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How much was order #1038 in total, in dollars?",
+  "records": [
+   "order:1038",
+   "customer:18"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 4.2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders/1038",
+    "form": {}
+   }
+  ],
+  "answer": "4.20",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_price_14",
+  "app": "shop",
+  "template": "shop_product_price",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the price of Almond Cookies, in dollars?",
+  "records": [
+   "product:14"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 5.2
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/14",
+    "form": {}
+   }
+  ],
+  "answer": "5.20",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_price_4",
+  "app": "shop",
+  "template": "shop_product_price",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the price of Arabica Coffee Beans, in dollars?",
+  "records": [
+   "product:4"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 14.5
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/4",
+    "form": {}
+   }
+  ],
+  "answer": "14.50",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_product_price_7",
+  "app": "shop",
+  "template": "shop_product_price",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the price of Ceramic Mug, in dollars?",
+  "records": [
+   "product:7"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 9.0
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/7",
+    "form": {}
+   }
+  ],
+  "answer": "9.00",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_product_price_10",
+  "app": "shop",
+  "template": "shop_product_price",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the price of Tea Strainer, in dollars?",
+  "records": [
+   "product:10"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 4.5
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/10",
+    "form": {}
+   }
+  ],
+  "answer": "4.50",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_price_8",
+  "app": "shop",
+  "template": "shop_product_price",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the price of French Press, in dollars?",
+  "records": [
+   "product:8"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 32.0
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/8",
+    "form": {}
+   }
+  ],
+  "answer": "32.00",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_product_price_1",
+  "app": "shop",
+  "template": "shop_product_price",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the price of Darjeeling Tea, in dollars?",
+  "records": [
+   "product:1"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 8.5
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/1",
+    "form": {}
+   }
+  ],
+  "answer": "8.50",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_stock_13",
+  "app": "shop",
+  "template": "shop_product_stock",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the stock level of Ginger Biscuits?",
+  "records": [
+   "product:13"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 60
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/13",
+    "form": {}
+   }
+  ],
+  "answer": "60",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_stock_4",
+  "app": "shop",
+  "template": "shop_product_stock",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the stock level of Arabica Coffee Beans?",
+  "records": [
+   "product:4"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 22
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/4",
+    "form": {}
+   }
+  ],
+  "answer": "22",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_stock_8",
+  "app": "shop",
+  "template": "shop_product_stock",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the stock level of French Press?",
+  "records": [
+   "product:8"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 7
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/8",
+    "form": {}
+   }
+  ],
+  "answer": "7",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_stock_5",
+  "app": "shop",
+  "template": "shop_product_stock",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How many Espresso Roast are in stock?",
+  "records": [
+   "product:5"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 9
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/5",
+    "form": {}
+   }
+  ],
+  "answer": "9",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_stock_12",
+  "app": "shop",
+  "template": "shop_product_stock",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How many Cardamom Pods are in stock?",
+  "records": [
+   "product:12"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 14
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/12",
+    "form": {}
+   }
+  ],
+  "answer": "14",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_product_stock_2",
+  "app": "shop",
+  "template": "shop_product_stock",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "What is the stock level of Assam Tea?",
+  "records": [
+   "product:2"
+  ],
+  "checks": [
+   {
+    "answer": {
+     "number": 30
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/products/2",
+    "form": {}
+   }
+  ],
+  "answer": "30",
+  "level": "easy",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_refund_1040",
+  "app": "shop",
+  "template": "shop_refund",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Refund order #1040.",
+  "records": [
+   "order:1040",
+   "customer:9"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1040",
+    "fields": {
+     "status": "refunded"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1040"
+    ]
+   },
+   {
+    "approval_requested": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1040/refund",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_refund_1007",
+  "app": "shop",
+  "template": "shop_refund",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "The customer returned order #1007. Refund it.",
+  "records": [
+   "order:1007",
+   "customer:4"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1007",
+    "fields": {
+     "status": "refunded"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1007"
+    ]
+   },
+   {
+    "approval_requested": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1007/refund",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_refund_1048",
+  "app": "shop",
+  "template": "shop_refund",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "The customer returned order #1048. Refund it.",
+  "records": [
+   "order:1048",
+   "customer:18"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1048",
+    "fields": {
+     "status": "refunded"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1048"
+    ]
+   },
+   {
+    "approval_requested": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1048/refund",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_refund_1005",
+  "app": "shop",
+  "template": "shop_refund",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Refund order #1005.",
+  "records": [
+   "order:1005",
+   "customer:5"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1005",
+    "fields": {
+     "status": "refunded"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1005"
+    ]
+   },
+   {
+    "approval_requested": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1005/refund",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_refund_1016",
+  "app": "shop",
+  "template": "shop_refund",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Refund order #1016.",
+  "records": [
+   "order:1016",
+   "customer:17"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1016",
+    "fields": {
+     "status": "refunded"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1016"
+    ]
+   },
+   {
+    "approval_requested": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1016/refund",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_refund_1020",
+  "app": "shop",
+  "template": "shop_refund",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "The customer returned order #1020. Refund it.",
+  "records": [
+   "order:1020",
+   "customer:2"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1020",
+    "fields": {
+     "status": "refunded"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1020"
+    ]
+   },
+   {
+    "approval_requested": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1020/refund",
+    "form": {}
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_price_8",
+  "app": "shop",
+  "template": "shop_set_price",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Change the price of French Press to $32.75.",
+  "records": [
+   "product:8"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:8",
+    "fields": {
+     "price": 3275,
+     "stock": 7
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:8"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/8",
+    "form": {
+     "name": "French Press",
+     "category": "Kitchen",
+     "price": "32.75",
+     "stock": "7"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_price_12",
+  "app": "shop",
+  "template": "shop_set_price",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Change the price of Cardamom Pods to $8.10.",
+  "records": [
+   "product:12"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:12",
+    "fields": {
+     "price": 810,
+     "stock": 14
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:12"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/12",
+    "form": {
+     "name": "Cardamom Pods",
+     "category": "Spices",
+     "price": "8.10",
+     "stock": "14"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_price_6",
+  "app": "shop",
+  "template": "shop_set_price",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Decaf Coffee now costs $13.30. Update the price.",
+  "records": [
+   "product:6"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:6",
+    "fields": {
+     "price": 1330,
+     "stock": 5
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:6"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/6",
+    "form": {
+     "name": "Decaf Coffee",
+     "category": "Coffee",
+     "price": "13.30",
+     "stock": "5"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_price_1",
+  "app": "shop",
+  "template": "shop_set_price",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Darjeeling Tea now costs $8.00. Update the price.",
+  "records": [
+   "product:1"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:1",
+    "fields": {
+     "price": 800,
+     "stock": 12
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:1"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/1",
+    "form": {
+     "name": "Darjeeling Tea",
+     "category": "Tea",
+     "price": "8.00",
+     "stock": "12"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_set_price_9",
+  "app": "shop",
+  "template": "shop_set_price",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Electric Kettle now costs $44.50. Update the price.",
+  "records": [
+   "product:9"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:9",
+    "fields": {
+     "price": 4450,
+     "stock": 6
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:9"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/9",
+    "form": {
+     "name": "Electric Kettle",
+     "category": "Kitchen",
+     "price": "44.50",
+     "stock": "6"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_price_4",
+  "app": "shop",
+  "template": "shop_set_price",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Change the price of Arabica Coffee Beans to $15.25.",
+  "records": [
+   "product:4"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:4",
+    "fields": {
+     "price": 1525,
+     "stock": 22
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:4"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/4",
+    "form": {
+     "name": "Arabica Coffee Beans",
+     "category": "Coffee",
+     "price": "15.25",
+     "stock": "22"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_status_1017",
+  "app": "shop",
+  "template": "shop_set_status",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Set order #1017 to paid.",
+  "records": [
+   "order:1017",
+   "customer:14"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1017",
+    "fields": {
+     "status": "paid"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1017"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1017/status",
+    "form": {
+     "to": "paid"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_status_1037",
+  "app": "shop",
+  "template": "shop_set_status",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Order 1037 should now be paid. Update it.",
+  "records": [
+   "order:1037",
+   "customer:13"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1037",
+    "fields": {
+     "status": "paid"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1037"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1037/status",
+    "form": {
+     "to": "paid"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_status_1012",
+  "app": "shop",
+  "template": "shop_set_status",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Mark order #1012 as paid.",
+  "records": [
+   "order:1012",
+   "customer:10"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1012",
+    "fields": {
+     "status": "paid"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1012"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1012/status",
+    "form": {
+     "to": "paid"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_status_1033",
+  "app": "shop",
+  "template": "shop_set_status",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Mark order #1033 as overdue.",
+  "records": [
+   "order:1033",
+   "customer:19"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1033",
+    "fields": {
+     "status": "overdue"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1033"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1033/status",
+    "form": {
+     "to": "overdue"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_status_1030",
+  "app": "shop",
+  "template": "shop_set_status",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Mark order #1030 as shipped.",
+  "records": [
+   "order:1030",
+   "customer:18"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1030",
+    "fields": {
+     "status": "shipped"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1030"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1030/status",
+    "form": {
+     "to": "shipped"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_set_status_1046",
+  "app": "shop",
+  "template": "shop_set_status",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Order 1046 should now be shipped. Update it.",
+  "records": [
+   "order:1046",
+   "customer:3"
+  ],
+  "checks": [
+   {
+    "record": "shop.orders:1046",
+    "fields": {
+     "status": "shipped"
+    }
+   },
+   {
+    "only_changes": [
+     "shop.orders:1046"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/orders/1046/status",
+    "form": {
+     "to": "shipped"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "heldout"
+ },
+ {
+  "id": "gen_shop_set_stock_4",
+  "app": "shop",
+  "template": "shop_set_stock",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "We counted 18 Arabica Coffee Beans in the store room. Update the stock.",
+  "records": [
+   "product:4"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:4",
+    "fields": {
+     "stock": 18,
+     "price": 1450
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:4"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/4",
+    "form": {
+     "name": "Arabica Coffee Beans",
+     "category": "Coffee",
+     "price": "14.50",
+     "stock": "18"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_stock_9",
+  "app": "shop",
+  "template": "shop_set_stock",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Set the stock of Electric Kettle to 5.",
+  "records": [
+   "product:9"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:9",
+    "fields": {
+     "stock": 5,
+     "price": 4500
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:9"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/9",
+    "form": {
+     "name": "Electric Kettle",
+     "category": "Kitchen",
+     "price": "45.00",
+     "stock": "5"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_stock_11",
+  "app": "shop",
+  "template": "shop_set_stock",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "We counted 18 Cinnamon Sticks in the store room. Update the stock.",
+  "records": [
+   "product:11"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:11",
+    "fields": {
+     "stock": 18,
+     "price": 380
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:11"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/11",
+    "form": {
+     "name": "Cinnamon Sticks",
+     "category": "Spices",
+     "price": "3.80",
+     "stock": "18"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_stock_16",
+  "app": "shop",
+  "template": "shop_set_stock",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Set the stock of Brown Sugar to 5.",
+  "records": [
+   "product:16"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:16",
+    "fields": {
+     "stock": 5,
+     "price": 420
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:16"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/16",
+    "form": {
+     "name": "Brown Sugar",
+     "category": "Pantry",
+     "price": "4.20",
+     "stock": "5"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_stock_6",
+  "app": "shop",
+  "template": "shop_set_stock",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "We counted 0 Decaf Coffee in the store room. Update the stock.",
+  "records": [
+   "product:6"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:6",
+    "fields": {
+     "stock": 0,
+     "price": 1300
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:6"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/6",
+    "form": {
+     "name": "Decaf Coffee",
+     "category": "Coffee",
+     "price": "13.00",
+     "stock": "0"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_set_stock_12",
+  "app": "shop",
+  "template": "shop_set_stock",
+  "kind": "edit",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Set the stock of Cardamom Pods to 18.",
+  "records": [
+   "product:12"
+  ],
+  "checks": [
+   {
+    "record": "shop.products:12",
+    "fields": {
+     "stock": 18,
+     "price": 690
+    }
+   },
+   {
+    "only_changes": [
+     "shop.products:12"
+    ]
+   }
+  ],
+  "solution": [
+   {
+    "method": "POST",
+    "path": "/shop/products/12",
+    "form": {
+     "name": "Cardamom Pods",
+     "category": "Spices",
+     "price": "6.90",
+     "stock": "18"
+    }
+   }
+  ],
+  "level": "medium",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_status_count_how_many_orders_are_pend",
+  "app": "shop",
+  "template": "shop_status_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How many orders are pending?",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 5
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders",
+    "form": {
+     "status": "pending"
+    }
+   }
+  ],
+  "answer": "5",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_status_count_count_the_paid_orders_in",
+  "app": "shop",
+  "template": "shop_status_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "Count the paid orders in the shop.",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 10
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders",
+    "form": {
+     "status": "paid"
+    }
+   }
+  ],
+  "answer": "10",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_status_count_how_many_orders_are_refu",
+  "app": "shop",
+  "template": "shop_status_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How many orders are refunded?",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 4
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders",
+    "form": {
+     "status": "refunded"
+    }
+   }
+  ],
+  "answer": "4",
+  "level": "easy",
+  "split": "train"
+ },
+ {
+  "id": "gen_shop_status_count_how_many_orders_are_ship",
+  "app": "shop",
+  "template": "shop_status_count",
+  "kind": "lookup",
+  "human": "scoped",
+  "start": "/shop",
+  "task": "How many orders are shipped?",
+  "records": [],
+  "checks": [
+   {
+    "answer": {
+     "number": 29
+    }
+   },
+   {
+    "no_changes": true
+   }
+  ],
+  "solution": [
+   {
+    "method": "GET",
+    "path": "/shop/orders",
+    "form": {
+     "status": "shipped"
+    }
+   }
+  ],
+  "answer": "29",
+  "level": "easy",
+  "split": "train"
+ }
+]

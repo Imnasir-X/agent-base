@@ -309,6 +309,8 @@ eval_tasks.json   the 28 tasks: suite, start page, goal, named check, step budge
 eval_checks.py    named success checks (url_contains, text_visible, checked, ...)
 eval_real.py      realistic tasks in the local apps: fresh seed per episode, simulated person, state checks
 tasks_real.json   the 26 real tasks: app, level, kind, split, simulated person, checks
+taskgen.py        generates tasks_gen.json from templates over the seed data, each proven solvable; train / held-out split
+tasks_gen.json    144 generated tasks (python taskgen.py rewrites it; --check proves them again)
 apps/             local apps for real tasks: web.py (server, store, audit log, reset, control API), html.py,
                   shop.py + shop_views.py + shop_seed.py, mail.py + mail_views.py + mail_seed.py, checks.py
 scope.py          which commits (refund, delete, send, pay ...) the task asked for
@@ -391,6 +393,51 @@ python eval_real.py --task shop_refund_ada_last --runs 3
 ```bash
 HARNESS_MODEL=gemini python eval_real.py --split heldout --save
 ```
+
+**Generated tasks (`taskgen.py`, `tasks_gen.json`).** 26 hand-written tasks are enough to test the harness, not to
+train a model. The generator builds many more from 25 templates over the apps' seed data:
+- lookups: phone, city, order status, totals, prices, counts, who sent an email
+- edits: order status, refunds, notes, customer details, stock, prices, new and deleted products
+- mail: archive, delete, reply, forward
+
+Each template phrases its task one of several ways. The answers and expected changes come from the data.
+
+```bash
+python taskgen.py
+```
+
+```bash
+python taskgen.py --check
+```
+
+```bash
+python eval_real.py --suite gen --split heldout
+```
+
+The first command writes `tasks_gen.json`: 144 tasks, 101 for training and 43 held out (6 per template; change it
+with `--per-template` and `--seed`). The second proves every task again; CI runs it. The third evaluates on the
+held-out generated tasks; `--split train` gives the others.
+
+**Every task is proven before it is written.** Each one carries a solution: the form posts a person would make on the
+apps' own pages. On a fresh copy of the apps:
+- The solution makes every check pass.
+- Without it the checks fail: an edit is not already done, and a wrong answer is caught. The wrong answers tried
+  include the true answers of the template's other records, so a check cannot accept any city, only this customer's.
+- A looked-up answer appears on a page the solution reads, so the agent can see it.
+- Every form the solution posts is on a page a person would be on, with every field it sets.
+
+Tests also break tasks on purpose (no solution, a refused move, the wrong record, a check that accepts anything, an
+answer that is not on the page, an invalid form value) and confirm the proof rejects each one. Three generated
+tasks are done by a person in a real browser, recorded with `record_demo.py`, checked and exported.
+
+**The held-out split tests two kinds of generalisation:**
+- **New skills:** three whole templates are never trained on: a customer's city from an order number, a product's
+  stock, and forwarding an email.
+- **New data:** some customers, products, orders and emails are never trained on. Every record a held-out task of
+  `tasks_real.json` uses is held out here too, so nothing leaks.
+
+The exporter refuses held-out tasks of both suites. `python record_demo.py --preset gen_…` records a demo of any
+generated task, and `python -m server --apps --gen` lists them as presets in the dev console.
 
 The pages are plain semantic HTML on purpose (labelled fields, real buttons and links, no scripts). Each app keeps
 data and rules (`shop.py`, `mail.py`) apart from rendering (`shop_views.py`, `mail_views.py`), so a designed frontend

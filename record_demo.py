@@ -265,7 +265,7 @@ def main(argv=None) -> None:
     from playwright.sync_api import sync_playwright
 
     from server.sandbox import Sandbox
-    sandbox = Sandbox() if (args.preset or args.list) else None
+    sandbox = Sandbox(generated=True) if (args.preset or args.list) else None  # generated tasks can be demoed too
     try:
         if args.list:
             for p in sandbox.presets():

@@ -14,7 +14,7 @@ only the last assistant message is the target (it is the only one with its scree
 What is kept (bad data hurts more than less data):
 - episodes the app checks judged successful (eval_real's task_end); with
   --unchecked also episodes that only reached "completed" (phone runs)
-- never a held-out task of tasks_real.json, so held-out scores stay honest
+- never a held-out task of tasks_real.json or tasks_gen.json, so held-out scores stay honest
 - steps that worked: failed, refused, model-fallback and waiting turns are left
   out; a step that changed the page but has no MAI-UI action (goto, select,
   fill_secret) ends the episode there, so no later sample has a gap
@@ -54,8 +54,10 @@ def read(path: Path) -> list[dict]:
 
 
 def heldout_ids() -> set[str]:
+    """Held-out tasks of both suites: tasks_real.json (all but "dev") and tasks_gen.json (all but "train")."""
+    import taskgen
     tasks = json.loads((config.ROOT / "tasks_real.json").read_text(encoding="utf-8"))
-    return {t["id"] for t in tasks if t.get("split") != "dev"}
+    return {t["id"] for t in tasks if t.get("split") != "dev"} | {t["id"] for t in taskgen.load() if t.get("split") != "train"}
 
 
 def judge(rows: list[dict], unchecked: bool, heldout: set[str]) -> tuple[bool, str]:

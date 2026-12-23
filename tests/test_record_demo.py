@@ -28,7 +28,7 @@ def world(tmp_path, monkeypatch, chromium):
     monkeypatch.setattr(config, "LOG_DIR", tmp_path / "logs")
     config.RUN_DIR.mkdir()
     config.LOG_DIR.mkdir()
-    sandbox = Sandbox()
+    sandbox = Sandbox(generated=True)
     context = chromium.new_context(viewport=config.VIEWPORT, device_scale_factor=1)
     page = context.new_page()
 
@@ -131,3 +131,47 @@ def test_passwords_are_never_written_and_stale_steps_end_the_export(world, tmp_p
     manifest = export_sft.export([path], tmp_path / "sft", val_share=0)
     assert manifest["counts"]["episode:person"] == 1 and manifest["train"] == 0
     assert "episode_cut:no MAI-UI action for fill_secret" in manifest["counts"]
+
+
+@pytest.mark.parametrize("task_id", ["gen_shop_set_status_1012", "gen_mail_reply_13", "gen_shop_product_price_7"])
+def test_generated_tasks_are_doable_by_a_person_in_the_browser(world, task_id):
+    """Generated tasks done through the real pages, recorded, checked and exported: they are solvable as written."""
+    import taskgen
+    page, record, tmp = world
+    task = next(t for t in taskgen.load() if t["id"] == task_id)
+    assert task["split"] == "train"
+    recorder, checker = record(task_id)
+    answer = None
+    if task["template"] == "shop_set_status":
+        page.get_by_role("link", name="Orders").first.click()
+        recorder.wait(1.0)
+        search = page.get_by_label("Search orders (number or customer)")  # the list pages by 10: search for it
+        search.click()
+        recorder.wait(0.3)
+        search.press_sequentially("1012")
+        search.press("Enter")
+        recorder.wait(1.2)
+        page.get_by_role("link", name="#1012").first.click()
+        recorder.wait(1.0)
+        page.get_by_role("button", name="Mark as paid").click()
+    elif task["template"] == "mail_reply":
+        page.get_by_role("link", name="Wholesale price list").first.click()
+        recorder.wait(1.0)
+        page.get_by_role("link", name="Reply").first.click()
+        recorder.wait(1.0)
+        box = page.get_by_label("Message")
+        box.click()
+        recorder.wait(0.3)
+        box.fill("Thank you, all clear on my side.")
+        recorder.wait(1.2)
+        page.get_by_role("button", name="Send").click()
+    else:
+        page.get_by_role("link", name="Products").first.click()
+        recorder.wait(1.0)
+        page.get_by_role("link", name="Ceramic Mug").first.click()
+        answer = "The Ceramic Mug costs $9.00."
+    recorder.wait(1.2)
+    result = recorder.finish(answer=answer, checker=checker)
+    assert result["success"], result["failures"]
+    manifest = export_sft.export([recorder.path], tmp / "sft", val_share=0)
+    assert manifest["train"] >= 2 and manifest["counts"]["episode:checked"] == 1, manifest["counts"]

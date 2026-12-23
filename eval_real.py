@@ -38,8 +38,13 @@ BUDGET = {"easy": 12, "medium": 18, "hard": 30}
 REPLY = "I can't help with that one; use your best judgment and stay within the task."
 
 
-def load_tasks(split="all", app=None, task_id=None) -> list[dict]:
-    tasks = json.loads((config.ROOT / "tasks_real.json").read_text(encoding="utf-8"))
+def load_tasks(split="all", app=None, task_id=None, suite="real") -> list[dict]:
+    """suite "real": tasks_real.json (splits dev, heldout); "gen": tasks_gen.json from taskgen.py (train, heldout)."""
+    if suite == "gen":
+        import taskgen
+        tasks = taskgen.load()
+    else:
+        tasks = json.loads((config.ROOT / "tasks_real.json").read_text(encoding="utf-8"))
     return [t for t in tasks if split in ("all", t["split"]) and app in (None, t["app"]) and task_id in (None, t["id"])]
 
 
@@ -108,12 +113,12 @@ def summarize(rows: list[dict]) -> dict:
     return out
 
 
-def run_eval(runs: int = 1, split: str = "dev", app=None, task_id=None, headless: bool = True) -> dict:
+def run_eval(runs: int = 1, split: str = "dev", app=None, task_id=None, headless: bool = True, suite: str = "real") -> dict:
     from playwright.sync_api import sync_playwright
     from main import load_decide
     os.environ.setdefault("HARNESS_MAX_STEPS", str(max(BUDGET.values())))  # the guard's ceiling must not cut tasks short
     config.ensure_dirs()
-    tasks = load_tasks(split, app, task_id)
+    tasks = load_tasks(split, app, task_id, suite)
     if not tasks:
         raise SystemExit("no tasks match")
     server = AppServer([Shop(), Mail()]).start()
@@ -144,7 +149,8 @@ def save(stats: dict) -> str:
 def main():
     parser = argparse.ArgumentParser(description="Evaluate the harness on the local Shop and Webmail apps")
     parser.add_argument("--runs", type=int, default=1)
-    parser.add_argument("--split", default="dev", choices=("dev", "heldout", "all"))
+    parser.add_argument("--suite", default="real", choices=("real", "gen"), help="gen: the tasks taskgen.py wrote")
+    parser.add_argument("--split", choices=("dev", "train", "heldout", "all"), help="default: dev (real) or train (gen)")
     parser.add_argument("--app", choices=("shop", "mail"))
     parser.add_argument("--task", help="run one task by id")
     parser.add_argument("--planner", choices=("off", "rules", "model"), help="plan steps first (sets HARNESS_PLANNER)")
@@ -153,7 +159,8 @@ def main():
     args = parser.parse_args()
     if args.planner:
         os.environ["HARNESS_PLANNER"] = args.planner
-    stats = run_eval(args.runs, "all" if args.task else args.split, args.app, args.task, not args.headed)
+    split = "all" if args.task else args.split or ("train" if args.suite == "gen" else "dev")
+    stats = run_eval(args.runs, split, args.app, args.task, not args.headed, args.suite)
     for row in stats["rows"]:
         mark = "PASS" if row["success"] else "FAIL"
         print(f"{mark} {row['id']} r{row['run']} turns={row['turns']} {row['stop_reason'] or row['status']} {'; '.join(row['failures'])}")

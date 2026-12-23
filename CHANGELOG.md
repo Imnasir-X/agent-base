@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-23 — Task generator
+
+- **`taskgen.py`** generates `tasks_gen.json`:
+  - 144 tasks from 25 templates over the Shop and Webmail seed data (lookups, edits, refunds, mail), in the same
+    check language as `tasks_real.json`
+  - several phrasings per template, deterministic for a seed
+- **Every task is proven before it is written.** Its solution (the form posts the apps' own pages make):
+  - makes the checks pass on a fresh copy of the apps
+  - is needed: without it the checks fail, including against the true answers of other records
+  - posts only forms that the page a person is on actually offers, with every field
+
+  Looked-up answers must also be visible on the pages the solution reads.
+- **Held-out split:**
+  - 3 whole templates are held out (new skills).
+  - A set of customers, products, orders and emails is held out (new data), including every record the real held-out
+    tasks use.
+  - Result: 101 train and 43 held-out tasks.
+- **Wiring:**
+  - `eval_real.py --suite gen`
+  - the exporter refuses generated held-out tasks too
+  - `record_demo.py` can record any generated task
+  - `python -m server --apps --gen` lists them as presets
+  - CI runs `taskgen.py --check`
+- Replies are no longer generated for spam or automated senders.
+- Tests:
+  - `tests/test_taskgen.py`: 18 tests, including broken tasks the proof must reject
+  - 3 browser tests in which a person does generated tasks through the real pages, recorded and exported
+  - Full suite: 323 passed.
+
 ## 2026-12-22 — Demo recorder and proactive suggestion cards
 
 - **Demo recorder** (`record_demo.py`): you do a task by hand in a visible browser, and it becomes a run log with

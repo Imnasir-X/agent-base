@@ -36,6 +36,7 @@ def main(argv=None) -> None:
     parser.add_argument("--headed", action="store_true", help="show the browser window")
     parser.add_argument("--apps", action="store_true", help="sandbox: local Shop and Webmail apps, preset tasks, checks")
     parser.add_argument("--apps-port", type=int, default=0, help="port of the local apps (default: any free port)")
+    parser.add_argument("--gen", action="store_true", help="with --apps: also offer the tasks taskgen.py wrote as presets")
     parser.add_argument("--policy", choices=("model", "scripted"), help="scripted plays the sandbox presets without a model")
     args = parser.parse_args(argv)
     os.environ.setdefault("HARNESS_MAX_STEPS", "40")  # the guard's ceiling; each task's budget is HARNESS_TASK_STEPS
@@ -57,7 +58,7 @@ def main(argv=None) -> None:
         policy = None
         if args.apps:
             from server.sandbox import Sandbox, ScriptedPolicy
-            sandbox = Sandbox(args.apps_port)
+            sandbox = Sandbox(args.apps_port, generated=args.gen)
             presets = sandbox.presets()
             hosts = os.environ.get("HARNESS_ALLOW_DOMAINS", "127.0.0.1,localhost")
             if "127.0.0.1" not in hosts.split(","):
