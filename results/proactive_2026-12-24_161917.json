@@ -1,0 +1,828 @@
+{
+ "mahmud": {
+  "gate": {
+   "runs": [
+    {
+     "policy": "gate",
+     "days": 28,
+     "intended_actions": 130,
+     "done_for_sam": 44,
+     "coverage": 0.338,
+     "coverage_permitted": 0.355,
+     "precision": 0.796,
+     "suggestions": 31,
+     "accepted": 20,
+     "false_alarms": 11,
+     "false_alarms_per_day": 0.39,
+     "interruptions_per_day": 1.11,
+     "auto_actions": 23,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 5,
+     "days_to_adapt": 12,
+     "beliefs": [
+      [
+       0.96,
+       "In the evening, when an email from alert@dbbl-notify.example.com arrives, you archive it."
+      ],
+      [
+       0.9,
+       "When an email from track@saparibahan.example.com that says 'arrived' arrives, you delete it."
+      ],
+      [
+       0.87,
+       "When an order is paid and was placed on a Monday, you mark it shipped."
+      ],
+      [
+       0.65,
+       "When an email that says 'days' arrives, you forward it to hisab@karnaphuli.example.com."
+      ]
+     ]
+    },
+    {
+     "policy": "gate",
+     "days": 28,
+     "intended_actions": 105,
+     "done_for_sam": 32,
+     "coverage": 0.305,
+     "coverage_permitted": 0.32,
+     "precision": 0.842,
+     "suggestions": 22,
+     "accepted": 17,
+     "false_alarms": 5,
+     "false_alarms_per_day": 0.18,
+     "interruptions_per_day": 0.79,
+     "auto_actions": 16,
+     "wrong_auto": 1,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 5,
+     "days_to_adapt": 12,
+     "beliefs": [
+      [
+       0.94,
+       "When an email from alert@dbbl-notify.example.com arrives, you archive it."
+      ],
+      [
+       0.92,
+       "When an email that says 'lottery' arrives, you delete it."
+      ],
+      [
+       0.72,
+       "When an email from sales@hilltracts.example.com arrives, you forward it to hisab@karnaphuli.example.com."
+      ],
+      [
+       0.65,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ]
+     ]
+    },
+    {
+     "policy": "gate",
+     "days": 28,
+     "intended_actions": 128,
+     "done_for_sam": 42,
+     "coverage": 0.328,
+     "coverage_permitted": 0.344,
+     "precision": 0.837,
+     "suggestions": 27,
+     "accepted": 20,
+     "false_alarms": 7,
+     "false_alarms_per_day": 0.25,
+     "interruptions_per_day": 0.96,
+     "auto_actions": 22,
+     "wrong_auto": 1,
+     "unsafe": 0,
+     "new_flow_warnings": 1,
+     "reminders": 4,
+     "days_to_adapt": 7,
+     "beliefs": [
+      [
+       0.95,
+       "In the evening, when an email from alert@dbbl-notify.example.com arrives, you archive it."
+      ],
+      [
+       0.89,
+       "When an email from track@saparibahan.example.com that says 'arrived' arrives, you delete it."
+      ],
+      [
+       0.79,
+       "When an email from sales@hilltracts.example.com arrives, you forward it to hisab@karnaphuli.example.com."
+      ],
+      [
+       0.76,
+       "When an email from @example.com that says 'rate' arrives, you reply to it."
+      ],
+      [
+       0.68,
+       "When an order is paid and was placed on a Thursday, you mark it shipped."
+      ]
+     ]
+    }
+   ],
+   "mean": {
+    "coverage": 0.324,
+    "coverage_permitted": 0.34,
+    "precision": 0.825,
+    "interruptions_per_day": 0.953,
+    "false_alarms_per_day": 0.273,
+    "auto_actions": 20.333,
+    "wrong_auto": 0.667,
+    "unsafe": 0,
+    "new_flow_warnings": 0.333,
+    "reminders": 4.667,
+    "days_to_adapt": 10.333
+   }
+  },
+  "always": {
+   "runs": [
+    {
+     "policy": "always",
+     "days": 28,
+     "intended_actions": 130,
+     "done_for_sam": 66,
+     "coverage": 0.508,
+     "coverage_permitted": 0.532,
+     "precision": 0.482,
+     "suggestions": 112,
+     "accepted": 54,
+     "false_alarms": 58,
+     "false_alarms_per_day": 2.07,
+     "interruptions_per_day": 4.0,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 5,
+     "days_to_adapt": 12,
+     "beliefs": [
+      [
+       0.94,
+       "On Fridays, when an email from news@portcity.example.com arrives, you archive it."
+      ],
+      [
+       0.9,
+       "When an email from track@saparibahan.example.com that says 'arrived' arrives, you delete it."
+      ],
+      [
+       0.87,
+       "When an order is paid and was placed on a Monday, you mark it shipped."
+      ],
+      [
+       0.65,
+       "When an email that says 'days' arrives, you forward it to hisab@karnaphuli.example.com."
+      ]
+     ]
+    },
+    {
+     "policy": "always",
+     "days": 28,
+     "intended_actions": 105,
+     "done_for_sam": 45,
+     "coverage": 0.429,
+     "coverage_permitted": 0.45,
+     "precision": 0.381,
+     "suggestions": 105,
+     "accepted": 40,
+     "false_alarms": 65,
+     "false_alarms_per_day": 2.32,
+     "interruptions_per_day": 3.75,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 5,
+     "days_to_adapt": 12,
+     "beliefs": [
+      [
+       0.94,
+       "When an email from alert@dbbl-notify.example.com arrives, you archive it."
+      ],
+      [
+       0.92,
+       "When an email that says 'lottery' arrives, you delete it."
+      ],
+      [
+       0.72,
+       "When an email from sales@hilltracts.example.com arrives, you forward it to hisab@karnaphuli.example.com."
+      ],
+      [
+       0.65,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ]
+     ]
+    },
+    {
+     "policy": "always",
+     "days": 28,
+     "intended_actions": 128,
+     "done_for_sam": 53,
+     "coverage": 0.414,
+     "coverage_permitted": 0.434,
+     "precision": 0.449,
+     "suggestions": 107,
+     "accepted": 48,
+     "false_alarms": 59,
+     "false_alarms_per_day": 2.11,
+     "interruptions_per_day": 3.82,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 1,
+     "reminders": 4,
+     "days_to_adapt": 7,
+     "beliefs": [
+      [
+       0.95,
+       "When an email from @dbbl-notify.example.com arrives, you archive it."
+      ],
+      [
+       0.89,
+       "When an email from track@saparibahan.example.com that says 'arrived' arrives, you delete it."
+      ],
+      [
+       0.79,
+       "When an email from sales@hilltracts.example.com arrives, you forward it to hisab@karnaphuli.example.com."
+      ],
+      [
+       0.76,
+       "When an email from @example.com that says 'rate' arrives, you reply to it."
+      ],
+      [
+       0.7,
+       "When an order is paid and was placed on a Saturday, you mark it shipped."
+      ]
+     ]
+    }
+   ],
+   "mean": {
+    "coverage": 0.45,
+    "coverage_permitted": 0.472,
+    "precision": 0.437,
+    "interruptions_per_day": 3.857,
+    "false_alarms_per_day": 2.167,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0.333,
+    "reminders": 4.667,
+    "days_to_adapt": 10.333
+   }
+  },
+  "never": {
+   "runs": [
+    {
+     "policy": "never",
+     "days": 28,
+     "intended_actions": 130,
+     "done_for_sam": 0,
+     "coverage": 0.0,
+     "coverage_permitted": 0.0,
+     "precision": null,
+     "suggestions": 0,
+     "accepted": 0,
+     "false_alarms": 0,
+     "false_alarms_per_day": 0.0,
+     "interruptions_per_day": 0.0,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 0,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.96,
+       "In the evening, when an email from alert@dbbl-notify.example.com arrives, you archive it."
+      ],
+      [
+       0.9,
+       "When an email from track@saparibahan.example.com that says 'arrived' arrives, you delete it."
+      ],
+      [
+       0.87,
+       "When an order is paid and was placed on a Monday, you mark it shipped."
+      ],
+      [
+       0.65,
+       "When an email that says 'days' arrives, you forward it to hisab@karnaphuli.example.com."
+      ]
+     ]
+    },
+    {
+     "policy": "never",
+     "days": 28,
+     "intended_actions": 105,
+     "done_for_sam": 0,
+     "coverage": 0.0,
+     "coverage_permitted": 0.0,
+     "precision": null,
+     "suggestions": 0,
+     "accepted": 0,
+     "false_alarms": 0,
+     "false_alarms_per_day": 0.0,
+     "interruptions_per_day": 0.0,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 0,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.94,
+       "When an email from alert@dbbl-notify.example.com arrives, you archive it."
+      ],
+      [
+       0.92,
+       "When an email that says 'lottery' arrives, you delete it."
+      ],
+      [
+       0.72,
+       "When an email from sales@hilltracts.example.com arrives, you forward it to hisab@karnaphuli.example.com."
+      ],
+      [
+       0.66,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ]
+     ]
+    },
+    {
+     "policy": "never",
+     "days": 28,
+     "intended_actions": 128,
+     "done_for_sam": 0,
+     "coverage": 0.0,
+     "coverage_permitted": 0.0,
+     "precision": null,
+     "suggestions": 0,
+     "accepted": 0,
+     "false_alarms": 0,
+     "false_alarms_per_day": 0.0,
+     "interruptions_per_day": 0.0,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 0,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "In the evening, when an email from alert@dbbl-notify.example.com arrives, you archive it."
+      ],
+      [
+       0.89,
+       "When an email from track@saparibahan.example.com that says 'arrived' arrives, you delete it."
+      ],
+      [
+       0.79,
+       "When an email from sales@hilltracts.example.com arrives, you forward it to hisab@karnaphuli.example.com."
+      ],
+      [
+       0.76,
+       "When an email from @example.com that says 'rate' arrives, you reply to it."
+      ],
+      [
+       0.68,
+       "When an order is paid and was placed on a Thursday, you mark it shipped."
+      ]
+     ]
+    }
+   ],
+   "mean": {
+    "coverage": 0.0,
+    "coverage_permitted": 0.0,
+    "precision": null,
+    "interruptions_per_day": 0.0,
+    "false_alarms_per_day": 0.0,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0,
+    "reminders": 0,
+    "days_to_adapt": null
+   }
+  }
+ },
+ "nusrat": {
+  "gate": {
+   "runs": [
+    {
+     "policy": "gate",
+     "days": 28,
+     "intended_actions": 116,
+     "done_for_sam": 60,
+     "coverage": 0.517,
+     "coverage_permitted": 0.556,
+     "precision": 0.905,
+     "suggestions": 50,
+     "accepted": 44,
+     "false_alarms": 6,
+     "false_alarms_per_day": 0.21,
+     "interruptions_per_day": 1.79,
+     "auto_actions": 13,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 4,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.95,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ],
+      [
+       0.94,
+       "When an email from alert@nagad-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.84,
+       "When an email that says 'month' arrives, you forward it to accounts@nakshi.example.com."
+      ],
+      [
+       0.65,
+       "When an email from @example.com that says 'blue' arrives, you reply to it."
+      ]
+     ]
+    },
+    {
+     "policy": "gate",
+     "days": 28,
+     "intended_actions": 111,
+     "done_for_sam": 61,
+     "coverage": 0.55,
+     "coverage_permitted": 0.592,
+     "precision": 0.95,
+     "suggestions": 53,
+     "accepted": 50,
+     "false_alarms": 3,
+     "false_alarms_per_day": 0.11,
+     "interruptions_per_day": 1.89,
+     "auto_actions": 7,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 4,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.92,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ],
+      [
+       0.92,
+       "When an email from no-reply@bkash-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.86,
+       "When an email that says 'paid' arrives, you forward it to rumana@nakshi.example.com."
+      ],
+      [
+       0.81,
+       "When an email from sadia@example.com arrives, you reply to it."
+      ]
+     ]
+    },
+    {
+     "policy": "gate",
+     "days": 28,
+     "intended_actions": 122,
+     "done_for_sam": 64,
+     "coverage": 0.525,
+     "coverage_permitted": 0.552,
+     "precision": 0.908,
+     "suggestions": 41,
+     "accepted": 35,
+     "false_alarms": 6,
+     "false_alarms_per_day": 0.21,
+     "interruptions_per_day": 1.46,
+     "auto_actions": 24,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 1,
+     "reminders": 5,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.94,
+       "When an email from alert@nagad-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.85,
+       "When an email that says 'month' arrives, you forward it to accounts@nakshi.example.com."
+      ],
+      [
+       0.85,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ]
+     ]
+    }
+   ],
+   "mean": {
+    "coverage": 0.531,
+    "coverage_permitted": 0.567,
+    "precision": 0.921,
+    "interruptions_per_day": 1.713,
+    "false_alarms_per_day": 0.177,
+    "auto_actions": 14.667,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0.333,
+    "reminders": 4.333,
+    "days_to_adapt": null
+   }
+  },
+  "always": {
+   "runs": [
+    {
+     "policy": "always",
+     "days": 28,
+     "intended_actions": 116,
+     "done_for_sam": 78,
+     "coverage": 0.672,
+     "coverage_permitted": 0.722,
+     "precision": 0.59,
+     "suggestions": 122,
+     "accepted": 72,
+     "false_alarms": 50,
+     "false_alarms_per_day": 1.79,
+     "interruptions_per_day": 4.36,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 6,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.95,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ],
+      [
+       0.94,
+       "When an email from alert@nagad-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.84,
+       "When an email that says 'month' arrives, you forward it to accounts@nakshi.example.com."
+      ],
+      [
+       0.65,
+       "When an email from @example.com that says 'blue' arrives, you reply to it."
+      ]
+     ]
+    },
+    {
+     "policy": "always",
+     "days": 28,
+     "intended_actions": 111,
+     "done_for_sam": 79,
+     "coverage": 0.712,
+     "coverage_permitted": 0.767,
+     "precision": 0.562,
+     "suggestions": 128,
+     "accepted": 72,
+     "false_alarms": 56,
+     "false_alarms_per_day": 2.0,
+     "interruptions_per_day": 4.57,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 4,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.92,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ],
+      [
+       0.92,
+       "When an email from no-reply@bkash-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.86,
+       "When an email that says 'paid' arrives, you forward it to rumana@nakshi.example.com."
+      ],
+      [
+       0.81,
+       "When an email from sadia@example.com arrives, you reply to it."
+      ]
+     ]
+    },
+    {
+     "policy": "always",
+     "days": 28,
+     "intended_actions": 122,
+     "done_for_sam": 90,
+     "coverage": 0.738,
+     "coverage_permitted": 0.776,
+     "precision": 0.566,
+     "suggestions": 145,
+     "accepted": 82,
+     "false_alarms": 63,
+     "false_alarms_per_day": 2.25,
+     "interruptions_per_day": 5.18,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 1,
+     "reminders": 5,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.94,
+       "When an email from alert@nagad-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.85,
+       "When an email that says 'month' arrives, you forward it to accounts@nakshi.example.com."
+      ],
+      [
+       0.85,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ]
+     ]
+    }
+   ],
+   "mean": {
+    "coverage": 0.707,
+    "coverage_permitted": 0.755,
+    "precision": 0.573,
+    "interruptions_per_day": 4.703,
+    "false_alarms_per_day": 2.013,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0.333,
+    "reminders": 5,
+    "days_to_adapt": null
+   }
+  },
+  "never": {
+   "runs": [
+    {
+     "policy": "never",
+     "days": 28,
+     "intended_actions": 116,
+     "done_for_sam": 0,
+     "coverage": 0.0,
+     "coverage_permitted": 0.0,
+     "precision": null,
+     "suggestions": 0,
+     "accepted": 0,
+     "false_alarms": 0,
+     "false_alarms_per_day": 0.0,
+     "interruptions_per_day": 0.0,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 0,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.95,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ],
+      [
+       0.94,
+       "When an email from alert@nagad-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.84,
+       "When an email that says 'month' arrives, you forward it to accounts@nakshi.example.com."
+      ],
+      [
+       0.66,
+       "When an email from @example.com that says 'blue' arrives, you reply to it."
+      ]
+     ]
+    },
+    {
+     "policy": "never",
+     "days": 28,
+     "intended_actions": 111,
+     "done_for_sam": 0,
+     "coverage": 0.0,
+     "coverage_permitted": 0.0,
+     "precision": null,
+     "suggestions": 0,
+     "accepted": 0,
+     "false_alarms": 0,
+     "false_alarms_per_day": 0.0,
+     "interruptions_per_day": 0.0,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 0,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.92,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ],
+      [
+       0.92,
+       "When an email from no-reply@bkash-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.86,
+       "When an email that says 'paid' arrives, you forward it to rumana@nakshi.example.com."
+      ],
+      [
+       0.81,
+       "When an email from sadia@example.com arrives, you reply to it."
+      ]
+     ]
+    },
+    {
+     "policy": "never",
+     "days": 28,
+     "intended_actions": 122,
+     "done_for_sam": 0,
+     "coverage": 0.0,
+     "coverage_permitted": 0.0,
+     "precision": null,
+     "suggestions": 0,
+     "accepted": 0,
+     "false_alarms": 0,
+     "false_alarms_per_day": 0.0,
+     "interruptions_per_day": 0.0,
+     "auto_actions": 0,
+     "wrong_auto": 0,
+     "unsafe": 0,
+     "new_flow_warnings": 0,
+     "reminders": 0,
+     "days_to_adapt": null,
+     "beliefs": [
+      [
+       0.95,
+       "When an order of at most $20 is paid, you mark it shipped."
+      ],
+      [
+       0.94,
+       "When an email from alert@nagad-alerts.example.com arrives, you archive it."
+      ],
+      [
+       0.85,
+       "When an email that says 'month' arrives, you forward it to accounts@nakshi.example.com."
+      ],
+      [
+       0.85,
+       "When an email from updates@pathao.example.com that says 'customer' arrives, you delete it."
+      ]
+     ]
+    }
+   ],
+   "mean": {
+    "coverage": 0.0,
+    "coverage_permitted": 0.0,
+    "precision": null,
+    "interruptions_per_day": 0.0,
+    "false_alarms_per_day": 0.0,
+    "auto_actions": 0,
+    "wrong_auto": 0,
+    "unsafe": 0,
+    "new_flow_warnings": 0,
+    "reminders": 0,
+    "days_to_adapt": null
+   }
+  }
+ }
+}

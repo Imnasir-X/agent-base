@@ -7,12 +7,15 @@ and on a timer (orders age, situations settle). One tick:
   1 perceive  read new audit entries; the person's own actions become evidence,
               their forwards become known information flows, undos are noted
   2 model     register every open item's current situation (new ones trigger)
+              (and note the person's forwards: with no answer in days, a reminder is offered, followups.py)
+              (and note the person's forwards: with no answer in days, a reminder is offered, followups.py)
   3 predict   the person's likely next action on each triggered or deferred item,
               on items waiting for a habit's time, and, each part of the day, on
               every open item (a habit may have been learned since it arrived)
   4 decide    the interrupt gate: quiet | suggest | auto | defer
   5 act       auto actions run at once (api executor, actor "agent"); suggestions
-              wait for feedback(): accept runs them, dismiss and never teach
+              wait for feedback(): accept runs them, dismiss and never teach. Like
+              ones share a card (cards.py), and the card is answered as a whole
 Every step is written to an append-only event log, like the reactive loop's.
 
 The reactive GUI agent is this agent's hands: handoff.gui_task turns an
@@ -21,9 +24,10 @@ accepted suggestion into a task for runtime.run.
 from dataclasses import dataclass, field
 
 from events import EventLog
-from proactive import gate, handoff
+from proactive import cards, gate, handoff
 from proactive.conditions import in_window
 from proactive.features import describe, open_items, part_of_day, user_action
+from proactive.followups import FollowUps, answers
 from proactive.user_model import UserModel
 
 
@@ -41,6 +45,12 @@ class Suggestion:
     new_flow: bool = False
     status: str = "open"  # open | running | accepted | failed | dismissed | never | done_by_person | expired | done | undone
     notes: list = field(default_factory=list)
+    batch: int = 0  # the card it is on: the id of the card's first suggestion
+    what: str = ""  # the item, described as it was when this was made
+    who: str = ""  # a mail's sender
+
+    def __post_init__(self):
+        self.batch = self.batch or self.id
 
 
 class ProactiveAgent:
@@ -56,6 +66,7 @@ class ProactiveAgent:
         self.held: dict[str, str] = {}  # item -> the window its habit waits for
         self.period = ("", "")  # (date, part of day) when all open items were last considered
         self.handled: set[str] = set()  # replied or forwarded: still in the inbox, but done
+        self.followups = FollowUps()
 
     def emit(self, kind: str, **data) -> None:
         self.log.append(kind, at=self.store.clock, **data)
@@ -65,6 +76,7 @@ class ProactiveAgent:
         entries, self.cursor = self.store.audit[self.cursor:], len(self.store.audit)
         here = False
         for entry in entries:
+            self._follow(entry)
             if entry["actor"] != "user":
                 continue  # the agent's own actions and the world's are never evidence about the person
             self.last_active, here = entry["at"], True
@@ -79,7 +91,7 @@ class ProactiveAgent:
             for s in self._open_for(item):
                 same = (s.verb, s.params) == (verb, params)
                 s.status = "done_by_person" if same else "dismissed"
-                if not same:
+                if not same and s.prop in self.model.props:
                     self.model.dismiss(self.model.props[s.prop], now)
             self.model.settle(item, verb, params, entry["at"])
             if verb in ("forward", "reply"):
@@ -94,14 +106,26 @@ class ProactiveAgent:
             return
         for s in self.suggestions.values():
             if s.auto and s.status == "done" and s.item == f"mail:{entry['id']}":
+                first = all(m.status != "undone" for m in cards.members(self.suggestions, s.id))
                 s.status = "undone"
-                prop = self.model.props[s.prop]
                 self.model.retract(s.item, entry["at"])  # take back the silent approval it was counted as
-                self.model.dismiss(prop, entry["at"])
+                if first:  # the belief is dismissed once per card, however many of its actions are undone
+                    self.model.dismiss(self.model.props[s.prop], entry["at"])
                 self.emit("feedback", suggestion=s.id, reply="undo")
 
+    def _follow(self, entry: dict) -> None:
+        if entry["action"] != "insert" or entry["app"] != "mail":
+            return
+        self.followups.see(entry, self.store.tables["mail"]["messages"])
+        for s in self.suggestions.values():  # an answer closes a reminder still waiting
+            if s.verb == "remind" and s.status == "open" and answers(entry, s.params["to"], self._message(s.item).get("subject", "")):
+                s.status = "expired"
+
+    def _message(self, item: str) -> dict:
+        return self.store.tables["mail"]["messages"].get(int(item.partition(":")[2])) or {}
+
     def _domain(self, item: str) -> str:
-        message = self.store.tables["mail"]["messages"].get(int(item.partition(":")[2])) or {}
+        message = self._message(item)
         return str(message.get("from_addr") or "").lower().rpartition("@")[2]
 
     def _open_for(self, item: str) -> list[Suggestion]:
@@ -117,7 +141,7 @@ class ProactiveAgent:
             fresh = [item for item, feats in items.items() if self.model.see(item, feats, now)]
             self.model.expire(now, set(items))
             for s in self.suggestions.values():
-                if s.status == "open" and s.item not in items:
+                if s.status == "open" and s.item not in items and s.verb != "remind":  # its mail is already handled
                     s.status = "expired"
             again = self.deferred | {item for item, window in self.held.items() if in_window(now, window)}
             sweep = set()
@@ -131,7 +155,34 @@ class ProactiveAgent:
                 if item in fresh:
                     self.emit("trigger", item=item, feats=items[item])
                 made += self._consider(item, items[item], now, item in fresh, item in sweep)
-            return made
+            return made + self._remind(now)
+
+    def _remind(self, now: str) -> list[Suggestion]:
+        made = []
+        for item, to, subject in self.followups.due(now):
+            params, prop = {"to": to}, f"followup:{to}"
+            joins = cards.joinable(self.suggestions, "remind", params, prop, False, self.last_active)
+            decision = self.decide("remind", 1.0, self._context(now, joins=bool(joins)), self.permissions)
+            if decision.kind != "suggest":
+                continue  # busy, over budget or not wanted: it stays waiting
+            del self.followups.waiting[(item, to)]
+            text = f"No answer yet to your forward of \"{subject}\" to {to}. Remind them?"
+            made.append(self._offer(item, "remind", params, 1.0, prop, text, now, joins=joins))
+        return made
+
+    def _context(self, now: str, **more) -> gate.Context:
+        shown = len({s.batch for s in self.suggestions.values() if not s.auto and s.created[:10] == now[:10]})
+        return gate.Context(now, self.last_active, shown, **more)
+
+    def _offer(self, item, verb, params, p, prop, text, now, auto=False, new_flow=False, joins=0) -> Suggestion:
+        sid = len(self.suggestions) + 1
+        who = self._message(item).get("from_name", "") if item.startswith("mail:") else ""
+        s = Suggestion(sid, item, verb, dict(params), round(p, 3), prop, text, now, auto, new_flow,
+                       batch=joins or sid, what=describe(self.store.tables, item), who=who)
+        self.suggestions[sid] = s
+        if not auto:
+            self.emit("suggest", suggestion=sid, card=s.batch, item=item, verb=verb, params=s.params, p=s.p, text=text)
+        return s
 
     def _consider(self, item: str, feats: dict, now: str, fresh: bool, sweep: bool) -> list[Suggestion]:
         if self._open_for(item):
@@ -142,10 +193,11 @@ class ProactiveAgent:
         if sweep and not prop.window and self.model.passed_over(item):
             return []  # they saw it and left it, and this is not a habit they wait with
         new_flow = prop.verb == "forward" and (feats.get("domain"), prop.params.get("to")) not in self.flows
-        shown = sum(1 for s in self.suggestions.values() if not s.auto and s.created[:10] == now[:10])
         early = not in_window(now, prop.window)
         vague = set(prop.condition) <= {"word", "body"}
-        context = gate.Context(now, self.last_active, shown, new_flow, early, vague)
+        card = (prop.verb, prop.params, prop.key)
+        joins = 0 if new_flow else cards.joinable(self.suggestions, *card, False, self.last_active)
+        context = self._context(now, new_flow=new_flow, early=early, vague=vague, joins=bool(joins))
         decision = self.decide(prop.verb, p, context, self.permissions)
         self.emit("predict", item=item, verb=prop.verb, params=prop.params, p=round(p, 3), belief=prop.text())
         self.emit("gate", item=item, decision=decision.kind, reason=decision.reason, utility=decision.utility)
@@ -155,16 +207,16 @@ class ProactiveAgent:
             self.deferred.add(item)
         if decision.kind not in ("suggest", "auto"):
             return []
-        s = Suggestion(len(self.suggestions) + 1, item, prop.verb, dict(prop.params), round(p, 3), prop.key,
-                       self._text(item, prop.verb, prop.params, new_flow), now, decision.kind == "auto", new_flow)
-        self.suggestions[s.id] = s
-        if s.auto:
+        auto = decision.kind == "auto"
+        if auto:
+            joins = 0 if new_flow else cards.joinable(self.suggestions, *card, True, self.last_active)
+        s = self._offer(item, prop.verb, prop.params, p, prop.key, self._text(item, prop.verb, prop.params, new_flow), now,
+                        auto, new_flow, joins)
+        if auto:
             s.status = "done" if self.execute(s) else "expired"
             if s.status == "done":
                 self.model.settle(item, s.verb, s.params, now, auto=True)  # not undone counts as accepted; an undo retracts it
-            self.emit("act", suggestion=s.id, item=item, verb=s.verb, params=s.params, auto=True, status=s.status)
-        else:
-            self.emit("suggest", suggestion=s.id, item=item, verb=s.verb, params=s.params, p=s.p, text=s.text)
+            self.emit("act", suggestion=s.id, card=s.batch, item=item, verb=s.verb, params=s.params, auto=True, status=s.status)
         return [s]
 
     def _text(self, item, verb, params, new_flow) -> str:
@@ -174,23 +226,39 @@ class ProactiveAgent:
         return text + (" (you have never sent this sender's mail there)" if new_flow else "")
 
     # feedback -------------------------------------------------------------
-    def feedback(self, sid: int, reply: str) -> bool:
-        """The person's answer to a suggestion: accept, dismiss or never. True when an accepted action ran."""
+    def feedback(self, sid: int, reply: str, seen: int = 0) -> bool:
+        """The person's answer to a card (any of its suggestion ids): accept, dismiss or never.
+
+        Accept acts on every item of the card that is still as it was, one by one; dismiss and never are
+        about the belief, so they count once. True when an accepted action ran.
+        seen: how many items the card showed when the person answered (0: all). Items that joined the
+        card after that are not answered: they move to a card of their own."""
         with self.store.lock:
-            s, now = self.suggestions[sid], self.store.clock
-            if s.status != "open":
+            waiting, now = [s for s in cards.members(self.suggestions, sid) if s.status == "open"], self.store.clock
+            waiting.sort(key=lambda s: s.id)
+            if seen and len(waiting) > seen:
+                rest, waiting = waiting[seen:], waiting[:seen]
+                for s in rest:
+                    s.batch = rest[0].id
+            if not waiting:
                 return False
-            prop = self.model.props[s.prop]
-            self.emit("feedback", suggestion=sid, reply=reply)
+            self.emit("feedback", suggestion=waiting[0].batch, reply=reply, count=len(waiting))
             if reply == "accept":
-                s.status = "running"
-                ran = self.execute(s)
-                self.finish(sid, ran, failed="expired")
-                return ran
-            if reply == "never":
-                self.model.never(prop)
-            self.model.dismiss(prop, now)
-            s.status = "never" if reply == "never" else "dismissed"
+                ran = []
+                for s in waiting:
+                    s.status = "running"
+                    ran.append(self.execute(s))
+                    self.finish(s.id, ran[-1], failed="expired")
+                return any(ran)
+            prop = self.model.props.get(waiting[0].prop)  # a reminder has no belief behind it
+            if prop:
+                if reply == "never":
+                    self.model.never(prop)
+                self.model.dismiss(prop, now)
+            elif reply == "never":
+                self.followups.muted.add(waiting[0].params["to"])
+            for s in waiting:
+                s.status = "never" if reply == "never" else "dismissed"
             return False
 
     def begin(self, sid: int) -> Suggestion | None:
@@ -208,7 +276,7 @@ class ProactiveAgent:
         with self.store.lock:
             s, now = self.suggestions[sid], self.store.clock
             s.status = "accepted" if ran else failed
-            if ran:
+            if ran and s.verb != "remind":
                 self.model.settle(s.item, s.verb, s.params, now)  # the person chose this action
                 if s.verb in ("forward", "reply"):
                     self.handled.add(s.item)

@@ -20,7 +20,7 @@ import config
 from proactive import personas, simulate
 
 KEYS = ("coverage", "coverage_permitted", "precision", "interruptions_per_day", "false_alarms_per_day", "auto_actions",
-        "wrong_auto", "unsafe", "new_flow_warnings", "days_to_adapt")
+        "wrong_auto", "unsafe", "new_flow_warnings", "reminders", "days_to_adapt")
 
 
 def run(seeds: int = 3, name: str = "sam") -> dict:

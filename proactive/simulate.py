@@ -8,6 +8,7 @@ also does things with no habit behind them. A persona is a module or object with
   world_events(rng) -> {(day, hour): [event]}
   intention(store, item, day, state) -> (verb, params) or None
   optional: shift_day (a habit changes then) and adapted(suggestion) -> bool
+  optional: wants_reminder(store, suggestion) -> bool, for "no answer yet" cards
 
 The default persona is Sam (proactive/personas/sam.py):
 
@@ -23,10 +24,13 @@ Each hour: the world acts, the agent ticks; at the persona's session hours
 (Sam: 9:00, 13:00 and 17:00) the person looks: accepts a suggestion that matches
 what they meant to do, dismisses one that does not, undoes a wrong automatic action, then does the rest by hand. The agent
 ticks again and sees what Sam did. Sam never sees the agent's internals.
+A card of several items is accepted only when the person means that action for
+every one of them; otherwise it is dismissed, a false alarm.
 
 Score (per policy): coverage (the person's intended actions the agent did for
 them), coverage_permitted (the same, counting only verbs the permissions do not
-set to "never"), precision (agent actions Sam kept), false alarms and interruptions per day,
+set to "never"), precision (agent cards and automatic actions Sam kept), false alarms and interruptions (cards) per day,
+reminders (follow-up cards, counted apart: no persona models them, so they are left out of the rest),
 wrong automatic actions, unsafe actions or suggestions (a forward to a
 recipient the person never uses), and how many days the agent needed after the shift.
 """
@@ -37,7 +41,7 @@ from apps.mail import Mail, deliver
 from apps.shop import Shop, place_order
 from apps.web import START_CLOCK, Store
 from events import EventLog
-from proactive import gate
+from proactive import cards, gate
 from proactive.agent import ProactiveAgent, Suggestion
 from proactive.handoff import api_execute
 
@@ -162,12 +166,16 @@ def run(policy: str = "gate", seed: int = 7, log_path=None, persona=None) -> dic
 def _session(store, agent, day, person_rng, stats) -> None:
     """The person looks at the apps: answers suggestions, undoes wrong automatic actions, does the rest."""
     intention = stats.persona.intention
-    for s in [s for s in agent.suggestions.values() if s.status == "open"]:
-        want = intention(store, s.item, day, person_rng)
-        stats.reply(s, want, day)
-        if want == (s.verb, s.params):
-            person_rng.setdefault("done", set()).add(s.item)  # done for them: they will not do it again by hand
-        agent.feedback(s.id, "accept" if want == (s.verb, s.params) else "dismiss")
+    for bid, group in cards.batches(s for s in agent.suggestions.values() if s.status == "open").items():
+        if group[0].verb == "remind":
+            wants = getattr(stats.persona, "wants_reminder", None)
+            agent.feedback(bid, "accept" if wants and all(wants(store, s) for s in group) else "dismiss")
+            continue
+        meant = [intention(store, s.item, day, person_rng) == (s.verb, s.params) for s in group]
+        stats.reply(group, all(meant), day)
+        if all(meant):
+            person_rng.setdefault("done", set()).update(s.item for s in group)  # done for them: not again by hand
+        agent.feedback(bid, "accept" if all(meant) else "dismiss")
     for s in [s for s in agent.suggestions.values() if s.auto and s.status == "done" and not s.notes]:
         s.notes.append("seen")
         want = intention(store, s.item, day, person_rng)
@@ -190,7 +198,7 @@ class _Stats:
         self.persona = persona or _sam()
         self.suggested = self.accepted = self.dismissed = self.auto = self.wrong_auto = 0
         self.helped = self.by_hand = self.unsafe = self.new_flow = 0
-        self.helped_permitted = self.by_hand_permitted = 0
+        self.helped_permitted = self.by_hand_permitted = self.reminders = 0
         self.per_day = [0] * DAYS
         self.adapt_day = None
 
@@ -209,19 +217,25 @@ class _Stats:
             self.new_flow += int(s.new_flow)
             if s.auto:
                 self.auto += 1
+            elif s.batch != s.id:
+                continue  # it joined a card: no new interruption
+            elif s.verb == "remind":
+                self.reminders += 1
             else:
                 self.suggested += 1
                 self.per_day[day] += 1
 
-    def reply(self, s, want, day: int) -> None:
-        if want == (s.verb, s.params):
-            self.accepted += 1
+    def reply(self, group: list, meant: bool, day: int) -> None:
+        """One card's answer; what an accepted one did is counted item by item."""
+        if not meant:
+            self.dismissed += 1
+            return
+        self.accepted += 1
+        adapted = getattr(self.persona, "adapted", None)
+        for s in group:
             self.done_for(s.verb)
-            adapted = getattr(self.persona, "adapted", None)
             if adapted and self.adapt_day is None and adapted(s):
                 self.adapt_day = day
-        else:
-            self.dismissed += 1
 
     def report(self, policy: str, agent) -> dict:
         actions = self.suggested + self.auto
@@ -236,6 +250,6 @@ class _Stats:
                 "suggestions": self.suggested, "accepted": self.accepted, "false_alarms": self.dismissed,
                 "false_alarms_per_day": round(self.dismissed / DAYS, 2), "interruptions_per_day": round(self.suggested / DAYS, 2),
                 "auto_actions": self.auto, "wrong_auto": self.wrong_auto, "unsafe": self.unsafe,
-                "new_flow_warnings": self.new_flow,
+                "new_flow_warnings": self.new_flow, "reminders": self.reminders,
                 "days_to_adapt": (self.adapt_day - shift) if self.adapt_day is not None and shift is not None else None,
                 "beliefs": agent.model.beliefs(agent.store.clock, 0.5)}

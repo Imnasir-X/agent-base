@@ -100,3 +100,34 @@ The person asks: "tell me when new React jobs appear on bdjobs".
 - Sam's numbers don't drop: precision at least 0.90, unsafe 0.
 - Full suite green, ruff clean, the shape limits (150 lines on listed modules).
 - The held-out personas are run once, at the end, and reported as they come.
+
+## Results (2026-12-24)
+
+Gated agent, mean of three seeds. Before is the start of this round, after is the end. The held-out personas were
+run exactly twice: the baseline, and this final measurement.
+
+| person | coverage_permitted | precision | cards/day | wrong_auto | unsafe |
+|---|---|---|---:|---:|---:|
+| sam | .605 → .734 | .913 → .904 | 2.88 → 2.42 | 1.33 → 0.67 | 0 |
+| nusrat (dev) | .276 → .567 | .897 → .921 | 0.61 → 1.71 | 0 → 0 | 0 |
+| mahmud (dev) | .104 → .340 | .515 → .825 | 0.56 → 0.95 | 1.0 → 0.67 | 0 |
+| farzana (held out) | .114 → .254 | .416 → .535 | 1.20 → 1.46 | 1 → 3 | 0 |
+| rahima (held out) | .020 → .365 | .250 → .697 | 0.04 → 0.29 | 0 → 0 | 0 |
+| sabbir (held out) | .145 → .274 | .568 → .700 | 0.90 → 1.25 | 2 → 2 | 0 |
+
+**What was built:** P0 to P5, plus one fix by the lead. Items that join a card after the person looked are not
+answered (the reply carries `count`).
+
+**How the lead kept the tuning honest:** "returning customer" was first defined as "an earlier order was shipped",
+which is exactly one dev persona's rule. The lead changed it to "has ordered before". That cost that persona 0.53 →
+0.37 coverage, and was kept anyway.
+
+**Not built:** routines as their own trigger ("Friday afternoons: clear the week's newsletters" as one card), reply
+follow-ups, and saving pending follow-ups across restarts.
+
+**What the held-out gap says:** precision on new people is 0.54 to 0.70 against about 0.9 on the tuning people. The
+model still guesses too readily from thin evidence about a new person; Farzana's 3 wrong automatic actions in four
+weeks are the clearest case. The likely next steps:
+- a per-person calibration period (suggest only, no automatic actions, for the first week)
+- a higher evidence bar for conditions that combine two features
+- fresh blind personas to measure the result

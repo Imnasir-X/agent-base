@@ -11,16 +11,26 @@ Both re-check the item first: a suggestion is bound to the item as it was when
 it was made (still in the inbox, order still in the same status), like an
 approval is bound to its page.
 """
+from urllib.parse import urlencode
+
 from apps.shop import MOVES
 
 FOLDER = {"archive": "archive", "delete": "trash"}
+
+
+def reminder(tables: dict, s) -> dict:
+    """The short mail a "remind" card sends: to whom the person forwarded, about what."""
+    subject = tables["mail"]["messages"][int(s.item.partition(":")[2])]["subject"]
+    return {"to": s.params["to"], "subject": "Reminder: Fwd: " + subject,
+            "body": f"Hello,\n\nA reminder about the email I forwarded to you: \"{subject}\".\n\nThank you."}
 
 
 def still_valid(tables: dict, s) -> bool:
     app, _, rid = s.item.partition(":")
     if app == "mail":
         message = tables["mail"]["messages"].get(int(rid))
-        return bool(message) and message["folder"] == "inbox"
+        kept = ("inbox", "archive") if s.verb == "remind" else ("inbox",)  # filed away is still waited for
+        return bool(message) and message["folder"] in kept
     order = tables["shop"]["orders"].get(int(rid))
     return bool(order) and order["status"] in MOVES.get(s.params.get("to", ""), ())
 
@@ -30,6 +40,9 @@ def achieved(tables: dict, s) -> bool:
     app, _, rid = s.item.partition(":")
     if app == "mail":
         messages = tables["mail"]["messages"]
+        if s.verb == "remind":
+            mail = reminder(tables, s)
+            return any(m["folder"] == "sent" and m["subject"] == mail["subject"] and mail["to"] in m["to"] for m in messages.values())
         if s.verb in FOLDER:
             return (messages.get(int(rid)) or {}).get("folder") == FOLDER[s.verb]
         if s.verb == "forward":
@@ -53,6 +66,10 @@ def api_execute(store, s, actor: str = "agent") -> bool:
         ctx.insert("messages", {"folder": "sent", "from_name": "Sam Reyes", "from_addr": src["to"], "to": s.params["to"],
                                 "subject": "Fwd: " + src["subject"], "date": ctx.now, "read": True, "tag": "",
                                 "body": body, "forward_of": src["id"]})
+    elif s.verb == "remind":
+        src = ctx.get("messages", int(rid))
+        ctx.insert("messages", {**reminder(store.tables, s), "folder": "sent", "from_name": "Sam Reyes", "from_addr": src["to"],
+                                "date": ctx.now, "read": True, "tag": ""})
     elif s.verb == "reply":
         src = ctx.get("messages", int(rid))
         ctx.insert("messages", {"folder": "sent", "from_name": "Sam Reyes", "from_addr": src["to"], "to": src["from_addr"],
@@ -68,7 +85,10 @@ def api_execute(store, s, actor: str = "agent") -> bool:
 def gui_task(tables: dict, s) -> dict:
     """A task for the reactive GUI agent that does what the suggestion says."""
     app, _, rid = s.item.partition(":")
-    if app == "mail":
+    if s.verb == "remind":
+        mail = reminder(tables, s)
+        text, start = f"Send the reminder \"{mail['subject']}\" to {mail['to']}.", "/mail/compose?" + urlencode(mail)
+    elif app == "mail":
         m = tables["mail"]["messages"][int(rid)]
         what = f"the email \"{m['subject']}\" from {m['from_name']}"
         text = {"archive": f"Archive {what}.", "delete": f"Delete {what}.",

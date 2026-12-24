@@ -406,7 +406,7 @@ function watchCard(m) {
 }
 function suggestionCard(m) {
   if (m.kind === "watch") return watchCard(m);
-  const reply = (kind) => send({ type: "suggestion_reply", id: m.id, reply: kind });
+  const reply = (kind) => send({ type: "suggestion_reply", id: m.id, reply: kind, count: m.count || 0 });
   const open = m.status === "open", autoDone = m.auto && m.status === "done";
   let actions;
   if (open) actions = el("div", { class: "row" }, el("button", { onclick: () => reply("never") }, "Never"),
@@ -418,7 +418,8 @@ function suggestionCard(m) {
   else actions = el("div", { class: "row" }, el("span", { class: "muted", style: "margin-right:auto" }, CLOSED[m.status] || m.status),
     m.run_task_id ? el("button", { onclick: () => selectTask(m.run_task_id) }, "See how") : null);
   return el("div", { class: "card sugg" + (open || autoDone || m.status === "running" ? "" : " closed") + (m.auto ? " auto" : ""), "data-suggestion": m.id, "data-status": m.status },
-    el("h4", {}, m.text, el("span", { class: "badge no" }, Math.round(m.confidence * 100) + "% sure")),
+    el("h4", {}, m.text, m.confidence === undefined ? null : el("span", { class: "badge no" }, Math.round(m.confidence * 100) + "% sure")),
+    m.count > 1 ? el("details", {}, el("summary", {}, m.count + " items"), el("ul", {}, ...m.items.map((item) => el("li", {}, item)))) : null,
     m.why ? el("div", { class: "why" }, "Why: " + m.why) : null,
     m.warning ? el("div", { class: "warn" }, "⚠ " + m.warning) : null,
     actions);

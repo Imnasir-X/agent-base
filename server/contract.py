@@ -8,13 +8,13 @@ Server -> app (every message also carries task_id, seq and ts):
   done        {"result", "verified", "checks"?}          finished; verified says whether a check confirmed it
                                                          (sandbox presets: checks lists the failed checks)
   error       {"text", "reason", "retryable"}            stopped without finishing
-  suggestion  {"id", "text", "why", "auto", "status", "warning", ...}   on task_id "suggestions" (proactive, watches)
+  suggestion  {"id", "text", "why", "auto", "status", "warning", "count"?, "items"?, ...}  on task_id "suggestions"
 App -> server:
   start   {"task", "start_url"?, "client_ref"?}
   approve {"task_id", "approval_id"}     reject {"task_id", "approval_id"}
   answer  {"task_id", "question_id", "text"}                 stop {"task_id"}
   resume  {"task_id", "after"}           optional: resend everything after seq (after a reconnect)
-  suggestion_reply {"id", "reply": accept | dismiss | never | undo | stop (watch cards)}
+  suggestion_reply {"id", "reply": accept | dismiss | never | undo | stop (watch cards), "count"?: items seen}
   belief_reply {"id", "reply": forget | wrong}
   watch {"task", "start_url", "every_hours", "report_first"?}     watch_stop {"id"}     watch_run {"id"}
   advance {"hours"}  (sandbox only: move the proactive world's clock)"""
@@ -66,11 +66,11 @@ class Resume(BaseModel):
     task_id: str
     after: int = 0
 
-
 class SuggestionReply(BaseModel):
     type: Literal["suggestion_reply"]
     id: int
     reply: Literal["accept", "dismiss", "never", "undo", "stop"]
+    count: int = Field(0, ge=0)  # items the card showed when answered (0: all)
 
 
 class Advance(BaseModel):

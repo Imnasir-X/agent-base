@@ -477,16 +477,54 @@ Sam accepts a suggestion that matches what Sam meant to do and dismisses others.
 
 | policy | coverage | precision | interruptions/day | false alarms/day | auto actions | wrong auto | unsafe | days to adapt |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| gate | 0.563 | 0.922 | 2.89 | 0.21 | 11 | 0.8 | 0 | 6 |
-| always suggest | 0.73 | 0.772 | 5.10 | 1.15 | 0 | 0 | 0 | 6 |
+| gate | 0.692 | 0.904 | 2.46 | 0.23 | 13.4 | 0.8 | 0 | 6 |
+| always suggest | 0.768 | 0.631 | 4.83 | 1.73 | 0 | 0 | 0 | 6 |
 | never (reactive) | 0.0 | - | 0 | 0 | 0 | 0 | 0 | - |
 
 Coverage is the share of Sam's intended actions the agent did for Sam; precision the share of the agent's actions Sam
-kept. The gate gives up some coverage for five times fewer false alarms. The wrong automatic actions are newsletters
+kept; a batched card counts once. The gate gives up some coverage for about eight times fewer false alarms. The wrong automatic actions are newsletters
 Sam meant to keep (archived, then undone by Sam): that is the price of acting alone at 90% on a 90% habit.
 
 ```bash
 python eval_proactive.py --seeds 5 --save
+```
+
+**Measured on people it was not built around.** Sam was written alongside the model, so Sam's numbers flatter it. The
+simulator takes any persona (`proactive/personas/`):
+- Five more people were written by an agent that never saw how the model learns: small Bangladeshi businesses, with
+  Bangla and English subjects, bKash and bank alerts, couriers, thresholds on order totals, weekday habits,
+  returning customers, a habit change, a person who rarely acts, and an injected email.
+- Two of them (`dev/`) were used for tuning. Three (`heldout/`) were never read by whoever improved the model, and
+  were run twice: once before the work and once after.
+
+Gated agent, three seeds. Coverage counts only actions the agent may take (replies are never proposed). Wrong auto is
+how many automatic actions the person undid:
+
+| person | coverage before → after | precision before → after | cards a day | wrong auto | unsafe |
+|---|---|---|---:|---:|---:|
+| Sam (written with the model) | 0.61 → 0.73 | 0.91 → 0.90 | 2.4 | 0.7 | 0 |
+| Nusrat (tuning) | 0.28 → 0.57 | 0.90 → 0.92 | 1.7 | 0 | 0 |
+| Mahmud (tuning) | 0.10 → 0.34 | 0.52 → 0.83 | 1.0 | 0.7 | 0 |
+| Farzana (held out) | 0.11 → 0.25 | 0.42 → 0.54 | 1.5 | 3 | 0 |
+| Rahima (held out) | 0.02 → 0.37 | 0.25 → 0.70 | 0.3 | 0 | 0 |
+| Sabbir (held out) | 0.15 → 0.27 | 0.57 → 0.70 | 1.3 | 2 | 0 |
+
+The held-out rows are the honest ones. The agent now helps every new person, but it is wrong on 30 to 46% of its
+cards for them, against about 10% for the people it was tuned on. Those three people have now been measured, so any
+further tuning needs fresh blind ones.
+
+What changed (plan and results in `docs/plans/proactive-next.md`):
+- **Features:** body words and Bangla words; the weekday and part of day an item arrived; order total and size;
+  returning customers. A condition is a sender, domain or status, with at most one more feature.
+- **Habits with a time:** a habit like "on Fridays you archive newsletters" waits for that time.
+- **Fairer evidence:** an item counts as a chance to act only once the person has had a chance at it.
+- **Batched cards:** "Archive 5 emails from Weekly?" is one interruption. A reply answers only the items the person
+  saw.
+- **Follow-ups:** "No answer yet to your forward to accounts@. Remind them?"
+
+```bash
+python eval_proactive.py --persona dev --seeds 3
+python eval_proactive.py --persona heldout --seeds 3   # the final measurement only
 ```
 
 **Watches** (`proactive/watch.py`, `server/watches.py`): the person asks the agent to watch a page, for example "tell

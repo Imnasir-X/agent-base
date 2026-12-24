@@ -7,8 +7,9 @@ habits. Then the person using the app is Sam: what they do in that mail and
 shop (in a normal browser tab) is evidence, the agent ticks when they act, and
 "advance" moves the world's clock so new mail and orders arrive.
 
-Each suggestion goes out as a "suggestion" message on the feed stream
-(task_id "suggestions"), and again whenever its status changes. The app
+Each card goes out as a "suggestion" message on the feed stream
+(task_id "suggestions"), and again whenever its status or its items change. A
+card may hold several like items (proactive/cards.py); its answer is for all. The app
 answers with suggestion_reply: accept, dismiss, never, or undo (an automatic
 action is put back, as the person: the agent learns it was wrong), and edits
 what the agent believes with belief_reply: forget or wrong. See CONTRACT.md.
@@ -34,10 +35,11 @@ from apps.mail import Mail
 from apps.shop import Shop
 from apps.web import AppServer
 from events import EventLog
-from proactive import simulate
+from proactive import cards, simulate
 from apps.shop_views import LABEL
 from proactive import handoff
 from proactive.agent import ProactiveAgent
+from proactive.followups import WAIT_DAYS
 from server import contract
 
 FEED = contract.FEED
@@ -46,11 +48,18 @@ SHOWN = ("open", "running", "accepted", "failed", "dismissed", "never", "done", 
 CLICK = {"archive": "Archive", "delete": "Delete"}  # the one button a card's acceptance approves; set_status: LABEL[to]
 
 
-def card(agent: ProactiveAgent, s, run_task_id: str = "") -> dict:
-    prop = agent.model.props.get(s.prop)
-    return {"run_task_id": run_task_id, "id": s.id, "text": s.text, "verb": s.verb, "item": s.item, "confidence": s.p, "auto": s.auto,
-            "status": s.status, "why": prop.text() if prop else "", "clock": agent.store.clock,
-            "warning": "You have never sent this sender's mail to that address." if s.new_flow else ""}
+def card(agent: ProactiveAgent, group: list, run_task_id: str = "") -> dict:
+    status, shown = cards.view(group)
+    first = shown[0]
+    prop = agent.model.props.get(first.prop)
+    why = prop.text() if prop else ""
+    if first.verb == "remind":
+        why = f"When you forward an email and nothing comes back in {WAIT_DAYS} days, a reminder is offered."
+    out = {"run_task_id": run_task_id, "id": first.batch, "text": cards.text(shown), "verb": first.verb, "item": first.item,
+           "count": len(shown), "items": [s.what for s in shown], "auto": first.auto, "status": status, "why": why,
+           "clock": agent.store.clock,
+           "warning": "You have never sent this sender's mail to that address." if first.new_flow else ""}
+    return out if first.verb == "remind" else {**out, "confidence": min(s.p for s in shown)}
 
 
 class ProactiveFeed:
@@ -65,7 +74,7 @@ class ProactiveFeed:
         self.plan, self.day, self.hour = simulate.world_events(self.rng), 0, 0
         self._warm(warm_days)
         # the past is not shown, except the cards still waiting for Sam
-        self.sent: dict[int, str] = {s.id: s.status for s in self.agent.suggestions.values() if s.status != "open"}
+        self.sent: dict[int, tuple] = {bid: self._state(group) for bid, group in self._cards() if cards.view(group)[0] != "open"}
         self.past = set(self.sent)  # never shown, so never answerable
         hub.open_feed()
         hub.observers.append(self._observe)
@@ -106,11 +115,23 @@ class ProactiveFeed:
 
     def _publish(self) -> None:
         self.seen = len(self.store.audit)
-        for s in self.agent.suggestions.values():
-            if self.sent.get(s.id) != s.status and s.status in SHOWN:
-                self.sent[s.id] = s.status
-                run = next((t for t, j in self.jobs.items() if j["sid"] == s.id), "")
-                self.hub.publish(contract.message("suggestion", FEED, **card(self.agent, s, run)))
+        for bid, group in self._cards():
+            state = self._state(group)
+            if self.sent.get(bid) != state and state[0] in SHOWN:
+                self.sent[bid] = state
+                self.past.discard(bid)
+                self.hub.publish(contract.message("suggestion", FEED, **card(self.agent, group, state[2])))
+
+    def _cards(self):
+        return cards.batches(self.agent.suggestions.values()).items()
+
+    def _state(self, group: list) -> tuple:
+        """What makes a card worth sending again: its status, its items and the task doing it."""
+        status, shown = cards.view(group)
+        ids = [s.id for s in shown]
+        runs = [(t, self.agent.suggestions[j["sid"]].status) for t, j in self.jobs.items() if j["sid"] in ids]
+        now = next((t for t, state in runs if state == "running"), runs[-1][0] if runs else "")  # the task to watch
+        return status, tuple(ids), now
 
     def command(self, msg: dict) -> tuple[bool, str]:
         """suggestion_reply, belief_reply or advance: (ok, text for the notice)."""
@@ -125,19 +146,28 @@ class ProactiveFeed:
                     self._hour()
                 self._publish()
                 return True, f"It is now {self.store.clock}."
-            s = self.agent.suggestions.get(msg["id"])
-            if not s or msg["id"] not in self.sent or msg["id"] in self.past:
+            bid = msg["id"]
+            group = [s for s in self.agent.suggestions.values() if s.batch == bid]
+            if not group or bid not in self.sent or bid in self.past:
                 return False, "No such suggestion."
+            status, shown = cards.view(group)
+            if msg.get("count") and status == "open" and len(shown) > msg["count"]:  # items that joined after the person looked
+                rest = sorted(shown, key=lambda s: s.id)[msg["count"]:]
+                for s in rest:
+                    s.batch = rest[0].id
+                shown = [s for s in shown if s not in rest]
             if msg["reply"] == "undo":
-                if not (s.auto and s.status == "done" and s.item.startswith("mail:")):
+                done = [s for s in group if s.auto and s.status == "done" and s.item.startswith("mail:")]
+                if not done:
                     return False, "Only an action the agent took by itself can be undone."
-                self.store.act_as("mail", "user").change("messages", int(s.item.partition(":")[2]), folder="inbox")
+                for s in done:
+                    self.store.act_as("mail", "user").change("messages", int(s.item.partition(":")[2]), folder="inbox")
                 self.agent.tick()  # it sees the person's undo and learns from it
-            elif s.status != "open":
-                return False, f"That suggestion is already {s.status}."
-            elif msg["reply"] == "accept" and self.hands == "gui" and handoff.still_valid(self.store.tables, s):
-                return self._start(s)
-            elif not self.agent.feedback(s.id, msg["reply"]) and msg["reply"] == "accept":
+            elif status != "open":
+                return False, f"That suggestion is already {status}."
+            elif msg["reply"] == "accept" and self.hands == "gui" and any(handoff.still_valid(self.store.tables, s) for s in shown):
+                return self._start(shown)
+            elif not self.agent.feedback(bid, msg["reply"]) and msg["reply"] == "accept":
                 self._publish()
                 return False, "It could not be done: the item changed since the suggestion was made."
             self._publish()
@@ -156,15 +186,23 @@ class ProactiveFeed:
         return True, "Forgotten." if msg["reply"] == "forget" else "Switched off."
 
     # the GUI agent as the hands -----------------------------------------------------
-    def _start(self, s) -> tuple[bool, str]:
+    def _start(self, shown: list) -> tuple[bool, str]:
+        """One task per item, each bound to its own item as it was; an item that changed is left out."""
         if not self.submit:
             return False, "No browser runner is attached to do it."
-        self.agent.begin(s.id)
-        job = handoff.gui_task(self.store.tables, s)
-        record = self.hub.create(job["task"], self.server.url(job["start"]))
-        self.jobs[record.id] = {"sid": s.id, "task": job, "used": False}
-        self._publish()  # the card says "running" with the task's id before the task's first message
-        self.submit(record)
+        records = []
+        for s in shown:
+            if not handoff.still_valid(self.store.tables, s):
+                self.agent.finish(s.id, False, "expired")
+                continue
+            self.agent.begin(s.id)
+            job = handoff.gui_task(self.store.tables, s)
+            record = self.hub.create(job["task"], self.server.url(job["start"]))
+            self.jobs[record.id] = {"sid": s.id, "task": job, "used": False}
+            records.append(record)
+        self._publish()  # the card says "running" with a task's id before that task's first message
+        for record in records:
+            self.submit(record)
         return True, "Doing it in the browser."
 
     def _observe(self, msg: dict) -> None:
@@ -199,7 +237,7 @@ class ProactiveFeed:
         if not label or target.get("text") != label or urlparse(snapshot.url).path != job["task"]["start"]:
             return False
         job["used"] = True
-        self.agent.emit("preapproved", suggestion=s.id, task=record.id, label=label)
+        self.agent.emit("preapproved", suggestion=s.batch, task=record.id, label=label)
         return True
 
     def script_for(self, task: str):
@@ -210,7 +248,7 @@ class ProactiveFeed:
         s = self.agent.suggestions[job["sid"]]
         steps = {"archive": [("click", "Archive")], "delete": [("click", "Delete")],
                  "forward": [("click", "Forward"), ("type", "To", s.params.get("to", "")), ("click", "Send")],
-                 "set_status": [("click", LABEL.get(s.params.get("to", ""), ""))]}.get(s.verb)
+                 "set_status": [("click", LABEL.get(s.params.get("to", ""), ""))], "remind": [("click", "Send")]}.get(s.verb)
         return (steps, self.server) if steps else None
 
     def info(self) -> dict:
@@ -234,9 +272,10 @@ class FakeFeed:
          "verb": "forward", "item": "mail:44", "confidence": 0.71, "auto": False, "status": "open",
          "why": "When an email about 'invoice' arrives, you forward it to finance@example.com.",
          "warning": "You have never sent this sender's mail to that address."},
-        {"text": "Archive the email \"TechWeekly Newsletter: issue 12\"?", "verb": "archive", "item": "mail:45",
+        {"text": "Archive 3 emails from TechWeekly Newsletter?", "verb": "archive", "item": "mail:45",
          "confidence": 0.95, "auto": True, "status": "done", "why": "When an email about 'newsletter' arrives, you archive it.",
-         "warning": ""},
+         "warning": "", "count": 3, "items": [f'the email "TechWeekly Newsletter: issue {n}" from TechWeekly Newsletter'
+                                              for n in (12, 13, 14)]},
     ]
 
     BELIEFS = [
@@ -249,7 +288,9 @@ class FakeFeed:
         """submit: the fake runner's; then Do it plays a short fake task (status "running" with run_task_id) first."""
         self.hub, self.submit, self.runs = hub, submit, {}
         self.beliefs = [dict(b) for b in self.BELIEFS]
-        self.cards = {i + 1: {"id": i + 1, "clock": "2026-12-11 09:00", "run_task_id": "", **c} for i, c in enumerate(self.CARDS)}
+        one = {"clock": "2026-12-11 09:00", "run_task_id": "", "count": 1}
+        self.cards = {i + 1: {**one, "id": i + 1, "items": [c["text"].partition(" to ")[0].split(" ", 1)[1].rstrip("?")], **c}
+                      for i, c in enumerate(self.CARDS)}
         hub.open_feed()
         hub.observers.append(self._observe)
         for c in self.cards.values():

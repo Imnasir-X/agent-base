@@ -83,6 +83,25 @@ def test_accept_dismiss_and_never(feed):
     assert feed.command({"type": "suggestion_reply", "id": 1, "reply": "accept"}) == (False, "No such suggestion.")  # the past
 
 
+def test_a_batch_card_publishes_its_items_and_one_reply_answers_all(feed):
+    feed, hub = feed
+    now = feed.store.clock
+    with feed.lock:
+        prop = next(iter(feed.agent.model.props))
+        rids = [m["id"] for m in feed.store.tables["mail"]["messages"].values() if m["folder"] == "inbox"][:3]
+        first = feed.agent._offer(f"mail:{rids[0]}", "archive", {}, 0.8, prop, "Archive it?", now)
+        feed._publish()
+        for rid in rids[1:]:
+            feed.agent._offer(f"mail:{rid}", "archive", {}, 0.7, prop, "Archive it?", now, joins=first.id)
+        feed._publish()
+    sent = [m for m in hub.since(contract.FEED) if m["id"] == first.id]
+    assert [m["count"] for m in sent] == [1, 3]  # the same card again, grown
+    assert len(sent[-1]["items"]) == 3 and sent[-1]["text"].startswith("Archive 3 emails") and sent[-1]["confidence"] == 0.7
+    assert feed.command({"type": "suggestion_reply", "id": first.id, "reply": "accept"}) == (True, "Done.")
+    assert cards(hub)[first.id]["status"] == "accepted" and cards(hub)[first.id]["count"] == 3
+    assert all(feed.store.tables["mail"]["messages"][rid]["folder"] == "archive" for rid in rids)
+
+
 def test_the_person_doing_it_themselves_closes_the_card(feed):
     feed, hub = feed
     spam = next(c for c in cards(hub).values() if c["verb"] == "delete")
@@ -169,3 +188,19 @@ def test_the_fake_feed_plays_a_task_when_a_runner_is_attached(tmp_path):
     assert wait_for(lambda: [m for m in hub.since(contract.FEED) if m["id"] == 1][-1]["status"] == "accepted")
     assert hub.get(running["run_task_id"]).status == "done"
     runner.close()
+
+
+def test_a_reply_answers_only_the_items_the_person_saw(feed):
+    feed, hub = feed
+    now = feed.store.clock
+    with feed.lock:
+        prop = next(iter(feed.agent.model.props))
+        rids = [m["id"] for m in feed.store.tables["mail"]["messages"].values() if m["folder"] == "inbox"][:3]
+        first = feed.agent._offer(f"mail:{rids[0]}", "archive", {}, 0.8, prop, "Archive it?", now)
+        feed.agent._offer(f"mail:{rids[1]}", "archive", {}, 0.8, prop, "Archive it?", now, joins=first.id)
+        feed._publish()  # the person sees "Archive 2 emails?"
+        late = feed.agent._offer(f"mail:{rids[2]}", "archive", {}, 0.8, prop, "Archive it?", now, joins=first.id)
+    assert feed.command({"type": "suggestion_reply", "id": first.id, "reply": "accept", "count": 2}) == (True, "Done.")
+    folders = [feed.store.tables["mail"]["messages"][rid]["folder"] for rid in rids]
+    assert folders == ["archive", "archive", "inbox"]
+    assert cards(hub)[late.id]["status"] == "open" and cards(hub)[late.id]["count"] == 1  # a card of its own

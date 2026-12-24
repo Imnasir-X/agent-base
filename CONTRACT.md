@@ -131,21 +131,33 @@ mode as three canned cards.
 
 | field | meaning |
 |---|---|
-| `id` (int) | the suggestion; the same `id` comes again whenever its `status` changes: replace the card |
-| `text` | the question to show: "Forward the email "Invoice BT-420" from Bean Traders to accounts@example.com?" |
+| `id` (int) | the card; the same `id` comes again whenever its `status` or its items change: replace the card |
+| `text` | the question to show: "Forward the email "Invoice BT-420" from Bean Traders to accounts@example.com?", or for several items "Archive 5 emails from TechWeekly Newsletter?" |
+| `count` (int), `items` (list of strings) | how many items the card is about, and each one's description; show the list collapsed when `count` is over 1 |
 | `why` | the learned habit behind it: "When an email about 'invoice' arrives, you forward it to accounts@example.com." |
-| `confidence` | 0 to 1: how sure the agent is that this is what you would do |
+| `confidence` | 0 to 1: how sure the agent is that this is what you would do (the least sure item of the card); absent on `remind` cards |
 | `warning` | not empty when the action moves information somewhere it never went before: show it prominently |
 | `auto` (bool) | the agent already did it by itself (only reversible actions, only when very sure) |
 | `status` | `open` (show Do it / Not now / Never); `running` (Do it was pressed and a task is doing it: show "Watch it"); `done` (with `auto`: show Undo); or closed: `accepted`, `failed` (the task ended but nothing changed), `dismissed`, `never`, `undone`, `expired`, `done_by_person` |
 | `run_task_id` | the task doing it after Do it (empty before): an ordinary task, with its live browser, approval cards and result. Open its chat for "Watch it" or "See how" |
-| `verb`, `item`, `clock` | the action, the item it is about (`mail:41`, `shop:1067`) and the world's time |
+| `verb`, `item`, `clock` | the action (`archive`, `delete`, `forward`, `set_status`, `remind`), the item it is about (`mail:41`, `shop:1067`; the first one when `count` is over 1) and the world's time |
+
+**One card, several items.** Items with the same action and the same learned habit share one card while it is open: a
+new one joins it, and the card is sent again with a higher `count`. An item you handle yourself leaves it. One
+`suggestion_reply` answers the whole card as the person saw it. Send the card's `count`: items that joined it after that
+are not answered, and come back as a new card. Then: `accept` acts on every item that has not changed since it was offered (with
+a browser, one task per item, one after another; `run_task_id` is the one to watch now), `dismiss` and `never` count once, and `undo` puts every item
+of an automatic card back. A forward that carries a `warning` is never grouped.
+
+**Reminders** (`verb` `remind`): you forwarded an email and, 3 days later, nothing has arrived from that recipient or
+about that subject: "No answer yet to your forward of "Invoice 12" to accounts@example.com. Remind them?" `accept` sends
+a short reminder mail; `never` stops reminders for that recipient until the server restarts. `item` is the email you forwarded.
 
 The app answers with:
 
 | type | fields | when |
 |---|---|---|
-| `suggestion_reply` | `id`, `reply`: `accept` \| `dismiss` \| `never` \| `undo` \| `stop` | Do it, Not now, Never (stop suggesting this habit), Undo (only on an `auto` card that is `done`). `stop` is for watch cards only |
+| `suggestion_reply` | `id`, `reply`: `accept` \| `dismiss` \| `never` \| `undo` \| `stop`, `count`? (the card's `count` as shown) | Do it, Not now, Never (stop suggesting this habit), Undo (only on an `auto` card that is `done`). `stop` is for watch cards only |
 | `belief_reply` | `id` (string, a belief's `id`), `reply`: `forget` \| `wrong` | "What it has learned": Forget drops the evidence behind it (it can be learned again), Wrong switches it off for good |
 | `advance` | `hours` (1 to 72) | sandbox only: move Sam's world's clock, so new mail and orders arrive |
 
@@ -165,8 +177,9 @@ Each is answered by a `notice` with `task_id` `"suggestions"`: `ok: true` and a 
 {"type": "suggestion", "task_id": "suggestions", "seq": 3, "ts": 1797966286.74, "id": 30, "status": "open",
  "text": "Forward the email \"Invoice BT-420 for coffee beans\" from Bean Traders to accounts@example.com?",
  "why": "When an email about 'invoice' arrives, you forward it to accounts@example.com.", "confidence": 0.86,
- "warning": "", "auto": false, "verb": "forward", "item": "mail:80", "clock": "2026-12-11 11:00"}
-{"type": "suggestion_reply", "id": 30, "reply": "accept"}
+ "warning": "", "auto": false, "verb": "forward", "item": "mail:80", "clock": "2026-12-11 11:00", "count": 1,
+ "items": ["the email \"Invoice BT-420 for coffee beans\" from Bean Traders"]}
+{"type": "suggestion_reply", "id": 30, "reply": "accept", "count": 1}
 ```
 
 A `belief_reply` notice also carries `beliefs`, the list as it is now (the same shape as in `GET /proactive`): replace

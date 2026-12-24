@@ -141,6 +141,11 @@ def test_suggestion_cards(page):
     assert page.locator("[data-suggestion]").count() == 3
     assert "never sent this sender's mail" in page.inner_text("[data-suggestion='2']")
     assert "Why: When an email from karim@" in page.inner_text("[data-suggestion='1']")
+    assert page.locator("[data-suggestion='1'] details").count() == 0  # one item: no list
+    batch = page.locator("[data-suggestion='3'] details")
+    assert batch.locator("summary").inner_text() == "3 items" and not batch.locator("li").first.is_visible()
+    batch.locator("summary").click()
+    assert batch.locator("li").count() == 3 and batch.locator("li").first.is_visible()
     assert "What it has learned" in page.inner_text("#pane") and page.locator(".belief").count() == 2
     page.click("[data-suggestion='1'] button.primary")  # Do it: a task does it, and the card links to it
     page.wait_for_selector("[data-suggestion='1'][data-status=accepted]")

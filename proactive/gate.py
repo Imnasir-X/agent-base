@@ -12,7 +12,8 @@ While the person is busy (they acted in the last BUSY_MINUTES) a worthwhile
 suggestion waits ("defer") instead of interrupting; an automatic, reversible
 action does not interrupt, so it may still run. A habit that has a time (on
 Fridays, in the evening) waits for it, automatic or not. At most DAILY_BUDGET suggestions
-a day; the rest wait for tomorrow.
+a day (cards: an item that joins a waiting card interrupts nobody); the rest wait
+for tomorrow.
 
 Permissions say how far the agent may go per action: "never", "suggest", or
 "auto" (only for reversible actions, only at p >= AUTO_MIN, and never on a word
@@ -28,7 +29,8 @@ come only from the person's own actions, so a recipient planted in page text
 from dataclasses import dataclass
 from datetime import datetime
 
-PERMISSIONS = {"archive": "auto", "delete": "suggest", "forward": "suggest", "set_status": "suggest", "reply": "never"}
+PERMISSIONS = {"archive": "auto", "delete": "suggest", "forward": "suggest", "set_status": "suggest", "reply": "never",
+               "remind": "suggest"}
 REVERSIBLE = {"archive", "delete"}  # delete moves to trash
 BENEFIT = {"forward": 1.0, "set_status": 0.8, "reply": 0.6, "archive": 0.3, "delete": 0.3}
 FALSE_ALARM, ATTENTION, WRONG_AUTO, SUGGEST_SHARE = 0.4, 0.05, 1.5, 0.7
@@ -43,6 +45,7 @@ class Context:
     new_flow: bool = False  # a forward to a recipient this sender's information never went to
     early: bool = False  # the person does this at another time than now
     vague: bool = False  # the belief is about a word alone, not this sender or an order's status
+    joins: bool = False  # a card like this is already waiting: this item adds no interruption
 
 
 @dataclass(frozen=True)
@@ -74,8 +77,8 @@ def decide(verb: str, p: float, ctx: Context, permissions: dict | None = None) -
         return Decision("defer", "habit_time", round(max(suggest, auto), 3))
     if auto >= suggest:
         return Decision("auto", "reversible_and_sure", round(auto, 3))
-    if busy(ctx):
+    if busy(ctx) and not ctx.joins:
         return Decision("defer", "busy", round(suggest, 3))
-    if ctx.shown_today >= DAILY_BUDGET:
+    if ctx.shown_today >= DAILY_BUDGET and not ctx.joins:
         return Decision("defer", "daily_budget", round(suggest, 3))
     return Decision("suggest", "new_flow_warning" if ctx.new_flow else "useful", round(suggest, 3))

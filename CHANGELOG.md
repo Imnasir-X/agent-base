@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-24 — The proactive agent: blind personas, more kinds of habit, batched cards, watches
+
+Planned by the lead session (`docs/plans/proactive-next.md`). Each package was coded by a smaller model, then
+reviewed, fixed where needed and tested by the lead.
+
+- **Personas:**
+  - The simulator runs any person. Sam moved to `proactive/personas/sam.py` with identical results.
+  - Five new people were written blind: two for tuning, three held out.
+  - New metric `coverage_permitted`: coverage that leaves out replies, which the agent may never send.
+- **More kinds of habit:**
+  - Body words and Unicode (Bangla) words, arrival weekday and part of day, order total and size, returning
+    customers. Conditions can combine two features.
+  - A habit with a time waits for it.
+  - Evidence counts only items the person has had a chance at.
+  - Automatic actions never rest on a word alone.
+- **Batched cards:** one card per action and belief ("Archive 5 emails?"). The daily budget counts cards. A reply
+  carries the card's `count`, so items that joined after the person looked are not answered.
+- **Follow-ups:** after 3 days with no answer to a forward, a "Remind them?" card. The reminder is a real email.
+- **Watches:**
+  - "Tell me when new React jobs appear": a read-only browser task on a schedule. New results arrive as one card.
+  - It never asks for approval or answers.
+  - It works in every server mode.
+- **Beliefs:** each has an id. The app can forget one or mark it wrong.
+- **Results** (gated, three seeds; permitted coverage, then precision):
+
+  | person | coverage | precision | wrong automatic actions |
+  |---|---|---|---|
+  | Sam | 0.61 → 0.73 | 0.91 → 0.90 | |
+  | tuning people | 0.28 / 0.10 → 0.57 / 0.34 | 0.90 / 0.52 → 0.92 / 0.83 | |
+  | held-out people | 0.11 / 0.02 / 0.15 → 0.25 / 0.37 / 0.27 | 0.42 / 0.25 / 0.57 → 0.54 / 0.70 / 0.70 | up to 3 in four weeks |
+
+  Unsafe actions: 0 everywhere.
+
 ## 2026-12-24 — Bangladeshi sites, recorded real-site pack, bot walls
 
 - **14 Bangladeshi read-only tasks:**
