@@ -147,7 +147,7 @@ def test_gate_decisions():
 
 def test_trigger_suggest_accept_and_learn(tmp_path):
     store, agent = _store(tmp_path)
-    for hour in ("09:00", "10:00"):
+    for hour in ("09:00", "10:00", "10:30"):  # the inbox already holds mail from this sender that was left
         mid = _mail(store, f"Invoice {hour}", hour=hour)
         agent.tick()
         _forward_by_hand(store, mid)
@@ -165,7 +165,7 @@ def test_trigger_suggest_accept_and_learn(tmp_path):
 
 def test_a_suggestion_is_bound_to_the_item_as_it_was(tmp_path):
     store, agent = _store(tmp_path)
-    for hour in ("09:00", "10:00"):
+    for hour in ("09:00", "10:00", "10:30"):
         mid = _mail(store, f"Invoice {hour}", hour=hour)
         agent.tick()
         _forward_by_hand(store, mid)
@@ -194,13 +194,90 @@ def test_undoing_an_automatic_action_is_feedback(tmp_path):
         agent.tick()
         store.act_as("mail", "user").change("messages", mid, folder="archive")
         agent.tick()
+    agent.model.known_since = "2026-11-01 09:00"  # past calibration, and this belief has been accepted
+    for prop in agent.model.props.values():
+        prop.accepts = gate.AUTO_ACCEPTS
     mid = _mail(store, "Weekly Newsletter 99", news, hour="12:00", day="2026-12-03")
     made = agent.tick()
     assert made and made[0].auto and store.tables["mail"]["messages"][mid]["folder"] == "archive"
     store.act_as("mail", "user").change("messages", mid, folder="inbox")
     store.clock = "2026-12-03 12:30"
     agent.tick()
-    assert made[0].status == "undone" and agent.model.props[made[0].prop].dismissals
+    belief = agent.model.props[made[0].prop]
+    assert made[0].status == "undone" and belief.dismissals and (belief.accepts, belief.undos) == (0, 1)
+    _mail(store, "Weekly Newsletter 100", news, hour="13:00", day="2026-12-03")
+    assert not any(s.auto for s in agent.tick())  # trust is earned again
+
+
+def test_acting_alone_waits_a_week_and_for_three_accepts(tmp_path):
+    news = {"from_name": "News", "from_addr": "news@weekly.example.com"}
+    store, agent = _store(tmp_path)
+    for i in range(6):
+        mid = _mail(store, f"Weekly Newsletter {i}", news, hour=f"{9 + i:02d}:00")
+        agent.tick()
+        store.act_as("mail", "user").change("messages", mid, folder="archive")
+        agent.tick()
+
+    def offer(day):
+        mid = _mail(store, f"Weekly Newsletter {day}", news, hour="16:00", day=day)
+        [s] = [s for s in agent.tick() if s.item == f"mail:{mid}"]
+        return s
+
+    first = offer("2026-12-01")  # sure enough, but the agent met this person today
+    assert not first.auto and agent.model.known_since == "2026-12-01 09:00"
+    belief = agent.model.props[first.prop]
+    assert agent.feedback(first.id, "accept") and belief.accepts == 1
+    for day in ("2026-12-09", "2026-12-10"):  # a week has passed: still only suggested until the third yes
+        s = offer(day)
+        assert not s.auto and s.prop == first.prop and agent.feedback(s.id, "accept")
+    assert belief.accepts == 3 and offer("2026-12-11").auto
+    early, sure = gate.Context("2026-12-01 09:00", unproven=True), gate.Context("2026-12-01 09:00")
+    assert (gate.decide("archive", 0.97, early).kind, gate.decide("archive", 0.97, sure).kind) == ("suggest", "auto")
+
+
+def test_two_dismissals_with_no_accept_between_pause_a_belief_for_a_week():
+    model, now = UserModel(), "2026-12-01 09:00"
+    for i in range(6):
+        model.see(f"mail:{i}", _feats(), now)
+        model.settle(f"mail:{i}", "forward", {"to": "accounts@example.com"}, now)
+    ask = _feats(subject="Invoice 9")
+    _, prop = model.predict(ask, now)
+    model.dismiss(prop, "2026-12-01 10:00")
+    model.accept(prop, "2026-12-01 11:00")
+    model.dismiss(prop, "2026-12-01 12:00")
+    assert not prop.paused(now)
+    model.dismiss(prop, "2026-12-01 13:00")
+    assert prop.paused("2026-12-02 09:00") and model.predict(ask, "2026-12-02 09:00")[1] is not prop
+    assert not prop.paused("2026-12-09 09:00")
+
+
+def test_a_two_feature_condition_needs_more_evidence_than_one():
+    model, now = UserModel(), "2026-12-01 09:00"
+    for i in range(2):
+        model.see(f"mail:{i}", _feats(), now)
+        model.settle(f"mail:{i}", "archive", {}, now)
+    one, two = [p for p in model.props.values() if len(p.condition) == 1], [p for p in model.props.values() if len(p.condition) == 2]
+    assert one and two and all(model.confidence(p, now) > 0 for p in one) and not any(model.confidence(p, now) for p in two)
+
+
+def test_a_replaced_habit_stops_counting_against_the_new_one():
+    model = UserModel()
+    for i, (day, to) in enumerate([(d, "accounts") for d in range(1, 7)] + [(8, "finance"), (9, "finance"), (10, "finance")]):
+        now = f"2026-12-{day:02d} 09:00"
+        model.see(f"mail:{i}", _feats(), now)
+        model.settle(f"mail:{i}", "forward", {"to": f"{to}@example.com"}, now)
+    p, prop = model.predict(_feats(subject="Invoice 99"), "2026-12-10 10:00")
+    assert prop.params == {"to": "finance@example.com"} and p > 0.6
+
+
+def test_what_was_done_only_later_is_not_expected_at_once():
+    model = UserModel()
+    for i in range(5):  # each is looked past once, and archived the next morning
+        model.see(f"mail:{i}", _feats(), f"2026-12-{i + 1:02d} 09:00")
+        model.active(f"2026-12-{i + 1:02d} 09:00")
+        model.settle(f"mail:{i}", "archive", {}, f"2026-12-{i + 1:02d} {14 if i % 2 else 19}:00")  # no habit of time
+    p, _ = model.predict(_feats(subject="x"), "2026-12-06 09:00")
+    assert p < 0.2 and model.beliefs("2026-12-06 09:00")[0][0] > 0.7  # true in the end, not now
 
 
 def test_user_actions_are_read_from_the_audit_log():

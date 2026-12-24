@@ -24,8 +24,18 @@ say urgent go to the partner" and "large orders are not shipped". So "HR mail
 is never forwarded" beats "mail about 'week' is forwarded", while a new
 supplier's first invoice falls back to what the person does with invoices.
 
+That confidence is what the person is told. What the agent decides with is
+stricter. It asks whether they do it at the first chance, not only in the end:
+an action on an item they had already looked past is a success they made wait,
+and it does not count for an item that is new to them (a habit with a window
+accounts for its waiting already). And it takes the Wilson lower bound of that
+record, so two of two is worth less than nine of nine. A condition of two
+features needs CONJUNCTION_SUPPORT sightings, and two dismissals with no accept
+in between pause a belief for PAUSE_DAYS.
+
 Counts decay with a half-life, so a changed habit (invoices now go to finance@)
-overtakes the old one within days. Dismissals lower a proposition for a week;
+overtakes the old one within days: an action they have not repeated since they
+began another one on the same condition no longer counts against the new one. Dismissals lower a proposition for a week;
 "never" switches it and its refinements off for good. Everything is plain JSON,
 so the person can read and edit what the agent believes about them: forget drops
 a belief's evidence (it can be learned again), wrong switches it off like "never".
@@ -44,7 +54,10 @@ HALF_LIFE_DAYS = 10.0
 SETTLE_HOURS = 48
 MIN_TRIALS = 2
 MIN_SUPPORT = 2
-GAIN = 1.5  # log-likelihood a refinement must add over its base to replace it
+CONJUNCTION_SUPPORT = 3  # two features can be fitted to chance more easily than one
+CAUTION = 0.8  # z of the Wilson lower bound the agent decides with
+PAUSE_DAYS = 7
+GAIN = 1.0  # log-likelihood a refinement must add over its base to replace it
 SEP = " -> "  # a proposition's key: its condition, SEP, its action
 
 
@@ -54,6 +67,15 @@ def _hours(later: str, earlier: str) -> float:
 
 def _decay(value: float, since: str, now: str) -> float:
     return value * 0.5 ** (max(0.0, _hours(now, since)) / 24 / HALF_LIFE_DAYS)
+
+
+def lower_bound(successes: float, trials: float, z: float = CAUTION) -> float:
+    """Wilson score interval, lower end: how often this happens, allowing for how little was seen."""
+    if trials <= 0:
+        return 0.0
+    p, z2 = successes / trials, z * z
+    spread = z * math.sqrt(p * (1 - p) / trials + z2 / (4 * trials * trials))
+    return max(0.0, (p + z2 / (2 * trials) - spread) / (1 + z2 / trials))
 
 
 def action_key(verb: str, params: dict) -> str:
@@ -82,6 +104,19 @@ class Proposition:
     dismissals: list = field(default_factory=list)  # times the person dismissed it
     disabled: bool = False
     times: list = field(default_factory=list)  # when the person did it, for habit_window
+    late: float = 0.0  # the part of support that came after they had looked past the item
+    accepts: int = 0  # suggestions of this belief they accepted since the last undo
+    undos: int = 0  # automatic actions of this belief they reversed
+    accepted_at: str = ""
+
+    @property
+    def needed(self) -> int:
+        """Sightings before it is used at all."""
+        return CONJUNCTION_SUPPORT if len(self.condition) > 1 else MIN_SUPPORT
+
+    def paused(self, now: str) -> bool:
+        since = [t for t in self.dismissals if t > self.accepted_at]
+        return len(since) >= 2 and _hours(now, since[-1]) < 24 * PAUSE_DAYS
 
     @property
     def key(self) -> str:
@@ -109,6 +144,8 @@ class UserModel:
         self.judged: dict[str, dict] = {}  # condition key -> {"any" or window: [situations with a chance, updated]}
         self.open: dict[str, dict] = {}  # item key -> its current situation
         self.settled: dict[str, dict] = {}  # item key -> how it settled, so an undo can be retracted
+        self.known_since = ""  # when the agent first watched this person
+        self.acts: set[str] = set()  # every action the person has been seen to take
 
     # perceive -------------------------------------------------------------
     def _add(self, table: dict, key: str, now: str) -> None:
@@ -161,8 +198,10 @@ class UserModel:
         self.settled[item] = {"feats": situation["feats"], "verb": verb, "params": dict(params), "auto": auto}
         here = (now[:10], part_of_day(now))
         passed = sorted({(day, part) for date, day, part in situation["passed"] if (date, part) != here})
+        self.acts.add(action_key(verb, params))
         for cond in conditions(situation["feats"]):
             prop = self.props.setdefault(cond_key(cond) + SEP + action_key(verb, params), Proposition(cond, verb, dict(params)))
+            prop.late = _decay(prop.late, prop.updated or now, now) + bool(passed and not auto)
             prop.support = _decay(prop.support, prop.updated or now, now) + 1
             prop.seen += 1
             prop.updated = now
@@ -177,6 +216,7 @@ class UserModel:
         for cond in conditions(done["feats"]):
             prop = self.props.get(cond_key(cond) + SEP + action_key(done["verb"], done["params"]))
             if prop:
+                prop.late = _decay(prop.late, prop.updated or now, now)
                 prop.support = max(0.0, _decay(prop.support, prop.updated or now, now) - 1)
                 prop.seen = max(0, prop.seen - 1)
                 prop.updated = now
@@ -188,31 +228,45 @@ class UserModel:
         count, since = table.get(key, [0.0, now])
         return _decay(count, since, now)
 
-    def _rate(self, key: str, prop: Proposition | None, window: str | None, now: str, own: int) -> tuple[float, float, float]:
-        """(estimate, successes, trials) of one condition and action, with chances counted in the window."""
-        trials = max(0.0, self._count(self.judged.get(key.removesuffix(SEP), {}), window or "any", now) - own)
-        support = _decay(prop.support, prop.updated or now, now) if prop else 0.0
+    def _rate(self, key: str, prop: Proposition | None, window: str | None, now: str, own: int,
+              prompt: bool = True) -> tuple[float, float, float]:
+        """(estimate, successes, trials) of one condition and action, with chances counted in the window.
+
+        prompt: for an item new to them, leave out the times they did it only after looking past the item."""
+        replaced = self._replaced(key.removesuffix(SEP), prop, now) if prop and not window else 0.0
+        trials = max(0.0, self._count(self.judged.get(key.removesuffix(SEP), {}), window or "any", now) - own - replaced)
+        late = prop.late if prop and prompt and not own and not window else 0.0
+        support = _decay(prop.support - late, prop.updated or now, now) if prop else 0.0
         return min(1.0, (support + 0.5) / (trials + 1)), min(support, trials), trials
+
+    def _replaced(self, condition: str, prop: Proposition, now: str) -> float:
+        """Times they did something else here and have not since they began doing this: a changed habit's old action."""
+        since, gone = min((t[0] for t in prop.times), default=""), 0.0
+        for act in self.acts:
+            other = self.props.get(condition + SEP + act)
+            if other and other is not prop and other.times and since > max(t[0] for t in other.times):
+                gone += _decay(other.support, other.updated or now, now)
+        return gone
 
     def _recent_dismissals(self, prop: Proposition, now: str) -> int:
         return sum(1 for t in prop.dismissals if _hours(now, t) < 24 * 7 and in_window(t, prop.window))
 
     def confidence(self, prop: Proposition, now: str) -> float:
         key = cond_key(prop.condition)
-        if prop.disabled or prop.seen < MIN_SUPPORT or self._count(self.trials, key, now) < MIN_TRIALS:
+        if prop.disabled or prop.seen < prop.needed or self._count(self.trials, key, now) < MIN_TRIALS:
             return 0.0
-        return self._rate(key, prop, prop.window, now, 0)[0] * 0.5 ** self._recent_dismissals(prop, now)
+        return self._rate(key, prop, prop.window, now, 0, prompt=False)[0] * 0.5 ** self._recent_dismissals(prop, now)
 
     def _refined(self, base: str, known: list, act: str, now: str, own: int) -> tuple[float, Proposition | None]:
         """The base's estimate, or that of the refinement whose record differs most from it."""
         prop = self.props.get(base + act)
-        if not prop or prop.disabled or prop.seen < MIN_SUPPORT:
+        if not prop or prop.disabled or prop.seen < prop.needed:
             return 0.0, None
         p = self._rate(base, prop, prop.window, now, own)[0]
         prior, best, chosen = min(0.95, max(0.05, p)), GAIN, (p, prop)
         for key in known:
             other = self.props.get(key + act)
-            if other and (other.disabled or other.seen < MIN_SUPPORT):
+            if other and (other.disabled or other.seen < other.needed):
                 continue
             q, s, n = self._rate(key, other, (other or prop).window, now, own)
             if n < MIN_TRIALS:
@@ -229,13 +283,13 @@ class UserModel:
                 return self._refined(base, known, act, now, own)
             found = [(key, self.props.get(key + act)) for key in known]
             usable = [(self._rate(key, p, p.window, now, own)[0], p) for key, p in found
-                      if p and not p.disabled and p.seen >= MIN_SUPPORT]
+                      if p and not p.disabled and p.seen >= p.needed]
             if usable:
                 return max(usable, key=lambda pair: pair[0])
         return 0.0, None
 
     def predict(self, feats: dict, now: str, own: bool = False) -> tuple[float, Proposition | None]:
-        """The person's most likely next action on an item: (probability, proposition).
+        """The person's most likely next action on an item: (probability it can be relied on, proposition).
 
         own: this item was already passed over, and its own trial is left out (its outcome is not known yet)."""
         def known(cond):
@@ -250,8 +304,12 @@ class UserModel:
                 levels.append((top and top + SEP, [k + SEP for k in rest]))
         best, best_p = None, 0.0
         for act in sorted({key.rpartition(SEP)[2] for key, p in self.props.items() if p.seen >= MIN_SUPPORT}):
-            p, prop = self._estimate(levels, act, now, int(own))
-            if prop and p > best_p:
+            prop = self._estimate(levels, act, now, int(own))[1]
+            if not prop or prop.paused(now):
+                continue
+            rate = self._rate(cond_key(prop.condition) + SEP, prop, prop.window, now, int(own))
+            p = lower_bound(rate[1], rate[2])
+            if p > best_p:
                 # a dismissal counts against the action wherever this item's prediction comes from
                 related = (self.props.get(key + SEP + act) for key in met)
                 p *= 0.5 ** sum(self._recent_dismissals(r, now) for r in related if r and r.dismissals)
@@ -262,6 +320,15 @@ class UserModel:
     # feedback -------------------------------------------------------------
     def dismiss(self, prop: Proposition, now: str) -> None:
         prop.dismissals.append(now)
+
+    def accept(self, prop: Proposition, now: str) -> None:
+        prop.accepts += 1
+        prop.accepted_at = now
+
+    def undone(self, prop: Proposition, now: str) -> None:
+        """An automatic action was reversed: a dismissal, and the trust to act alone is earned again."""
+        prop.accepts, prop.undos = 0, prop.undos + 1
+        self.dismiss(prop, now)
 
     def never(self, prop: Proposition) -> None:
         for other in self.props.values():
@@ -299,6 +366,7 @@ class UserModel:
             return None
         for other in [p for p in self.props.values() if p.refines(prop)]:
             other.support, other.seen, other.updated, other.dismissals, other.times = 0.0, 0, "", [], []
+            other.late, other.accepts, other.accepted_at = 0.0, 0, ""
             if not any(p.seen for p in self.props.values() if p.condition == other.condition):
                 self.trials.pop(cond_key(other.condition), None)
                 self.judged.pop(cond_key(other.condition), None)
@@ -315,7 +383,7 @@ class UserModel:
     # storage --------------------------------------------------------------
     def save(self, path: Path) -> None:
         data = {"props": [asdict(p) for p in self.props.values()], "trials": self.trials, "judged": self.judged,
-                "open": self.open, "settled": self.settled}
+                "open": self.open, "settled": self.settled, "known_since": self.known_since}
         Path(path).write_text(json.dumps(data, indent=1), encoding="utf-8")
 
     @classmethod
@@ -326,7 +394,9 @@ class UserModel:
             for row in data["props"]:
                 prop = Proposition(**row)
                 model.props[prop.key] = prop
+                model.acts.add(action_key(prop.verb, prop.params))
             model.trials, model.settled = data["trials"], data.get("settled", {})
+            model.known_since = data.get("known_since", "")
             model.judged = data.get("judged") or {k: {"any": list(v)} for k, v in data["trials"].items()}
             model.open = {k: v for k, v in data["open"].items() if "keys" in v}  # older files: seen again next tick
         return model

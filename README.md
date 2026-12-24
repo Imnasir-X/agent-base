@@ -509,6 +509,17 @@ how many automatic actions the person undid:
 | Rahima (held out) | 0.02 → 0.37 | 0.25 → 0.70 | 0.3 | 0 | 0 |
 | Sabbir (held out) | 0.15 → 0.27 | 0.57 → 0.70 | 1.3 | 2 | 0 |
 
+Round 2 tried to raise precision on new people. Farzana, Rahima and Sabbir joined the tuning set, and three fresh
+blind people became the held-out set. Two changes were made:
+- **Calibration:** no automatic action in the first week, nor before the person has accepted that belief's cards
+  3 times.
+- **A stricter evidence bar:** decisions use a lower bound on confidence.
+
+Results: tuning-set precision rose (0.74 → 0.81), and every wrong automatic action on the new people disappeared
+(0.67 → 0). But precision on the new people barely moved (0.56 → 0.57), and their coverage fell (0.24 → 0.17).
+More statistics over the same few weeks of actions does not generalise. The next gain needs the person's own
+words: asking when a belief is uncertain, or letting them narrow it from the card.
+
 The held-out rows are the honest ones. The agent now helps every new person, but it is wrong on 30 to 46% of its
 cards for them, against about 10% for the people it was tuned on. Those three people have now been measured, so any
 further tuning needs fresh blind ones.

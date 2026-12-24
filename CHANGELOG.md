@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-24 — Proactive round 2: calibration and an evidence bar, measured on fresh blind people
+
+- **Calibration:** no automatic action in the first 7 days, nor before 3 accepted cards for that belief. An undo
+  starts the count again.
+- **Evidence bar:**
+  - Decisions use a Wilson lower bound on confidence.
+  - Two-feature conditions need 3 sightings.
+  - Two dismissals with no accept in between pause a belief for a week.
+  - An action the person took only after passing an item over does not count as a success (unless the habit has a
+    time).
+  - A replaced habit (for example a new invoice recipient) is not held back by the old one.
+- **Personas:** Farzana, Rahima and Sabbir moved to the tuning set. Three new blind personas (Imran, Sharmin, Tahmina)
+  are held out.
+- **Results:**
+
+  | group | precision | coverage | wrong automatic actions |
+  |---|---|---|---|
+  | tuning set (5 people) | 0.74 → 0.81 | 0.36 → 0.37 | 1.13 → 0.40 |
+  | fresh held-out people | 0.56 → 0.57 | 0.24 → 0.17 | 0.67 → 0 |
+  | Sam | 0.90 → 0.92 | | |
+
+  The precision gain did not generalise. Only the safety gain did. Unsafe actions: 0 everywhere.
+
 ## 2026-12-24 — The proactive agent: blind personas, more kinds of habit, batched cards, watches
 
 Planned by the lead session (`docs/plans/proactive-next.md`). Each package was coded by a smaller model, then

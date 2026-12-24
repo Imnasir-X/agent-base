@@ -16,8 +16,10 @@ a day (cards: an item that joins a waiting card interrupts nobody); the rest wai
 for tomorrow.
 
 Permissions say how far the agent may go per action: "never", "suggest", or
-"auto" (only for reversible actions, only at p >= AUTO_MIN, and never on a word
-alone from a sender the person has no habit about). Replies are never
+"auto" (only for reversible actions, only at p >= AUTO_MIN, never on a word
+alone from a sender the person has no habit about, and not while unproven: in
+the first CALIBRATION_DAYS of knowing the person, or before they accepted this
+belief's suggestions AUTO_ACCEPTS times with no undo since). Replies are never
 proposed: their content needs the person.
 
 Contextual integrity: forwarding moves one party's information to another. A
@@ -34,7 +36,8 @@ PERMISSIONS = {"archive": "auto", "delete": "suggest", "forward": "suggest", "se
 REVERSIBLE = {"archive", "delete"}  # delete moves to trash
 BENEFIT = {"forward": 1.0, "set_status": 0.8, "reply": 0.6, "archive": 0.3, "delete": 0.3}
 FALSE_ALARM, ATTENTION, WRONG_AUTO, SUGGEST_SHARE = 0.4, 0.05, 1.5, 0.7
-AUTO_MIN, BUSY_MINUTES, DAILY_BUDGET = 0.9, 15, 6
+AUTO_MIN, BUSY_MINUTES, DAILY_BUDGET = 0.85, 15, 6  # p is a lower bound (user_model): 4 of 4 is 0.86
+CALIBRATION_DAYS, AUTO_ACCEPTS = 7, 3
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,7 @@ class Context:
     early: bool = False  # the person does this at another time than now
     vague: bool = False  # the belief is about a word alone, not this sender or an order's status
     joins: bool = False  # a card like this is already waiting: this item adds no interruption
+    unproven: bool = False  # too soon to act alone on this belief (calibration)
 
 
 @dataclass(frozen=True)
@@ -69,7 +73,7 @@ def decide(verb: str, p: float, ctx: Context, permissions: dict | None = None) -
     gain = BENEFIT.get(verb, 0.2)
     suggest = p * gain * SUGGEST_SHARE - (1 - p) * FALSE_ALARM - ATTENTION
     auto = float("-inf")
-    if level == "auto" and verb in REVERSIBLE and p >= AUTO_MIN and not (ctx.new_flow or ctx.vague):
+    if level == "auto" and verb in REVERSIBLE and p >= AUTO_MIN and not (ctx.new_flow or ctx.vague or ctx.unproven):
         auto = p * gain - (1 - p) * WRONG_AUTO
     if max(suggest, auto) <= 0:
         return Decision("quiet", "low_utility", round(max(suggest, 0.0), 3))

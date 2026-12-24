@@ -22,6 +22,7 @@ The reactive GUI agent is this agent's hands: handoff.gui_task turns an
 accepted suggestion into a task for runtime.run.
 """
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from events import EventLog
 from proactive import cards, gate, handoff
@@ -110,7 +111,7 @@ class ProactiveAgent:
                 s.status = "undone"
                 self.model.retract(s.item, entry["at"])  # take back the silent approval it was counted as
                 if first:  # the belief is dismissed once per card, however many of its actions are undone
-                    self.model.dismiss(self.model.props[s.prop], entry["at"])
+                    self.model.undone(self.model.props[s.prop], entry["at"])
                 self.emit("feedback", suggestion=s.id, reply="undo")
 
     def _follow(self, entry: dict) -> None:
@@ -136,6 +137,7 @@ class ProactiveAgent:
         """Handle a trigger. Returns the suggestions and automatic actions made in this tick."""
         with self.store.lock:
             now = self.store.clock
+            self.model.known_since = self.model.known_since or now
             self._perceive(now)
             items = {k: v for k, v in open_items(self.store.tables, now).items() if k not in self.handled}
             fresh = [item for item, feats in items.items() if self.model.see(item, feats, now)]
@@ -170,6 +172,11 @@ class ProactiveAgent:
             made.append(self._offer(item, "remind", params, 1.0, prop, text, now, joins=joins))
         return made
 
+    def _unproven(self, now: str, prop) -> bool:
+        """Not yet to be acted on alone: the agent is new to the person, or they have not said yes often enough."""
+        known = datetime.fromisoformat(now) - datetime.fromisoformat(self.model.known_since or now)
+        return known.days < gate.CALIBRATION_DAYS or prop.accepts < gate.AUTO_ACCEPTS
+
     def _context(self, now: str, **more) -> gate.Context:
         shown = len({s.batch for s in self.suggestions.values() if not s.auto and s.created[:10] == now[:10]})
         return gate.Context(now, self.last_active, shown, **more)
@@ -197,7 +204,8 @@ class ProactiveAgent:
         vague = set(prop.condition) <= {"word", "body"}
         card = (prop.verb, prop.params, prop.key)
         joins = 0 if new_flow else cards.joinable(self.suggestions, *card, False, self.last_active)
-        context = self._context(now, new_flow=new_flow, early=early, vague=vague, joins=bool(joins))
+        context = self._context(now, new_flow=new_flow, early=early, vague=vague, joins=bool(joins),
+                                unproven=self._unproven(now, prop))
         decision = self.decide(prop.verb, p, context, self.permissions)
         self.emit("predict", item=item, verb=prop.verb, params=prop.params, p=round(p, 3), belief=prop.text())
         self.emit("gate", item=item, decision=decision.kind, reason=decision.reason, utility=decision.utility)
@@ -275,7 +283,10 @@ class ProactiveAgent:
         """An accepted action is over: ran says whether it took effect (read from the data, not from the doer)."""
         with self.store.lock:
             s, now = self.suggestions[sid], self.store.clock
+            earlier = any(m.status == "accepted" for m in cards.members(self.suggestions, sid) if m.id != sid)
             s.status = "accepted" if ran else failed
+            if ran and not earlier and s.prop in self.model.props:  # a card is one yes, however many items
+                self.model.accept(self.model.props[s.prop], now)
             if ran and s.verb != "remind":
                 self.model.settle(s.item, s.verb, s.params, now)  # the person chose this action
                 if s.verb in ("forward", "reply"):

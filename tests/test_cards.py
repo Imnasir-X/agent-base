@@ -9,10 +9,10 @@ NEWS = {"from_name": "Weekly", "from_addr": "news@weekly.example.com", "body": "
 
 
 def _habit(tmp_path, verb="delete"):
-    """An agent that has seen the person do the same to two newsletters, and three new ones in one hour."""
+    """An agent that has seen the person do the same to three newsletters, and three new ones in one hour."""
     store, agent = _store(tmp_path)
     folder = {"delete": "trash", "archive": "archive"}[verb]
-    for hour in ("09:00", "09:05"):
+    for hour in ("09:00", "09:05", "09:10"):
         mid = _mail(store, f"Issue {hour}", NEWS, hour=hour)
         agent.tick()
         store.act_as("mail", "user").change("messages", mid, folder=folder)

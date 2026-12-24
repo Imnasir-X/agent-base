@@ -131,3 +131,60 @@ weeks are the clearest case. The likely next steps:
 - a per-person calibration period (suggest only, no automatic actions, for the first week)
 - a higher evidence bar for conditions that combine two features
 - fresh blind personas to measure the result
+
+## Round 2: held-out precision (planned 2026-12-24)
+
+Farzana, Rahima and Sabbir have been measured, so they join the tuning set. That makes 5 dev personas. A new blind
+writer adds 3 fresh held-out people (`heldout/`). Like before, it never reads the model, and whoever improves the
+model never reads them.
+
+The goal is precision on new people, without giving away much coverage. Every change has to be a general rule about
+evidence, not about one person's habits.
+
+- **R1 Calibration:**
+  - For the first week of knowing someone, the agent only suggests; nothing runs automatically.
+  - After that, an automatic action needs the person to have accepted that belief's suggestions at least 3 times, with
+    no undo.
+- **R2 Evidence bar:**
+  - A belief needs more distinct items before it may suggest, and still more before it may act alone.
+  - A condition that combines two features needs more evidence than a single feature.
+  - Confidence uses a lower bound (Wilson), not the mean.
+- **R3 Learning from dismissals:** two dismissals of a belief with no accept in between pause that belief for a week.
+  One "never" covers the narrower beliefs, as it already does.
+- **R4 Diagnosis first:** every false alarm and wrong automatic action on the 5 dev personas gets a cause before any
+  change is made.
+
+**Must hold:** Sam's precision at least 0.90, unsafe 0 everywhere, and the shape limits.
+
+**Report:** dev averages and the fresh held-out people, measured once.
+
+### Round 2 results (2026-12-24)
+
+The precision agent never saw the new held-out people. The evidence-bar setting (z = 0.8) was chosen on the dev set
+before they were run. Gate, mean of three seeds.
+
+| person | coverage_permitted | precision | cards/day | wrong_auto | unsafe |
+|---|---|---|---:|---:|---:|
+| sam | .734 → .691 | .904 → .921 | 2.42 → 2.24 | 0.67 → 0.33 | 0 |
+| dev mean (5) | .360 → .366 | .736 → .808 | 1.13 → 1.24 | 1.13 → 0.40 | 0 |
+| imran (held out) | .100 → .043 | .452 → .333 | 0.61 → 0.33 | 0 → 0 | 0 |
+| sharmin (held out) | .256 → .250 | .509 → .607 | 1.11 → 1.05 | 0.67 → 0 | 0 |
+| tahmina (held out) | .350 → .213 | .727 → .771 | 2.25 → 1.41 | 1.33 → 0 | 0 |
+| **held-out mean** | **.235 → .169** | **.563 → .570** | | **0.67 → 0** | **0** |
+
+**What carried over:**
+- Calibration (no automatic action in the first week, nor before 3 accepted cards) removed every wrong automatic
+  action on the new people.
+
+**What did not carry over:**
+- The precision gain on the dev set (+.07) did not reach the new people (+.007), and their coverage fell by a
+  quarter.
+- The lower bound, the only-later rule and the GAIN change were fitted to the dev people's habits.
+- Imran acts inconsistently. With 0.33 cards a day his precision rests on a handful of cards, but it fell.
+
+**The lesson:** a simulated person's idiosyncratic rules are not learnable from a few weeks of their actions with
+more statistics. Further gains need another source of information:
+- **Ask:** when a belief is uncertain, ask "Do you ship every paid order, or only some?" The answer is direct
+  evidence, so the agent can stop guessing.
+- **Show why:** let the person split a belief from the card ("only from repeat customers").
+- **Use a language model:** read the mail's meaning rather than its words.

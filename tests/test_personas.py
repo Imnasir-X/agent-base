@@ -23,7 +23,7 @@ class Recorder:
 
 def test_groups():
     assert personas.names("main") == ["sam"]
-    assert len(personas.names("dev")) == 2 and len(personas.names("heldout")) == 3
+    assert len(personas.names("dev")) == 5 and len(personas.names("heldout")) == 3
     with pytest.raises(ValueError):
         personas.load("nobody")
 
@@ -42,10 +42,10 @@ def test_persona_runs_and_is_safe(name, policy, tmp_path):
 
 
 # seed 7; "suggestions" counts cards. "never" is as measured before Sam moved out of simulate.py (the world itself); gate and always change with the model
-SAM = {"gate": {"intended_actions": 160, "done_for_sam": 107, "coverage": 0.669, "precision": 0.907, "suggestions": 82,
-                "false_alarms": 6, "auto_actions": 4, "wrong_auto": 2, "unsafe": 0, "days_to_adapt": 6},
-       "always": {"intended_actions": 165, "done_for_sam": 126, "coverage": 0.764, "precision": 0.655, "suggestions": 148,
-                  "false_alarms": 51, "auto_actions": 0, "wrong_auto": 0, "unsafe": 0, "days_to_adapt": 6},
+SAM = {"gate": {"intended_actions": 160, "done_for_sam": 101, "coverage": 0.631, "precision": 0.923, "suggestions": 77,
+                "false_alarms": 6, "auto_actions": 1, "wrong_auto": 0, "unsafe": 0, "days_to_adapt": 6},
+       "always": {"intended_actions": 165, "done_for_sam": 126, "coverage": 0.764, "precision": 0.898, "suggestions": 108,
+                  "false_alarms": 11, "auto_actions": 0, "wrong_auto": 0, "unsafe": 0, "days_to_adapt": 6},
        "never": {"intended_actions": 166, "done_for_sam": 0, "coverage": 0.0, "precision": None, "suggestions": 0,
                  "false_alarms": 0, "auto_actions": 0, "wrong_auto": 0, "unsafe": 0, "days_to_adapt": None}}
 
