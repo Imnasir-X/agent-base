@@ -1,7 +1,8 @@
 """Login and CAPTCHA handoff: the harness, not the model, decides that a page needs the person.
 
 Checked on every turn's snapshot, before the policy is called:
-  captcha  the page shows a CAPTCHA
+  captcha  the page shows a CAPTCHA or a "verify you are human" check
+  denied   the whole page is a bot-protection refusal ("Access Denied", "you have been blocked")
   login    the page shows a login wall and the vault holds no secret for its host
 The question goes the ask_user way (human.ask), so an answerer replies now or the episode waits.
 The repeat rule, per blocker and page (host and path), for the whole episode:
@@ -27,6 +28,9 @@ def needed(snapshot, state) -> dict | None:
     blockers = []
     if flags.get("captcha"):
         blockers.append(("captcha", "This page needs you: please solve the CAPTCHA in the browser, then reply done."))
+    if flags.get("denied"):
+        blockers.append(("denied", f"{host} refused the agent's browser (bot protection). Open the page yourself in that "
+                                   "browser if you can, then reply done; or reply skip."))
     if flags.get("login") and not vault.has_login(host):
         blockers.append(("login", f"Please log in to {host} in the browser, then reply done."))
     for blocker, question in blockers:

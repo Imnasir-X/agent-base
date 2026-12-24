@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-24 — Bangladeshi sites, recorded real-site pack, bot walls
+
+- **14 Bangladeshi read-only tasks:**
+  - government: the national portal, e-passport, the Election Commission, NBR, the education board results,
+    Bangladesh Bank, Dhaka University
+  - other: Prothom Alo, The Daily Star, bdnews24, Daraz, BRAC Bank, Dutch-Bangla Bank, bKash
+- **The pack is recorded:** 32 of 37 tasks in `web_recordings/` as Playwright zip files (26 MB). Every recorded answer
+  was checked against the live page. The NBR Tax Day date is not on NBR's pages, so that task now asks for the
+  e-Return hotline.
+- **Bot walls:**
+  - Five sites refuse a cloud browser: e-passport, the Election Commission, bKash, Dutch-Bangla Bank and the
+    education board. Their tasks carry `record_from`, to be recorded on your own machine.
+  - Perception reports a new `denied` state (the whole page is a refusal).
+  - "Verify you are human" and "verifying you are not a robot" checks count as CAPTCHAs.
+  - Both hand over to the person.
+- **Replay fixes:**
+  - Requests refused while recording are dropped from the archive, because they hung the replay (`eval_web.clean`).
+  - Recordings are zip files.
+  - A run that leaves the recorded pages is marked `left_recording`.
+
 ## 2026-12-24 — Perception, planning and real-world reach, each with a benchmark and a blind set
 
 Planned by the lead session; each package was coded by a smaller model from a written spec

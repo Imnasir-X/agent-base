@@ -175,3 +175,18 @@ def test_approval_card_fields_come_from_the_elements_own_frame(page):
     assert fields.get("Card holder") == "Ada" and "hunter2" not in str(fields)
     shadow = named(obs, "Shadow button")
     assert locate(page, shadow["id"]).evaluate(LABEL_JS) == "Shadow button"
+
+
+@pytest.mark.parametrize("body, flags", [
+    ("<h1>Access Denied</h1><p>You don't have permission to access this server. Reference #18.2f</p>", {"denied": True}),
+    ("<h2>Sorry, you have been blocked</h2><p>This website is using a security service.</p>", {"denied": True}),
+    ("<p>example.gov.bd</p><h1>Performing security verification</h1><p>This website uses a security service.</p>",
+     {"captcha": True}),
+    ("<title>Verifying you are not a robot</title><p>Verifying you are not a robot...</p>", {"captcha": True}),
+    ("<article><h1>When the archive said 'access denied'</h1>" + "<p>A long story about records and permissions.</p>" * 80
+     + "</article>", {}),
+])
+def test_bot_walls_and_challenges_are_page_states(page, body, flags):
+    page.set_content(f"<!doctype html><body>{body}</body>")
+    state = observe(page).state
+    assert {k for k in ("denied", "captcha") if state.get(k)} == set(flags)

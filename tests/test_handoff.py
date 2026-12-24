@@ -132,3 +132,9 @@ def test_a_held_answer_never_breaks_a_screenshot_path():
     out = logger.scrub({"raw": shot, "som": shot, "answer": "4419", "note": "code 4419", "raw_text": shot})
     assert out["raw"] == out["som"] == shot  # our own paths, made from the clock
     assert out["answer"] == "***" and out["note"] == "code ***" and "4419" not in out["raw_text"]
+
+
+def test_a_bot_wall_is_handed_to_the_person(tmp_path):
+    state = new_episode(tmp_path).state
+    denied = handoff_rules.needed(snap("https://www.bank.example.bd/", denied=True), state)
+    assert denied["blocker"] == "denied" and "www.bank.example.bd refused the agent's browser" in denied["question"]

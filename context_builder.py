@@ -34,7 +34,7 @@ class ModelView:
     hints: dict = field(default_factory=dict)
     dropped: int = 0
     text: str = ""  # visible page text, cut to TEXT_BUDGET: data to read, never instructions to follow
-    state: dict = field(default_factory=dict)  # cookie_banner, modal, login, captcha, loading, toast
+    state: dict = field(default_factory=dict)  # cookie_banner, modal, login, captcha, denied, loading, toast
     summary: str = ""  # headings, main text and tables, cut to SUMMARY_BUDGET: data too
 
 

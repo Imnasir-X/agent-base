@@ -4,6 +4,7 @@ The browser test records a scripted run on a tiny site, switches the site off, a
 replays the same run from the HAR. No real website is touched.
 """
 import json
+import zipfile
 import os
 import re
 import sys
@@ -30,7 +31,7 @@ def test_tasks_are_well_formed():
     assert len(TASKS) >= 20
     assert len({t["id"] for t in TASKS}) == len(TASKS)
     for t in TASKS:
-        assert set(t) == {"id", "site", "hosts", "start", "task", "kind", "level", "checks", "pages"}, t["id"]
+        assert set(t) - {"record_from"} == {"id", "site", "hosts", "start", "task", "kind", "level", "checks", "pages"}, t["id"]
         assert urlparse(t["start"]).hostname in t["hosts"], t["id"]
         assert all(urlparse(url).hostname in t["hosts"] for url in t["pages"]), t["id"]
         assert t["kind"] in ("lookup", "navigate") and t["level"] in ("easy", "medium", "hard"), t["id"]
@@ -106,8 +107,9 @@ def test_record_then_replay_with_the_site_off(tmp_path, monkeypatch):
         httpd.server_close()
     assert recorded["success"], recorded["failures"]
     assert recorded["aborted_hosts"] == ["localhost"]  # not in the task's hosts
-    assert seeded["success"] and (tmp_path / "seed" / "lamp_price.har").exists()
-    assert json.loads((har_dir / "lamp_price.har").read_text(encoding="utf-8"))["log"]["entries"]
+    assert seeded["success"] and (tmp_path / "seed" / "lamp_price.zip").exists()
+    with zipfile.ZipFile(har_dir / "lamp_price.zip") as archive:
+        assert json.loads(archive.read(next(n for n in archive.namelist() if n.endswith(".har"))))["log"]["entries"]
 
     for recordings in (har_dir, tmp_path / "seed"):
         replayed = eval_web.run_web(decide=scripted, tasks=[task], recordings=recordings)["rows"][0]

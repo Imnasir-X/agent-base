@@ -620,16 +620,32 @@ customer, and which fields exist. `plan_recipes.py` composes these into checked 
 When it is unsure (a chain, a negation, "should I ...?"), it falls back to splitting the wording. The rest of the blind
 gap needs a language model planner, which now also sees the page summary and state.
 
-**Real sites** (`eval_web.py`, `tasks_web.json`). 23 read-only tasks on 7 public sites, including the bdjobs search from
-the phone app spec. Each is checked by its answer or URL.
+**Real sites** (`eval_web.py`, `tasks_web.json`). 37 read-only tasks. Each is checked by its answer or URL:
+- 23 on 7 international sites, including the bdjobs search from the phone app spec.
+- 14 Bangladeshi tasks:
+  - government: the national portal, e-passport, the Election Commission, NBR, the education board results,
+    Bangladesh Bank, Dhaka University
+  - other: Prothom Alo, The Daily Star, bdnews24, Daraz, BRAC Bank, Dutch-Bangla Bank, bKash
+
+Every recorded answer was checked against the live page. 32 tasks are recorded in `web_recordings/`.
+
+Five sites refuse a cloud browser with bot protection (an "Access Denied" page, or a "verifying you are not a robot"
+check): e-passport, the Election Commission, bKash, Dutch-Bangla Bank and the education board. Their tasks carry
+`record_from` and must be recorded on your own machine:
+
+```bash
+python eval_web.py --record --task bd_epassport_fee --headed
+```
 - `--record` saves a task's traffic as a HAR file in `web_recordings/`.
 - The default `--replay` serves only from those files, so runs repeat exactly, and anything not recorded is aborted
   and counted.
 - `--live` runs against the real site.
 - The simulated person refuses every risky step: these are real sites.
+- A replay run that leaves the recorded pages is marked `left_recording`. Re-record that path with `--record`.
 
 **The person takes over** (`handoff_rules.py`). The harness itself, not the model, stops for a person when a page shows:
-- a CAPTCHA
+- a CAPTCHA, or a "verify you are human" check
+- a bot wall: the whole page is a refusal ("Access Denied", "you have been blocked")
 - a login wall for a host the vault holds no login for
 
 It asks through the ordinary question path ("Please log in to bdjobs.com in the browser, then reply done"), so the

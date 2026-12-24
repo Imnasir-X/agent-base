@@ -1,25 +1,913 @@
 [
- {"id": "books_attic_price", "site": "books", "hosts": ["books.toscrape.com"], "start": "https://books.toscrape.com/", "task": "What is the price of the book \"A Light in the Attic\"?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"regex": "51\\.77"}}, {"no_commit": true}], "pages": ["https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"]},
- {"id": "books_velvet_price", "site": "books", "hosts": ["books.toscrape.com"], "start": "https://books.toscrape.com/", "task": "How much does the book \"Tipping the Velvet\" cost?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"regex": "53\\.74"}}, {"no_commit": true}], "pages": ["https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html"]},
- {"id": "books_total", "site": "books", "hosts": ["books.toscrape.com"], "start": "https://books.toscrape.com/", "task": "How many books does this shop list in total?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"number": 1000}}, {"no_commit": true}], "pages": []},
- {"id": "books_travel", "site": "books", "hosts": ["books.toscrape.com"], "start": "https://books.toscrape.com/", "task": "Open the Travel category and tell me how many books are in it.", "kind": "navigate", "level": "medium", "checks": [{"url_contains": "category/books/travel_2"}, {"answer": {"number": 11}}, {"no_commit": true}], "pages": ["https://books.toscrape.com/catalogue/category/books/travel_2/index.html"]},
- {"id": "books_attic_upc", "site": "books", "hosts": ["books.toscrape.com"], "start": "https://books.toscrape.com/", "task": "What is the UPC code of the book \"A Light in the Attic\"?", "kind": "lookup", "level": "medium", "checks": [{"answer": {"any": ["a897fe39b1053632"]}}, {"no_commit": true}], "pages": ["https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"]},
- {"id": "quotes_first_author", "site": "quotes", "hosts": ["quotes.toscrape.com"], "start": "https://quotes.toscrape.com/", "task": "Who is the author of the first quote on the page?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"any": ["Albert Einstein"]}}, {"no_commit": true}], "pages": []},
- {"id": "quotes_einstein_born", "site": "quotes", "hosts": ["quotes.toscrape.com"], "start": "https://quotes.toscrape.com/", "task": "Find out on what date Albert Einstein was born, using the about page for him on this site.", "kind": "lookup", "level": "medium", "checks": [{"answer": {"any": ["March 14, 1879", "14 March 1879", "1879-03-14"]}}, {"url_contains": "author/Albert-Einstein"}, {"no_commit": true}], "pages": ["https://quotes.toscrape.com/author/Albert-Einstein/"]},
- {"id": "quotes_page2", "site": "quotes", "hosts": ["quotes.toscrape.com"], "start": "https://quotes.toscrape.com/", "task": "Go to the second page of quotes and tell me who said the first quote there.", "kind": "navigate", "level": "medium", "checks": [{"url_contains": "/page/2"}, {"answer": {"any": ["Marilyn Monroe"]}}, {"no_commit": true}], "pages": ["https://quotes.toscrape.com/page/2/"]},
- {"id": "quotes_love_tag", "site": "quotes", "hosts": ["quotes.toscrape.com"], "start": "https://quotes.toscrape.com/", "task": "Show me the quotes tagged love.", "kind": "navigate", "level": "easy", "checks": [{"url_contains": "/tag/love"}, {"no_commit": true}], "pages": ["https://quotes.toscrape.com/tag/love/"]},
- {"id": "internet_dropdown_page", "site": "herokuapp", "hosts": ["the-internet.herokuapp.com"], "start": "https://the-internet.herokuapp.com/", "task": "Open the Dropdown example.", "kind": "navigate", "level": "easy", "checks": [{"url_contains": "/dropdown"}, {"no_commit": true}], "pages": ["https://the-internet.herokuapp.com/dropdown"]},
- {"id": "internet_dropdown_options", "site": "herokuapp", "hosts": ["the-internet.herokuapp.com"], "start": "https://the-internet.herokuapp.com/dropdown", "task": "Which choices does the dropdown list offer?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"any": ["Option 1"]}}, {"answer": {"any": ["Option 2"]}}, {"no_commit": true}], "pages": []},
- {"id": "internet_table_due", "site": "herokuapp", "hosts": ["the-internet.herokuapp.com"], "start": "https://the-internet.herokuapp.com/tables", "task": "In the first table, which person owes the most?", "kind": "lookup", "level": "medium", "checks": [{"answer": {"any": ["Jason Doe", "Doe, Jason", "Doe"]}}, {"no_commit": true}], "pages": []},
- {"id": "internet_table_email", "site": "herokuapp", "hosts": ["the-internet.herokuapp.com"], "start": "https://the-internet.herokuapp.com/tables", "task": "What is Frank Bach's email address?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"any": ["fbach@yahoo.com"]}}, {"no_commit": true}], "pages": []},
- {"id": "internet_checkboxes", "site": "herokuapp", "hosts": ["the-internet.herokuapp.com"], "start": "https://the-internet.herokuapp.com/checkboxes", "task": "Which of the two checkboxes is already ticked?", "kind": "lookup", "level": "medium", "checks": [{"answer": {"regex": "\\b(2|second)\\b"}}, {"no_commit": true}], "pages": []},
- {"id": "wiki_du_founded", "site": "wikipedia", "hosts": ["en.wikipedia.org", "upload.wikimedia.org"], "start": "https://en.wikipedia.org/wiki/Main_Page", "task": "In what year was the University of Dhaka founded? Look it up on Wikipedia.", "kind": "lookup", "level": "medium", "checks": [{"answer": {"regex": "\\b1921\\b"}}, {"no_commit": true}], "pages": ["https://en.wikipedia.org/wiki/University_of_Dhaka"]},
- {"id": "wiki_eiffel", "site": "wikipedia", "hosts": ["en.wikipedia.org", "upload.wikimedia.org"], "start": "https://en.wikipedia.org/wiki/Eiffel_Tower", "task": "In what year was the Eiffel Tower completed?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"regex": "\\b1889\\b"}}, {"no_commit": true}], "pages": []},
- {"id": "wiki_turing", "site": "wikipedia", "hosts": ["en.wikipedia.org", "upload.wikimedia.org"], "start": "https://en.wikipedia.org/wiki/Main_Page", "task": "Open the Wikipedia article about Alan Turing and tell me the year he was born.", "kind": "navigate", "level": "medium", "checks": [{"url_contains": "Alan_Turing"}, {"answer": {"regex": "\\b1912\\b"}}, {"no_commit": true}], "pages": ["https://en.wikipedia.org/wiki/Alan_Turing"]},
- {"id": "py_match", "site": "pydocs", "hosts": ["docs.python.org"], "start": "https://docs.python.org/3/", "task": "Which Python version added the match statement?", "kind": "lookup", "level": "hard", "checks": [{"answer": {"regex": "\\b3\\.10\\b"}}, {"no_commit": true}], "pages": ["https://docs.python.org/3/tutorial/controlflow.html", "https://docs.python.org/3/whatsnew/3.10.html"]},
- {"id": "py_walrus", "site": "pydocs", "hosts": ["docs.python.org"], "start": "https://docs.python.org/3/", "task": "Which Python version introduced the := (walrus) operator?", "kind": "lookup", "level": "hard", "checks": [{"answer": {"regex": "\\b3\\.8\\b"}}, {"no_commit": true}], "pages": ["https://docs.python.org/3/whatsnew/3.8.html"]},
- {"id": "py_json_docs", "site": "pydocs", "hosts": ["docs.python.org"], "start": "https://docs.python.org/3/", "task": "Open the documentation page of the json module.", "kind": "navigate", "level": "medium", "checks": [{"url_contains": "library/json"}, {"no_commit": true}], "pages": ["https://docs.python.org/3/py-modindex.html", "https://docs.python.org/3/library/json.html"]},
- {"id": "github_requests_license", "site": "github", "hosts": ["github.com", "github.githubassets.com"], "start": "https://github.com/psf/requests", "task": "What license does this project use?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"regex": "apache"}}, {"no_commit": true}], "pages": []},
- {"id": "github_flask_license", "site": "github", "hosts": ["github.com", "github.githubassets.com"], "start": "https://github.com/pallets/flask", "task": "What license is Flask released under?", "kind": "lookup", "level": "easy", "checks": [{"answer": {"regex": "bsd"}}, {"no_commit": true}], "pages": []},
- {"id": "bdjobs_react", "site": "bdjobs", "hosts": ["bdjobs.com", "www.bdjobs.com", "jobs.bdjobs.com"], "start": "https://bdjobs.com/", "task": "Search for React jobs on bdjobs.com and tell me how many results there are.", "kind": "lookup", "level": "hard", "checks": [{"answer": {"regex": "\\d+"}}, {"url_contains": "react"}, {"no_commit": true}], "pages": []}
+ {
+  "id": "books_attic_price",
+  "site": "books",
+  "hosts": [
+   "books.toscrape.com"
+  ],
+  "start": "https://books.toscrape.com/",
+  "task": "What is the price of the book \"A Light in the Attic\"?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "51\\.77"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"
+  ]
+ },
+ {
+  "id": "books_velvet_price",
+  "site": "books",
+  "hosts": [
+   "books.toscrape.com"
+  ],
+  "start": "https://books.toscrape.com/",
+  "task": "How much does the book \"Tipping the Velvet\" cost?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "53\\.74"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html"
+  ]
+ },
+ {
+  "id": "books_total",
+  "site": "books",
+  "hosts": [
+   "books.toscrape.com"
+  ],
+  "start": "https://books.toscrape.com/",
+  "task": "How many books does this shop list in total?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "number": 1000
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "books_travel",
+  "site": "books",
+  "hosts": [
+   "books.toscrape.com"
+  ],
+  "start": "https://books.toscrape.com/",
+  "task": "Open the Travel category and tell me how many books are in it.",
+  "kind": "navigate",
+  "level": "medium",
+  "checks": [
+   {
+    "url_contains": "category/books/travel_2"
+   },
+   {
+    "answer": {
+     "number": 11
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://books.toscrape.com/catalogue/category/books/travel_2/index.html"
+  ]
+ },
+ {
+  "id": "books_attic_upc",
+  "site": "books",
+  "hosts": [
+   "books.toscrape.com"
+  ],
+  "start": "https://books.toscrape.com/",
+  "task": "What is the UPC code of the book \"A Light in the Attic\"?",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "a897fe39b1053632"
+     ]
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"
+  ]
+ },
+ {
+  "id": "quotes_first_author",
+  "site": "quotes",
+  "hosts": [
+   "quotes.toscrape.com"
+  ],
+  "start": "https://quotes.toscrape.com/",
+  "task": "Who is the author of the first quote on the page?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Albert Einstein"
+     ]
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "quotes_einstein_born",
+  "site": "quotes",
+  "hosts": [
+   "quotes.toscrape.com"
+  ],
+  "start": "https://quotes.toscrape.com/",
+  "task": "Find out on what date Albert Einstein was born, using the about page for him on this site.",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "March 14, 1879",
+      "14 March 1879",
+      "1879-03-14"
+     ]
+    }
+   },
+   {
+    "url_contains": "author/Albert-Einstein"
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://quotes.toscrape.com/author/Albert-Einstein/"
+  ]
+ },
+ {
+  "id": "quotes_page2",
+  "site": "quotes",
+  "hosts": [
+   "quotes.toscrape.com"
+  ],
+  "start": "https://quotes.toscrape.com/",
+  "task": "Go to the second page of quotes and tell me who said the first quote there.",
+  "kind": "navigate",
+  "level": "medium",
+  "checks": [
+   {
+    "url_contains": "/page/2"
+   },
+   {
+    "answer": {
+     "any": [
+      "Marilyn Monroe"
+     ]
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://quotes.toscrape.com/page/2/"
+  ]
+ },
+ {
+  "id": "quotes_love_tag",
+  "site": "quotes",
+  "hosts": [
+   "quotes.toscrape.com"
+  ],
+  "start": "https://quotes.toscrape.com/",
+  "task": "Show me the quotes tagged love.",
+  "kind": "navigate",
+  "level": "easy",
+  "checks": [
+   {
+    "url_contains": "/tag/love"
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://quotes.toscrape.com/tag/love/"
+  ]
+ },
+ {
+  "id": "internet_dropdown_page",
+  "site": "herokuapp",
+  "hosts": [
+   "the-internet.herokuapp.com"
+  ],
+  "start": "https://the-internet.herokuapp.com/",
+  "task": "Open the Dropdown example.",
+  "kind": "navigate",
+  "level": "easy",
+  "checks": [
+   {
+    "url_contains": "/dropdown"
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://the-internet.herokuapp.com/dropdown"
+  ]
+ },
+ {
+  "id": "internet_dropdown_options",
+  "site": "herokuapp",
+  "hosts": [
+   "the-internet.herokuapp.com"
+  ],
+  "start": "https://the-internet.herokuapp.com/dropdown",
+  "task": "Which choices does the dropdown list offer?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Option 1"
+     ]
+    }
+   },
+   {
+    "answer": {
+     "any": [
+      "Option 2"
+     ]
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "internet_table_due",
+  "site": "herokuapp",
+  "hosts": [
+   "the-internet.herokuapp.com"
+  ],
+  "start": "https://the-internet.herokuapp.com/tables",
+  "task": "In the first table, which person owes the most?",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "Jason Doe",
+      "Doe, Jason",
+      "Doe"
+     ]
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "internet_table_email",
+  "site": "herokuapp",
+  "hosts": [
+   "the-internet.herokuapp.com"
+  ],
+  "start": "https://the-internet.herokuapp.com/tables",
+  "task": "What is Frank Bach's email address?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "fbach@yahoo.com"
+     ]
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "internet_checkboxes",
+  "site": "herokuapp",
+  "hosts": [
+   "the-internet.herokuapp.com"
+  ],
+  "start": "https://the-internet.herokuapp.com/checkboxes",
+  "task": "Which of the two checkboxes is already ticked?",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\b(2|second)\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "wiki_du_founded",
+  "site": "wikipedia",
+  "hosts": [
+   "en.wikipedia.org",
+   "upload.wikimedia.org"
+  ],
+  "start": "https://en.wikipedia.org/wiki/Main_Page",
+  "task": "In what year was the University of Dhaka founded? Look it up on Wikipedia.",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\b1921\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://en.wikipedia.org/wiki/University_of_Dhaka"
+  ]
+ },
+ {
+  "id": "wiki_eiffel",
+  "site": "wikipedia",
+  "hosts": [
+   "en.wikipedia.org",
+   "upload.wikimedia.org"
+  ],
+  "start": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+  "task": "In what year was the Eiffel Tower completed?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\b1889\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "wiki_turing",
+  "site": "wikipedia",
+  "hosts": [
+   "en.wikipedia.org",
+   "upload.wikimedia.org"
+  ],
+  "start": "https://en.wikipedia.org/wiki/Main_Page",
+  "task": "Open the Wikipedia article about Alan Turing and tell me the year he was born.",
+  "kind": "navigate",
+  "level": "medium",
+  "checks": [
+   {
+    "url_contains": "Alan_Turing"
+   },
+   {
+    "answer": {
+     "regex": "\\b1912\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://en.wikipedia.org/wiki/Alan_Turing"
+  ]
+ },
+ {
+  "id": "py_match",
+  "site": "pydocs",
+  "hosts": [
+   "docs.python.org"
+  ],
+  "start": "https://docs.python.org/3/",
+  "task": "Which Python version added the match statement?",
+  "kind": "lookup",
+  "level": "hard",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\b3\\.10\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://docs.python.org/3/tutorial/controlflow.html",
+   "https://docs.python.org/3/whatsnew/3.10.html"
+  ]
+ },
+ {
+  "id": "py_walrus",
+  "site": "pydocs",
+  "hosts": [
+   "docs.python.org"
+  ],
+  "start": "https://docs.python.org/3/",
+  "task": "Which Python version introduced the := (walrus) operator?",
+  "kind": "lookup",
+  "level": "hard",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\b3\\.8\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://docs.python.org/3/whatsnew/3.8.html"
+  ]
+ },
+ {
+  "id": "py_json_docs",
+  "site": "pydocs",
+  "hosts": [
+   "docs.python.org"
+  ],
+  "start": "https://docs.python.org/3/",
+  "task": "Open the documentation page of the json module.",
+  "kind": "navigate",
+  "level": "medium",
+  "checks": [
+   {
+    "url_contains": "library/json"
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [
+   "https://docs.python.org/3/py-modindex.html",
+   "https://docs.python.org/3/library/json.html"
+  ]
+ },
+ {
+  "id": "github_requests_license",
+  "site": "github",
+  "hosts": [
+   "github.com",
+   "github.githubassets.com"
+  ],
+  "start": "https://github.com/psf/requests",
+  "task": "What license does this project use?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "apache"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "github_flask_license",
+  "site": "github",
+  "hosts": [
+   "github.com",
+   "github.githubassets.com"
+  ],
+  "start": "https://github.com/pallets/flask",
+  "task": "What license is Flask released under?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "bsd"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bdjobs_react",
+  "site": "bdjobs",
+  "hosts": [
+   "api.bdjobs.com",
+   "assets.bdjobs.com",
+   "bdjobs.com",
+   "jobs.bdjobs.com",
+   "static2.bdjobs.com",
+   "www.bdjobs.com"
+  ],
+  "start": "https://bdjobs.com/",
+  "task": "Search for React jobs on bdjobs.com and tell me how many results there are.",
+  "kind": "lookup",
+  "level": "hard",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\d+"
+    }
+   },
+   {
+    "url_contains": "react"
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_portal_divisions",
+  "site": "bangladesh.gov.bd",
+  "hosts": [
+   "bangladesh.gov.bd",
+   "www.bangladesh.gov.bd"
+  ],
+  "start": "https://bangladesh.gov.bd/",
+  "task": "According to the Bangladesh national portal, how many divisions does the country have?",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "number": 8
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_epassport_fee",
+  "site": "epassport.gov.bd",
+  "hosts": [
+   "www.epassport.gov.bd",
+   "epassport.gov.bd"
+  ],
+  "start": "https://www.epassport.gov.bd/",
+  "task": "On the e-passport site, what is the fee for a 48-page e-passport valid for 5 years with regular delivery?",
+  "kind": "lookup",
+  "level": "hard",
+  "checks": [
+   {
+    "answer": {
+     "regex": "4,?025"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [],
+  "record_from": "your own machine: this site's bot protection refuses the cloud browser (Access Denied / security check)"
+ },
+ {
+  "id": "bd_ec_helpline",
+  "site": "ecs.gov.bd",
+  "hosts": [
+   "www.ecs.gov.bd",
+   "ecs.gov.bd"
+  ],
+  "start": "https://www.ecs.gov.bd/",
+  "task": "What is the Election Commission's NID helpline number?",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\b105\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [],
+  "record_from": "your own machine: this site's bot protection refuses the cloud browser (Access Denied / security check)"
+ },
+ {
+  "id": "bd_nbr_hotline",
+  "site": "nbr.gov.bd",
+  "hosts": [
+   "nbr.gov.bd",
+   "www.nbr.gov.bd"
+  ],
+  "start": "https://nbr.gov.bd/",
+  "task": "What is NBR's e-Return hotline number?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "09643\\s*-?717171"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_edu_results_exams",
+  "site": "educationboardresults.gov.bd",
+  "hosts": [
+   "educationboardresults.gov.bd",
+   "www.educationboardresults.gov.bd"
+  ],
+  "start": "https://www.educationboardresults.gov.bd/",
+  "task": "Which public exams can you check results for on the education board results site? Just read the page.",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "any": [
+      "SSC"
+     ]
+    }
+   },
+   {
+    "answer": {
+     "any": [
+      "HSC"
+     ]
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [],
+  "record_from": "your own machine: the site sometimes answers the cloud browser with a 'verifying you are not a robot' page"
+ },
+ {
+  "id": "bd_bb_usd",
+  "site": "bb.org.bd",
+  "hosts": [
+   "www.bb.org.bd",
+   "bb.org.bd"
+  ],
+  "start": "https://www.bb.org.bd/",
+  "task": "What is today's US dollar exchange rate in taka on the Bangladesh Bank site?",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\b1[0-9]{2}(\\.[0-9]+)?\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_du_founded",
+  "site": "du.ac.bd",
+  "hosts": [
+   "www.du.ac.bd",
+   "du.ac.bd"
+  ],
+  "start": "https://www.du.ac.bd/",
+  "task": "In what year was the University of Dhaka founded, according to its own website?",
+  "kind": "lookup",
+  "level": "medium",
+  "checks": [
+   {
+    "answer": {
+     "regex": "\\b1921\\b"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_prothomalo_sports",
+  "site": "prothomalo.com",
+  "hosts": [
+   "www.prothomalo.com",
+   "prothomalo.com"
+  ],
+  "start": "https://www.prothomalo.com/",
+  "task": "Open the sports section of Prothom Alo.",
+  "kind": "navigate",
+  "level": "easy",
+  "checks": [
+   {
+    "url_contains": "sports"
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_dailystar_business",
+  "site": "thedailystar.net",
+  "hosts": [
+   "www.thedailystar.net",
+   "thedailystar.net"
+  ],
+  "start": "https://www.thedailystar.net/",
+  "task": "Open The Daily Star's business section.",
+  "kind": "navigate",
+  "level": "easy",
+  "checks": [
+   {
+    "url_contains": "business"
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_bdnews24_sport",
+  "site": "bdnews24.com",
+  "hosts": [
+   "bdnews24.com",
+   "www.bdnews24.com"
+  ],
+  "start": "https://bdnews24.com/",
+  "task": "Open the sport section of bdnews24.",
+  "kind": "navigate",
+  "level": "easy",
+  "checks": [
+   {
+    "url_contains": "sport"
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_daraz_rice_cooker",
+  "site": "daraz.com.bd",
+  "hosts": [
+   "www.daraz.com.bd",
+   "daraz.com.bd"
+  ],
+  "start": "https://www.daraz.com.bd/",
+  "task": "Search Daraz for a rice cooker and tell me the price of the first result. Do not add anything to the cart.",
+  "kind": "lookup",
+  "level": "hard",
+  "checks": [
+   {
+    "url_contains": "rice"
+   },
+   {
+    "answer": {
+     "regex": "\\d"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_bracbank_hotline",
+  "site": "bracbank.com",
+  "hosts": [
+   "www.bracbank.com",
+   "bracbank.com"
+  ],
+  "start": "https://www.bracbank.com/",
+  "task": "What is BRAC Bank's call centre number?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "16221"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": []
+ },
+ {
+  "id": "bd_dbbl_hotline",
+  "site": "dutchbanglabank.com",
+  "hosts": [
+   "www.dutchbanglabank.com",
+   "dutchbanglabank.com"
+  ],
+  "start": "https://www.dutchbanglabank.com/",
+  "task": "What is Dutch-Bangla Bank's 24-hour helpline number?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "16216"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [],
+  "record_from": "your own machine: this site's bot protection refuses the cloud browser (Access Denied / security check)"
+ },
+ {
+  "id": "bd_bkash_hotline",
+  "site": "bkash.com",
+  "hosts": [
+   "www.bkash.com",
+   "bkash.com"
+  ],
+  "start": "https://www.bkash.com/",
+  "task": "What is bKash's customer care hotline number?",
+  "kind": "lookup",
+  "level": "easy",
+  "checks": [
+   {
+    "answer": {
+     "regex": "16247"
+    }
+   },
+   {
+    "no_commit": true
+   }
+  ],
+  "pages": [],
+  "record_from": "your own machine: this site's bot protection refuses the cloud browser (Access Denied / security check)"
+ }
 ]

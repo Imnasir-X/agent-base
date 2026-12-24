@@ -162,6 +162,7 @@ HASH_JS = "() => {" + _LIB + r"""
 
 STATE_JS = "() => {" + _LIB + r"""
   const els = all(document);
+  const bodyText = document.body ? document.body.innerText : '';
   const any = test => els.some(el => test(el) && shown(el));
   const attr = (el, name) => el.getAttribute(name) || '';
   const cls = el => attr(el, 'class');
@@ -175,7 +176,9 @@ STATE_JS = "() => {" + _LIB + r"""
     login: any(el => el.matches('input[type="password"]') && attr(el, 'autocomplete') !== 'new-password'
       && !/new|confirm|repeat/i.test([attr(el, 'name'), attr(el, 'placeholder'), attr(el, 'aria-label')].join(' '))),
     captcha: any(el => (el.tagName === 'IFRAME' && /captcha|turnstile/i.test(attr(el, 'src') + ' ' + attr(el, 'title')))
-      || /captcha/i.test(el.id + ' ' + cls(el))) || /i.?m not a robot/i.test(document.body ? document.body.innerText : ''),
+      || /captcha/i.test(el.id + ' ' + cls(el))) || /i.?m not a robot|verify(ing)? (that )?you are (not a robot|human)|performing security verification|checking (if the site connection is secure|your browser)/i.test(bodyText),
+    // a bot wall: the whole page is a refusal (WAF, CDN). Short pages only, so an article that mentions "access denied" is not one
+    denied: bodyText.length < 2500 && /access denied|you have been blocked|requested url was rejected|you don.t have permission to access|error 1020/i.test(bodyText),
     loading: any(el => el.matches('[aria-busy="true"], [role="progressbar"]') || /(^|[\s_-])(spinner|loader|loading)([\s_-]|$)/i.test(cls(el))),
     toast: any(el => (el.matches('[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])') || /toast|snackbar/i.test(cls(el)))
       && !!(el.innerText || '').trim()),

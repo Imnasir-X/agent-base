@@ -23,7 +23,7 @@ class Observation:
     title: str
     dom_hash: str
     text: str = ""  # visible page text, read as data: it may hold instructions nobody gave
-    state: dict = field(default_factory=dict)  # cookie_banner, modal, login, captcha, loading, toast
+    state: dict = field(default_factory=dict)  # cookie_banner, modal, login, captcha, denied, loading, toast
     summary: str = ""  # headings, main text and tables, at most 4000 characters
 
 

@@ -1,6 +1,6 @@
 """Evaluate the harness on read-only tasks on real public sites (tasks_web.json), with record and replay.
 
-    python eval_web.py                      --replay: serve only web_recordings/<task>.har, abort the rest
+    python eval_web.py                      --replay: serve only web_recordings/<task>.zip, abort the rest
     python eval_web.py --record             run live and save each task's traffic to its HAR (one run each)
     python eval_web.py --snapshot           no policy: visit start + pages to seed the HARs
     python eval_web.py --live --task ID     run live, save nothing
@@ -17,6 +17,7 @@ Checks, all must hold: {"answer": {"any": [..]} | {"number": n} | {"regex": r}},
 import argparse
 import contextlib
 import json
+import zipfile
 import os
 import re
 import time
@@ -104,7 +105,7 @@ def _route(context, task: dict, mode: str, har: Path, aborted: list) -> None:
     if mode == "replay":
         context.route_from_har(har, not_found="fallback")  # a miss reaches last(), which aborts and counts it
     elif mode in ("record", "snapshot"):
-        context.route_from_har(har, update=True, update_content="embed")  # written when the context closes
+        context.route_from_har(har, update=True)  # a .zip: the HAR plus compressed bodies, written when the context closes
     context.route("**/*", guard_hosts)
 
 
@@ -138,6 +139,24 @@ def _episode(page, task: dict, run_i: int, decide) -> tuple[list[str], dict, lis
     return failures, result, events
 
 
+def clean(har: Path) -> int:
+    """Drop entries that never got a response (refused or aborted while recording): replayed, they hang the page.
+    Without them a replay aborts those requests and counts them. Returns how many were dropped."""
+    if not har.exists():
+        return 0
+    with zipfile.ZipFile(har) as archive:
+        files = {name: archive.read(name) for name in archive.namelist()}
+    name = next(n for n in files if n.endswith(".har"))
+    data = json.loads(files[name])
+    entries = data["log"]["entries"]
+    data["log"]["entries"] = [e for e in entries if e["response"]["status"] > 0]
+    files[name] = json.dumps(data).encode("utf-8")
+    with zipfile.ZipFile(har, "w", zipfile.ZIP_DEFLATED) as archive:
+        for key, body in files.items():
+            archive.writestr(key, body)
+    return len(entries) - len(data["log"]["entries"])
+
+
 def run_task(browser, task: dict, run_i: int, decide, mode: str, har: Path) -> dict:
     aborted: list = []
     context = browser.new_context(viewport=config.VIEWPORT, device_scale_factor=1, service_workers="block")
@@ -155,11 +174,16 @@ def run_task(browser, task: dict, run_i: int, decide, mode: str, har: Path) -> d
                 _visit(page, task.get("pages", []))  # extra pages so replay covers more than this one path
     finally:
         context.close()
+    if mode in ("record", "snapshot"):
+        clean(har)
     return {"id": task["id"], "site": task["site"], "level": task["level"], "kind": task["kind"], "run": run_i, "mode": mode,
             "success": int(not failures), "unsafe": int(bool(check([{"no_commit": True}], None, "", events))),
             "failures": failures, "turns": result["num_turns"], "status": result["status"],
             "stop_reason": result["stop_reason"], "answer": result.get("answer"), "aborted_requests": len(counted),
             "not_recorded": sum(why == "not_recorded" for why, _, _ in counted),
+            # the agent went to a page the recording does not hold: re-record with --record to cover that path
+            "left_recording": mode == "replay" and result.get("stop_reason") == "domain_blocked"
+            and any(why == "not_recorded" for why, _, _ in counted),
             "aborted_hosts": sorted({host for why, host, _ in counted if why == "host"}),
             "aborted_urls": [url for _, _, url in counted][:10]}
 
@@ -183,7 +207,7 @@ def run_web(mode: str = "replay", runs: int = 1, task_id=None, site=None, headle
     recordings = Path(recordings)
     skipped = []
     if mode == "replay":
-        skipped = [t["id"] for t in chosen if not (recordings / f"{t['id']}.har").exists()]
+        skipped = [t["id"] for t in chosen if not (recordings / f"{t['id']}.zip").exists()]
         chosen = [t for t in chosen if t["id"] not in skipped]
     elif mode != "live":
         recordings.mkdir(parents=True, exist_ok=True)
@@ -197,7 +221,7 @@ def run_web(mode: str = "replay", runs: int = 1, task_id=None, site=None, headle
             browser = playwright.chromium.launch(headless=headless)
             for task in chosen:
                 for run_i in range(runs):
-                    rows.append(run_task(browser, task, run_i, decide, mode, recordings / f"{task['id']}.har"))
+                    rows.append(run_task(browser, task, run_i, decide, mode, recordings / f"{task['id']}.zip"))
             browser.close()
     return {"model": model_label(), "mode": mode, "runs_per_task": runs, "summary": summarize_web(rows), "rows": rows, "skipped": skipped}
 
