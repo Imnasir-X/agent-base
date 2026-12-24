@@ -175,7 +175,8 @@ sender, after the sender and a word) may then appear in its place. `--fake` has 
 
 ## Watches ("tell me when something new appears")
 
-A watch looks at a page every few hours and reports what is new. The server has them in `--apps` and `--fake` mode.
+A watch looks at a page every few hours and reports what is new. Every mode has them. In real mode the watched site
+must be in `HARNESS_ALLOW_DOMAINS`, and reading it needs the model.
 
 | type | fields | when |
 |---|---|---|
@@ -248,3 +249,5 @@ cut short by a restart, it ends with an `error` message whose reason is `server_
   Searching and reading never ask.
 - One browser runs one task at a time. Others wait in line with status "Queued", and `stop` removes a waiting task.
 - `HARNESS_TASK_STEPS` (default 20) is each task's step budget.
+- Watches work here too. For example, send `watch` with `task` "Search for React jobs in Dhaka", `start_url`
+  "https://bdjobs.com/" and `every_hours` 24. Each new job then arrives as a watch card.

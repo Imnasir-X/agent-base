@@ -96,6 +96,41 @@ def test_model_round_trips_as_readable_json(tmp_path):
     assert "you archive it" in json.dumps(again.beliefs(now))
 
 
+def test_a_body_word_refines_a_sender_both_ways():
+    model, now = UserModel(), "2026-12-01 09:00"
+    for i in range(8):  # parcels on the way are left; delivered ones are deleted
+        done = i % 2 == 0
+        feats = mail_features({"from_addr": "updates@courier.example.com", "subject": "Parcel",
+                               "body": "Delivered today" if done else "Rider is coming"})
+        model.see(f"mail:{i}", feats, now)
+        if done:
+            model.settle(f"mail:{i}", "delete", {}, now)
+        model.active(now)  # the person was there, and left the others
+    for body, sure in (("Delivered today", True), ("Rider is coming", False)):
+        feats = mail_features({"from_addr": "updates@courier.example.com", "subject": "Parcel", "body": body})
+        p, _ = model.predict(feats, now)
+        assert (p > 0.7) is sure and (sure or p == 0.0)
+
+
+def test_a_habit_that_waits_for_friday_is_held_until_then():
+    model = UserModel()
+    for week in (4, 11):  # Fridays of December 2026: the newsletter of the day before is left, then archived
+        model.see(f"mail:{week}", _feats(), f"2026-12-{week - 1:02d} 09:00")
+        model.see(f"mail:{week}b", _feats(), f"2026-12-{week - 1:02d} 09:00")
+        model.active(f"2026-12-{week - 1:02d} 10:00")
+        for item in (f"mail:{week}", f"mail:{week}b"):
+            model.settle(item, "archive", {}, f"2026-12-{week:02d} 10:00")
+    p, prop = model.predict(_feats(), "2026-12-14 09:00")
+    assert prop.window == "Fri" and p > 0.7 and prop.text().startswith("On Fridays, when an email")
+    early = gate.decide("archive", p, gate.Context("2026-12-14 09:00", early=True))
+    assert (early.kind, early.reason) == ("defer", "habit_time")
+
+
+def test_body_words_keep_bangla_whole():
+    feats = mail_features({"from_addr": "a@example.com", "subject": "অভিনন্দন! You won", "body": "জরুরি: pay 500 today"})
+    assert feats["words"] == ["অভিনন্দন"] and "জরুরি" in feats["body"] and not any(w.isdigit() for w in feats["body"])
+
+
 def test_gate_decisions():
     now = "2026-12-01 09:00"
     assert gate.decide("reply", 0.99, gate.Context(now)).kind == "quiet"  # content needs the person

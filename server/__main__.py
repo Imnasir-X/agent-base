@@ -6,8 +6,9 @@
         policy is the scripted one (no model); --policy model uses the configured model.
 Otherwise tasks run in a real browser with the model main.load_decide picks
 (HARNESS_MODEL etc.); sites outside HARNESS_ALLOW_DOMAINS are refused.
-With --apps or --fake the server also sends proactive suggestion cards (server/feed.py)
-and runs watches (server/watches.py: a page read on a schedule, new entries become a card).
+With --apps or --fake the server also sends proactive suggestion cards (server/feed.py).
+Every mode runs watches (server/watches.py: a page read on a schedule, new entries become a card);
+in real mode a watched site must be in HARNESS_ALLOW_DOMAINS.
 --apps runs the suggestions over Sam's world, a second copy of the apps with weeks of history.
 Open the printed dev console address in a browser to try it all without the phone app.
 The token comes from HARNESS_SERVER_TOKEN, or a new one is printed at start.
@@ -77,10 +78,10 @@ def main(argv=None) -> None:
         if feed:
             feed.submit = runner.submit  # an accepted card becomes a browser task
         mode = "sandbox" if args.apps else "real"
-    watches = None
-    if feed:  # watches publish on the feed's stream, so they need one
-        from server.watches import WatchService
-        watches = WatchService(hub, runner.submit, data / "watches.json")
+    from server.watches import WatchService
+    if not feed:
+        hub.open_feed()  # no suggestion cards in real mode, but watch cards need the stream
+    watches = WatchService(hub, runner.submit, data / "watches.json")
     shown = lan_address() if args.host == "0.0.0.0" else args.host
     print(f"agent-base server ({mode}) on http://{shown}:{args.port}")
     print(f"  Dev console: http://{shown}:{args.port}/dev#token={token}")
@@ -93,8 +94,7 @@ def main(argv=None) -> None:
     try:
         uvicorn.run(create_app(hub, runner, token, mode, presets, feed, watches), host=args.host, port=args.port, log_level="warning")
     finally:
-        if watches:
-            watches.close()
+        watches.close()
         runner.close()
         if feed:
             feed.close()

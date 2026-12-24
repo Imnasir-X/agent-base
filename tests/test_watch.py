@@ -292,3 +292,30 @@ def test_a_watch_that_needs_a_person_ends_instead_of_waiting(real):
     task_id = service.run(add(service, site.url))
     error = finish(inbox, task_id)[-1]  # finish() fails on any question
     assert error["type"] == "error" and error["reason"] == "read_only" and hub.get(task_id).status == "error"
+
+
+def test_watches_work_in_real_mode_with_no_feed(tmp_path):
+    """Real mode has no suggestion feed: the server opens the stream itself, and watch cards and replies still work."""
+    hub = Hub(tmp_path)
+    hub.open_feed()
+    runner = FakeRunner(hub, delay=0)
+    service = WatchService(hub, runner.submit, tmp_path / "w.json", interval=3600)
+    client = TestClient(create_app(hub, runner, TOKEN, "real", feed=None, watches=service))
+    try:
+        with client.websocket_connect(f"/ws?token={TOKEN}") as ws:
+            ws.send_json({"type": "watch", "task": "Search for React jobs in Dhaka", "start_url": "https://bdjobs.com/",
+                          "every_hours": 24, "report_first": True})
+            while (msg := ws.receive_json())["type"] != "notice":
+                pass
+            assert msg["ok"] and msg["watch_id"]
+            ws.send_json({"type": "watch_run", "id": msg["watch_id"]})
+            while (msg := ws.receive_json()).get("kind") != "watch":
+                pass
+            assert msg["task_id"] == contract.FEED and msg["new_items"]
+            ws.send_json({"type": "suggestion_reply", "id": msg["id"], "reply": "stop"})
+            while (msg := ws.receive_json())["type"] != "notice":
+                pass
+            assert msg["ok"]
+    finally:
+        service.close()
+        runner.close()

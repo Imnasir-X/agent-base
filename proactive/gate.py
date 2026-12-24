@@ -10,11 +10,13 @@ the benefit; acting for them earns all of it but risks a costly wrong action.
 
 While the person is busy (they acted in the last BUSY_MINUTES) a worthwhile
 suggestion waits ("defer") instead of interrupting; an automatic, reversible
-action does not interrupt, so it may still run. At most DAILY_BUDGET suggestions
+action does not interrupt, so it may still run. A habit that has a time (on
+Fridays, in the evening) waits for it, automatic or not. At most DAILY_BUDGET suggestions
 a day; the rest wait for tomorrow.
 
 Permissions say how far the agent may go per action: "never", "suggest", or
-"auto" (only for reversible actions, only at p >= AUTO_MIN). Replies are never
+"auto" (only for reversible actions, only at p >= AUTO_MIN, and never on a word
+alone from a sender the person has no habit about). Replies are never
 proposed: their content needs the person.
 
 Contextual integrity: forwarding moves one party's information to another. A
@@ -39,6 +41,8 @@ class Context:
     last_active: str = ""  # the person's last action
     shown_today: int = 0
     new_flow: bool = False  # a forward to a recipient this sender's information never went to
+    early: bool = False  # the person does this at another time than now
+    vague: bool = False  # the belief is about a word alone, not this sender or an order's status
 
 
 @dataclass(frozen=True)
@@ -62,10 +66,12 @@ def decide(verb: str, p: float, ctx: Context, permissions: dict | None = None) -
     gain = BENEFIT.get(verb, 0.2)
     suggest = p * gain * SUGGEST_SHARE - (1 - p) * FALSE_ALARM - ATTENTION
     auto = float("-inf")
-    if level == "auto" and verb in REVERSIBLE and p >= AUTO_MIN and not ctx.new_flow:
+    if level == "auto" and verb in REVERSIBLE and p >= AUTO_MIN and not (ctx.new_flow or ctx.vague):
         auto = p * gain - (1 - p) * WRONG_AUTO
     if max(suggest, auto) <= 0:
         return Decision("quiet", "low_utility", round(max(suggest, 0.0), 3))
+    if ctx.early:
+        return Decision("defer", "habit_time", round(max(suggest, auto), 3))
     if auto >= suggest:
         return Decision("auto", "reversible_and_sure", round(auto, 3))
     if busy(ctx):

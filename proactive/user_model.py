@@ -4,39 +4,48 @@ A proposition is "when <condition> holds for an item, the person does <action>",
 for example: when an email from karim@supplier.example.com arrives, forward it to
 accounts@example.com. It is learned only from the person's own actions (audit
 entries with actor "user", or a suggestion they accepted), never from page text
-and never from the agent's own actions.
+and never from the agent's own actions. Conditions are in conditions.py.
 
 Evidence is counted per situation: an item with fixed features (an email as it
 arrived, an order while it is pending and a month old). A situation is one trial
-for every condition it meets as soon as it is seen (counting only settled ones
-would favour items the person acted on quickly), and one success for the action
-the person takes on it, if any:
+for every condition it meets once the person has had a chance at it (they were
+active while it was open, acted on it, or it sat for SETTLE_HOURS), and one
+success for the action they take on it, however late. For a habit with a window
+(Fridays, evenings) only chances inside the window count:
 
     confidence = (successes + 0.5) / (trials + 1)      (a Jeffreys prior: half a success in one trial)
 
-Prediction backs off from narrow to broad, like an n-gram model: sender and a
-subject word, the sender, domain and word, the domain, then a subject word. The first
-level with MIN_TRIALS of evidence decides. So "HR mail is never forwarded" (the
-sender level) beats "mail about 'week' is forwarded" (a word level), while a
-new supplier's first invoice, with no sender evidence yet, falls back to what
-the person does with invoices.
+Prediction backs off from narrow to broad, like an n-gram model: the sender,
+then the domain, then a word alone; an order's status. The first base with
+MIN_TRIALS situations decides. A refinement of it (sender and a body word,
+status and total) replaces its estimate only when its own record differs
+clearly (a log-likelihood gain of GAIN), in either direction: "invoices that
+say urgent go to the partner" and "large orders are not shipped". So "HR mail
+is never forwarded" beats "mail about 'week' is forwarded", while a new
+supplier's first invoice falls back to what the person does with invoices.
 
 Counts decay with a half-life, so a changed habit (invoices now go to finance@)
 overtakes the old one within days. Dismissals lower a proposition for a week;
-"never" switches it off for good. Everything is plain JSON, so the person can
-read and edit what the agent believes about them: forget drops a proposition's
-evidence (it can be learned again), wrong switches it off like "never".
+"never" switches it and its refinements off for good. Everything is plain JSON,
+so the person can read and edit what the agent believes about them: forget drops
+a belief's evidence (it can be learned again), wrong switches it off like "never".
 """
 import hashlib
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
+
+from proactive.conditions import cond_key, conditions, groups, habit_window, in_window, sentence
+from proactive.features import part_of_day, weekday_of
 
 HALF_LIFE_DAYS = 10.0
 SETTLE_HOURS = 48
 MIN_TRIALS = 2
 MIN_SUPPORT = 2
+GAIN = 1.5  # log-likelihood a refinement must add over its base to replace it
+SEP = " -> "  # a proposition's key: its condition, SEP, its action
 
 
 def _hours(later: str, earlier: str) -> float:
@@ -47,25 +56,14 @@ def _decay(value: float, since: str, now: str) -> float:
     return value * 0.5 ** (max(0.0, _hours(now, since)) / 24 / HALF_LIFE_DAYS)
 
 
-def levels(feats: dict) -> list[list[dict]]:
-    """The conditions an item meets, grouped from narrow to broad."""
-    if feats["app"] == "mail":
-        words = feats["words"]
-        return [[{"sender": feats["sender"], "word": w} for w in words], [{"sender": feats["sender"]}],
-                [{"domain": feats["domain"], "word": w} for w in words], [{"domain": feats["domain"]}], [{"word": w} for w in words]]
-    return [[{"status": feats["status"], "age": feats["age"]}], [{"status": feats["status"]}]]
-
-
-def conditions(feats: dict) -> list[dict]:
-    return [cond for level in levels(feats) for cond in level]
-
-
-def cond_key(cond: dict) -> str:
-    return json.dumps(cond, sort_keys=True)
-
-
 def action_key(verb: str, params: dict) -> str:
     return verb + "".join(f" {k}={v}" for k, v in sorted(params.items()))
+
+
+def _plainness(confidence: float, prop: "Proposition") -> tuple:
+    """Sorts beliefs for reading: about someone or an order's status before a word alone, then the fewest parts."""
+    names = set(prop.condition)
+    return (names <= {"word", "body"}, len(names), "domain" in names, -confidence, prop.key)
 
 
 def belief_id(prop_key: str) -> str:
@@ -83,60 +81,93 @@ class Proposition:
     updated: str = ""
     dismissals: list = field(default_factory=list)  # times the person dismissed it
     disabled: bool = False
+    times: list = field(default_factory=list)  # when the person did it, for habit_window
 
     @property
     def key(self) -> str:
-        return cond_key(self.condition) + " -> " + action_key(self.verb, self.params)
+        return cond_key(self.condition) + SEP + action_key(self.verb, self.params)
+
+    @property
+    def window(self) -> str | None:
+        return habit_window(self.times)
+
+    def refines(self, other: "Proposition") -> bool:
+        """Same action, on a condition that includes the other's."""
+        same = action_key(self.verb, self.params) == action_key(other.verb, other.params)
+        return same and other.condition.items() <= self.condition.items()
 
     def text(self) -> str:
-        c, ages = self.condition, {"new": "under a week old", "week+": "over a week old", "month+": "over a month old"}
-        if "status" in c or "age" in c:  # "an order is paid and over a month old"
-            when = "an order is " + " and ".join(x for x in (c.get("status"), ages.get(c.get("age"), c.get("age"))) if x)
-        else:  # "an email from karim@... about 'invoice' arrives"
-            sender = c.get("sender") or (c.get("domain") and "@" + c["domain"])
-            when = "an email" + (f" from {sender}" if sender else "") + (f" about '{c['word']}'" if c.get("word") else "") + " arrives"
         act = {"forward": "forward it to {to}", "archive": "archive it", "delete": "delete it", "reply": "reply to it",
                "set_status": "mark it {to}"}[self.verb].format(**self.params)
-        return f"When {when}, you {act}."
+        return sentence(self.condition, act, self.window)
 
 
 class UserModel:
     def __init__(self):
         self.props: dict[str, Proposition] = {}
-        self.trials: dict[str, list] = {}  # condition key -> [count, updated]
-        self.open: dict[str, dict] = {}  # item key -> {"feats", "since"}: its current unsettled situation
+        self.trials: dict[str, list] = {}  # condition key -> [situations seen, updated]
+        self.judged: dict[str, dict] = {}  # condition key -> {"any" or window: [situations with a chance, updated]}
+        self.open: dict[str, dict] = {}  # item key -> its current situation
         self.settled: dict[str, dict] = {}  # item key -> how it settled, so an undo can be retracted
 
     # perceive -------------------------------------------------------------
+    def _add(self, table: dict, key: str, now: str) -> None:
+        count, since = table.get(key, [0.0, now])
+        table[key] = [_decay(count, since, now) + 1, now]
+
     def see(self, item: str, feats: dict, now: str) -> bool:
         """Register an item's current situation. True when it is new (a trigger)."""
         current = self.open.get(item)
         if current and current["feats"] == feats:
             return False
-        self.open[item] = {"feats": feats, "since": now}  # a changed item is a new situation
-        for cond in conditions(feats):
-            ck = cond_key(cond)
-            count, since = self.trials.get(ck, [0.0, now])
-            self.trials[ck] = [_decay(count, since, now) + 1, now]
+        keys = [cond_key(c) for c in conditions(feats)]  # a changed item is a new situation
+        self.open[item] = {"feats": feats, "since": now, "keys": keys, "judged": [], "passed": []}
+        for key in keys:
+            self._add(self.trials, key, now)
         return True
+
+    def _judge(self, situation: dict, windows: list, now: str) -> None:
+        for window in windows:
+            if window in situation["judged"]:
+                continue
+            situation["judged"].append(window)
+            for key in situation["keys"]:
+                self._add(self.judged.setdefault(key, {}), window, now)
+
+    def active(self, now: str) -> None:
+        """The person is here: every item still open has had a chance, at this day and part of day."""
+        session = [now[:10], weekday_of(now), part_of_day(now)]
+        for situation in self.open.values():
+            self._judge(situation, ["any", *session[1:]], now)
+            if session not in situation["passed"]:
+                situation["passed"] = [*situation["passed"], session][-40:]
+
+    def passed_over(self, item: str) -> bool:
+        return bool(self.open.get(item, {}).get("judged"))
 
     def expire(self, now: str, still_open: set) -> None:
         for item, situation in list(self.open.items()):
             if item not in still_open:
-                self.open.pop(item)  # gone without a recorded action (e.g. handled elsewhere): no evidence
+                self.open.pop(item)  # gone without a recorded action (e.g. handled elsewhere)
             elif _hours(now, situation["since"]) >= SETTLE_HOURS:
-                self.open.pop(item)  # it sat untouched: its trial stands with no success
+                self._judge(situation, ["any"], now)  # it sat untouched; a later action still counts
 
-    def settle(self, item: str, verb, params: dict, now: str) -> None:
+    def settle(self, item: str, verb, params: dict, now: str, auto: bool = False) -> None:
+        """auto: the agent did it, so its time says nothing about when the person does it."""
         situation = self.open.pop(item, None)
         if not situation or not verb:
             return
-        self.settled[item] = {"feats": situation["feats"], "verb": verb, "params": dict(params)}
+        self._judge(situation, ["any", weekday_of(now), part_of_day(now)], now)
+        self.settled[item] = {"feats": situation["feats"], "verb": verb, "params": dict(params), "auto": auto}
+        here = (now[:10], part_of_day(now))
+        passed = sorted({(day, part) for date, day, part in situation["passed"] if (date, part) != here})
         for cond in conditions(situation["feats"]):
-            prop = self.props.setdefault(cond_key(cond) + " -> " + action_key(verb, params), Proposition(cond, verb, dict(params)))
+            prop = self.props.setdefault(cond_key(cond) + SEP + action_key(verb, params), Proposition(cond, verb, dict(params)))
             prop.support = _decay(prop.support, prop.updated or now, now) + 1
             prop.seen += 1
             prop.updated = now
+            if not auto:
+                prop.times = [*prop.times, [now[:10], weekday_of(now), part_of_day(now), [list(p) for p in passed]]][-8:]
 
     def retract(self, item: str, now: str) -> None:
         """Undo the success counted when an item settled (an automatic action the person reversed)."""
@@ -144,46 +175,88 @@ class UserModel:
         if not done:
             return
         for cond in conditions(done["feats"]):
-            prop = self.props.get(cond_key(cond) + " -> " + action_key(done["verb"], done["params"]))
+            prop = self.props.get(cond_key(cond) + SEP + action_key(done["verb"], done["params"]))
             if prop:
                 prop.support = max(0.0, _decay(prop.support, prop.updated or now, now) - 1)
                 prop.seen = max(0, prop.seen - 1)
                 prop.updated = now
+                if not done.get("auto"):
+                    prop.times = prop.times[:-1]
 
     # predict --------------------------------------------------------------
-    def _trials(self, cond: dict, now: str) -> float:
-        count, since = self.trials.get(cond_key(cond), [0.0, now])
+    def _count(self, table: dict, key: str, now: str) -> float:
+        count, since = table.get(key, [0.0, now])
         return _decay(count, since, now)
 
-    def confidence(self, prop: Proposition, now: str, pending: float = 0.0) -> float:
-        """pending: trials still open for the item being judged (its own outcome is not known yet)."""
-        trials = max(0.0, self._trials(prop.condition, now) - pending)
-        support = _decay(prop.support, prop.updated or now, now)
-        if prop.disabled or trials < MIN_TRIALS or prop.seen < MIN_SUPPORT:
-            return 0.0
-        recent = sum(1 for t in prop.dismissals if _hours(now, t) < 24 * 7)
-        return min(1.0, (support + 0.5) / (trials + 1)) * 0.5 ** recent
+    def _rate(self, key: str, prop: Proposition | None, window: str | None, now: str, own: int) -> tuple[float, float, float]:
+        """(estimate, successes, trials) of one condition and action, with chances counted in the window."""
+        trials = max(0.0, self._count(self.judged.get(key.removesuffix(SEP), {}), window or "any", now) - own)
+        support = _decay(prop.support, prop.updated or now, now) if prop else 0.0
+        return min(1.0, (support + 0.5) / (trials + 1)), min(support, trials), trials
 
-    def predict(self, feats: dict, now: str, own: bool = True) -> tuple[float, Proposition | None]:
+    def _recent_dismissals(self, prop: Proposition, now: str) -> int:
+        return sum(1 for t in prop.dismissals if _hours(now, t) < 24 * 7 and in_window(t, prop.window))
+
+    def confidence(self, prop: Proposition, now: str) -> float:
+        key = cond_key(prop.condition)
+        if prop.disabled or prop.seen < MIN_SUPPORT or self._count(self.trials, key, now) < MIN_TRIALS:
+            return 0.0
+        return self._rate(key, prop, prop.window, now, 0)[0] * 0.5 ** self._recent_dismissals(prop, now)
+
+    def _refined(self, base: str, known: list, act: str, now: str, own: int) -> tuple[float, Proposition | None]:
+        """The base's estimate, or that of the refinement whose record differs most from it."""
+        prop = self.props.get(base + act)
+        if not prop or prop.disabled or prop.seen < MIN_SUPPORT:
+            return 0.0, None
+        p = self._rate(base, prop, prop.window, now, own)[0]
+        prior, best, chosen = min(0.95, max(0.05, p)), GAIN, (p, prop)
+        for key in known:
+            other = self.props.get(key + act)
+            if other and (other.disabled or other.seen < MIN_SUPPORT):
+                continue
+            q, s, n = self._rate(key, other, (other or prop).window, now, own)
+            if n < MIN_TRIALS:
+                continue
+            q = min(q, 0.98)
+            gain = s * math.log(q / prior) + (n - s) * math.log((1 - q) / (1 - prior))
+            if gain > best:
+                best, chosen = gain, (q, other) if other else (0.0, None)
+        return chosen
+
+    def _estimate(self, levels: list, act: str, now: str, own: int) -> tuple[float, Proposition | None]:
+        for base, known in levels:
+            if base:
+                return self._refined(base, known, act, now, own)
+            found = [(key, self.props.get(key + act)) for key in known]
+            usable = [(self._rate(key, p, p.window, now, own)[0], p) for key, p in found
+                      if p and not p.disabled and p.seen >= MIN_SUPPORT]
+            if usable:
+                return max(usable, key=lambda pair: pair[0])
+        return 0.0, None
+
+    def predict(self, feats: dict, now: str, own: bool = False) -> tuple[float, Proposition | None]:
         """The person's most likely next action on an item: (probability, proposition).
 
-        Per action, the narrowest level with enough trials decides its probability
-        (an action never seen there gets 0 at that level, and broader levels are not asked).
-        own: the item was already seen, so its own open trial is left out of the count."""
-        actions = {action_key(p.verb, p.params) for p in self.props.values()}
+        own: this item was already passed over, and its own trial is left out (its outcome is not known yet)."""
+        def known(cond):
+            key = cond_key(cond)
+            return key if self._count(self.trials, key, now) >= MIN_TRIALS else None
+
+        levels, met = [], []  # per group: its base (if it has enough evidence) and the known conditions under it
+        for base, more in groups(feats):
+            top, rest = base and known(base), [k for k in map(known, more) if k]
+            met += ([top] if top else []) + rest
+            if not base or top:
+                levels.append((top and top + SEP, [k + SEP for k in rest]))
         best, best_p = None, 0.0
-        for act in sorted(actions):
-            for level in levels(feats):
-                known = [cond for cond in level if self._trials(cond, now) >= MIN_TRIALS]
-                if not known:
-                    continue
-                found = [self.props.get(cond_key(cond) + " -> " + act) for cond in known]
-                scored = [(self.confidence(prop, now, 1.0 if own else 0.0), prop) for prop in found if prop]
-                if scored:
-                    p, prop = max(scored, key=lambda pair: pair[0])
-                    if p > best_p:
-                        best, best_p = prop, p
-                break  # this level has evidence: broader levels do not override it
+        for act in sorted({key.rpartition(SEP)[2] for key, p in self.props.items() if p.seen >= MIN_SUPPORT}):
+            p, prop = self._estimate(levels, act, now, int(own))
+            if prop and p > best_p:
+                # a dismissal counts against the action wherever this item's prediction comes from
+                related = (self.props.get(key + SEP + act) for key in met)
+                p *= 0.5 ** sum(self._recent_dismissals(r, now) for r in related if r and r.dismissals)
+                if p > best_p:
+                    best, best_p = prop, p
         return best_p, best
 
     # feedback -------------------------------------------------------------
@@ -191,18 +264,25 @@ class UserModel:
         prop.dismissals.append(now)
 
     def never(self, prop: Proposition) -> None:
-        prop.disabled = True
+        for other in self.props.values():
+            if other.refines(prop):
+                other.disabled = True
 
     def beliefs(self, now: str, floor: float = 0.3, ids: bool = False) -> list:
-        """What the agent believes, for the person to read: the most confident condition per action.
+        """What the agent believes, for the person to read: one condition per action, the simplest of the surest.
 
         (confidence, text) pairs; with ids, {"id", "confidence", "text"} dicts, the id being what forget and wrong take."""
-        best: dict[str, tuple[float, str, str]] = {}
+        found: dict[str, list] = {}
         for prop in self.props.values():
-            c, act = self.confidence(prop, now), action_key(prop.verb, prop.params)
-            if c >= floor and c > best.get(act, (0.0,))[0]:
-                best[act] = (round(c, 2), prop.text(), belief_id(prop.key))
-        ordered = sorted(best.values(), reverse=True)
+            c = self.confidence(prop, now)
+            if c >= floor:
+                found.setdefault(action_key(prop.verb, prop.params), []).append((c, prop))
+        best = []
+        for rows in found.values():
+            top = max(c for c, _ in rows)
+            c, prop = min((r for r in rows if r[0] >= top - 0.05), key=lambda r: _plainness(*r))
+            best.append((round(c, 2), prop.text(), belief_id(prop.key)))
+        ordered = sorted(best, reverse=True)
         return [{"id": i, "confidence": c, "text": t} for c, t, i in ordered] if ids else [(c, t) for c, t, _ in ordered]
 
     # editing (by the person) --------------------------------------------------
@@ -210,16 +290,18 @@ class UserModel:
         return next((p for p in self.props.values() if belief_id(p.key) == ident), None)
 
     def forget(self, ident: str) -> str | None:
-        """Drop a belief's evidence; returns its proposition key, or None for an unknown id.
+        """Drop a belief's evidence, and its refinements'; returns its proposition key, or None for an unknown id.
 
-        The proposition stays, empty, because open suggestions refer to it. The condition's trial count goes too
+        The propositions stay, empty, because open suggestions refer to them. A condition's counts go too
         unless another belief with the same condition still rests on it."""
         prop = self._by_id(ident)
         if not prop:
             return None
-        prop.support, prop.seen, prop.updated, prop.dismissals = 0.0, 0, "", []
-        if not any(p.seen for p in self.props.values() if p.condition == prop.condition):
-            self.trials.pop(cond_key(prop.condition), None)
+        for other in [p for p in self.props.values() if p.refines(prop)]:
+            other.support, other.seen, other.updated, other.dismissals, other.times = 0.0, 0, "", [], []
+            if not any(p.seen for p in self.props.values() if p.condition == other.condition):
+                self.trials.pop(cond_key(other.condition), None)
+                self.judged.pop(cond_key(other.condition), None)
         return prop.key
 
     def wrong(self, ident: str) -> str | None:
@@ -232,8 +314,8 @@ class UserModel:
 
     # storage --------------------------------------------------------------
     def save(self, path: Path) -> None:
-        data = {"props": [asdict(p) for p in self.props.values()], "trials": self.trials, "open": self.open,
-                "settled": self.settled}
+        data = {"props": [asdict(p) for p in self.props.values()], "trials": self.trials, "judged": self.judged,
+                "open": self.open, "settled": self.settled}
         Path(path).write_text(json.dumps(data, indent=1), encoding="utf-8")
 
     @classmethod
@@ -244,5 +326,7 @@ class UserModel:
             for row in data["props"]:
                 prop = Proposition(**row)
                 model.props[prop.key] = prop
-            model.trials, model.open, model.settled = data["trials"], data["open"], data.get("settled", {})
+            model.trials, model.settled = data["trials"], data.get("settled", {})
+            model.judged = data.get("judged") or {k: {"any": list(v)} for k, v in data["trials"].items()}
+            model.open = {k: v for k, v in data["open"].items() if "keys" in v}  # older files: seen again next tick
         return model

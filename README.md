@@ -489,6 +489,18 @@ Sam meant to keep (archived, then undone by Sam): that is the price of acting al
 python eval_proactive.py --seeds 5 --save
 ```
 
+**Watches** (`proactive/watch.py`, `server/watches.py`): the person asks the agent to watch a page, for example "tell
+me when new React jobs appear on bdjobs". On a schedule (every 1 to 168 hours), the server runs that as an ordinary
+browser task marked read-only:
+- every risky step is refused without asking, and a question or login stops the run
+- the answer is split into entries and compared with the entries seen before
+- new ones arrive as one card
+
+Watches work in every server mode. In real mode the site must be in `HARNESS_ALLOW_DOMAINS`.
+
+**Correcting beliefs:** each belief has an id. From the app, the person can make the agent forget a belief's evidence
+or mark it wrong, which switches it off like "never".
+
 ### Phone app server (`server/`, `CONTRACT.md`)
 
 The Mini Hark app (Flutter) drives the agent from a phone: type a task, watch the browser, approve a risky step,

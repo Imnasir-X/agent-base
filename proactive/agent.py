@@ -7,7 +7,9 @@ and on a timer (orders age, situations settle). One tick:
   1 perceive  read new audit entries; the person's own actions become evidence,
               their forwards become known information flows, undos are noted
   2 model     register every open item's current situation (new ones trigger)
-  3 predict   the person's likely next action on each triggered or deferred item
+  3 predict   the person's likely next action on each triggered or deferred item,
+              on items waiting for a habit's time, and, each part of the day, on
+              every open item (a habit may have been learned since it arrived)
   4 decide    the interrupt gate: quiet | suggest | auto | defer
   5 act       auto actions run at once (api executor, actor "agent"); suggestions
               wait for feedback(): accept runs them, dismiss and never teach
@@ -20,7 +22,8 @@ from dataclasses import dataclass, field
 
 from events import EventLog
 from proactive import gate, handoff
-from proactive.features import describe, open_items, user_action
+from proactive.conditions import in_window
+from proactive.features import describe, open_items, part_of_day, user_action
 from proactive.user_model import UserModel
 
 
@@ -50,6 +53,8 @@ class ProactiveAgent:
         self.flows: set[tuple[str, str]] = set()  # (sender domain, recipient) the person forwarded themselves
         self.suggestions: dict[int, Suggestion] = {}
         self.deferred: set[str] = set()
+        self.held: dict[str, str] = {}  # item -> the window its habit waits for
+        self.period = ("", "")  # (date, part of day) when all open items were last considered
         self.handled: set[str] = set()  # replied or forwarded: still in the inbox, but done
 
     def emit(self, kind: str, **data) -> None:
@@ -58,10 +63,11 @@ class ProactiveAgent:
     # 1 perceive -----------------------------------------------------------
     def _perceive(self, now: str) -> None:
         entries, self.cursor = self.store.audit[self.cursor:], len(self.store.audit)
+        here = False
         for entry in entries:
             if entry["actor"] != "user":
                 continue  # the agent's own actions and the world's are never evidence about the person
-            self.last_active = entry["at"]
+            self.last_active, here = entry["at"], True
             self._undo(entry)
             found = user_action(entry)
             if not found:
@@ -78,6 +84,8 @@ class ProactiveAgent:
             self.model.settle(item, verb, params, entry["at"])
             if verb in ("forward", "reply"):
                 self.handled.add(item)
+        if here:
+            self.model.active(now)  # whatever is still open, they passed over
 
     def _undo(self, entry: dict) -> None:
         """The person moved a message the agent archived or deleted back to the inbox: the auto action was wrong."""
@@ -111,26 +119,39 @@ class ProactiveAgent:
             for s in self.suggestions.values():
                 if s.status == "open" and s.item not in items:
                     s.status = "expired"
+            again = self.deferred | {item for item, window in self.held.items() if in_window(now, window)}
+            sweep = set()
+            if self.period != (now[:10], part_of_day(now)):
+                self.period, sweep = (now[:10], part_of_day(now)), set(items) - again - set(fresh)
+                again |= sweep
             made = []
-            for item in sorted(set(fresh) | (self.deferred & set(items))):
+            for item in sorted(set(fresh) | (again & set(items))):
                 self.deferred.discard(item)
+                self.held.pop(item, None)
                 if item in fresh:
                     self.emit("trigger", item=item, feats=items[item])
-                made += self._consider(item, items[item], now)
+                made += self._consider(item, items[item], now, item in fresh, item in sweep)
             return made
 
-    def _consider(self, item: str, feats: dict, now: str) -> list[Suggestion]:
+    def _consider(self, item: str, feats: dict, now: str, fresh: bool, sweep: bool) -> list[Suggestion]:
         if self._open_for(item):
             return []
-        p, prop = self.model.predict(feats, now)
-        if not prop:
-            return []
+        p, prop = self.model.predict(feats, now, self.model.passed_over(item))
+        if not prop or (not fresh and any((s.item, s.verb) == (item, prop.verb) for s in self.suggestions.values())):
+            return []  # nothing to say, or it was offered for this item before: only a change to the item reopens it
+        if sweep and not prop.window and self.model.passed_over(item):
+            return []  # they saw it and left it, and this is not a habit they wait with
         new_flow = prop.verb == "forward" and (feats.get("domain"), prop.params.get("to")) not in self.flows
         shown = sum(1 for s in self.suggestions.values() if not s.auto and s.created[:10] == now[:10])
-        decision = self.decide(prop.verb, p, gate.Context(now, self.last_active, shown, new_flow), self.permissions)
+        early = not in_window(now, prop.window)
+        vague = set(prop.condition) <= {"word", "body"}
+        context = gate.Context(now, self.last_active, shown, new_flow, early, vague)
+        decision = self.decide(prop.verb, p, context, self.permissions)
         self.emit("predict", item=item, verb=prop.verb, params=prop.params, p=round(p, 3), belief=prop.text())
         self.emit("gate", item=item, decision=decision.kind, reason=decision.reason, utility=decision.utility)
-        if decision.kind == "defer":
+        if decision.reason == "habit_time":
+            self.held[item] = prop.window
+        elif decision.kind == "defer":
             self.deferred.add(item)
         if decision.kind not in ("suggest", "auto"):
             return []
@@ -140,7 +161,7 @@ class ProactiveAgent:
         if s.auto:
             s.status = "done" if self.execute(s) else "expired"
             if s.status == "done":
-                self.model.settle(item, s.verb, s.params, now)  # not undone counts as accepted; an undo retracts it
+                self.model.settle(item, s.verb, s.params, now, auto=True)  # not undone counts as accepted; an undo retracts it
             self.emit("act", suggestion=s.id, item=item, verb=s.verb, params=s.params, auto=True, status=s.status)
         else:
             self.emit("suggest", suggestion=s.id, item=item, verb=s.verb, params=s.params, p=s.p, text=s.text)

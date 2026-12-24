@@ -41,7 +41,7 @@ py-modules = [
     "record_demo", "taskgen", "perception_js", "plan_recipes", "plan_steps", "plan_bench", "plan_blind",
     "perception_bench", "eval_web", "handoff_rules",
 ]
-packages = ["apps", "proactive", "server"]
+packages = ["apps", "proactive", "proactive.personas", "proactive.personas.dev", "proactive.personas.heldout", "server"]
 
 [tool.setuptools.package-data]
 server = ["static/*.html"]
