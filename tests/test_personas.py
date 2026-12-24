@@ -23,7 +23,7 @@ class Recorder:
 
 def test_groups():
     assert personas.names("main") == ["sam"]
-    assert len(personas.names("dev")) == 5 and len(personas.names("heldout")) == 3
+    assert len(personas.names("dev")) == 8 and len(personas.names("heldout")) == 3
     with pytest.raises(ValueError):
         personas.load("nobody")
 

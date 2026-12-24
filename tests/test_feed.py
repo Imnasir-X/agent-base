@@ -141,12 +141,12 @@ def test_over_the_websocket(tmp_path):
     assert client.get("/tasks", headers=AUTH).json() == []
     with client.websocket_connect(f"/ws?token={TOKEN}") as ws:
         ws.send_json({"type": "resume", "task_id": contract.FEED, "after": 0})
-        shown = [ws.receive_json() for _ in range(3)]
-        assert [m["type"] for m in shown] == ["suggestion"] * 3 and shown[1]["warning"]
+        shown = [ws.receive_json() for _ in range(4)]
+        assert [m["type"] for m in shown] == ["suggestion"] * 4 and shown[1]["warning"]
         assert {"seq", "ts", "task_id", "id", "text", "why", "confidence", "auto", "status"} <= set(shown[0])
         ws.send_json({"type": "suggestion_reply", "id": 1, "reply": "accept"})
         update, ack = ws.receive_json(), ws.receive_json()
-        assert (update["id"], update["status"], update["seq"]) == (1, "accepted", 4)
+        assert (update["id"], update["status"], update["seq"]) == (1, "accepted", 5)
         assert ack == {"type": "notice", "ok": True, "text": "Done.", "task_id": contract.FEED}
         ws.send_json({"type": "suggestion_reply", "id": 3, "reply": "undo"})
         assert ws.receive_json()["status"] == "undone" and ws.receive_json()["ok"]
@@ -175,7 +175,7 @@ def test_a_restart_starts_a_new_feed(tmp_path):
     again = Hub(tmp_path)
     assert again.get(contract.FEED) is None and again.summaries() == []
     FakeFeed(again)
-    assert [m["seq"] for m in again.since(contract.FEED)] == [1, 2, 3]
+    assert [m["seq"] for m in again.since(contract.FEED)] == [1, 2, 3, 4]
 
 
 def test_the_fake_feed_plays_a_task_when_a_runner_is_attached(tmp_path):

@@ -1,23 +1,17 @@
 """The app contract: the only messages the Flutter app and this server exchange. See CONTRACT.md.
 
 Server -> app (every message also carries task_id, seq and ts):
-  status      {"text"}                                   what the agent is doing now
-  screenshot  {"image"}                                  base64 JPEG of the page (secret fields blacked out)
-  approval    {"id", "action", "fields", "url"}          a risky step waits for Approve / Reject
-  question    {"id", "text"}                             the agent needs information
-  done        {"result", "verified", "checks"?}          finished; verified says whether a check confirmed it
-                                                         (sandbox presets: checks lists the failed checks)
-  error       {"text", "reason", "retryable"}            stopped without finishing
-  suggestion  {"id", "text", "why", "auto", "status", "warning", "count"?, "items"?, ...}  on task_id "suggestions"
+  status      {"text"}: what the agent is doing now      screenshot {"image"}: JPEG, base64, secret fields blacked out
+  approval {"id", "action", "fields", "url"}: a risky step waits      question {"id", "text"}: the agent needs information
+  done {"result", "verified", "checks"?}: finished (checks: the failed ones)    error {"text", "reason", "retryable"}: stopped
+  suggestion  {"id", "text", "why", "auto", "status", "warning", ...}  on task_id "suggestions"; kind "question": "options", "belief"
 App -> server:
-  start   {"task", "start_url"?, "client_ref"?}
-  approve {"task_id", "approval_id"}     reject {"task_id", "approval_id"}
-  answer  {"task_id", "question_id", "text"}                 stop {"task_id"}
-  resume  {"task_id", "after"}           optional: resend everything after seq (after a reconnect)
+  start {"task", "start_url"?, "client_ref"?}
+  approve | reject {"task_id", "approval_id"}   answer {"task_id", "question_id", "text"}   stop {"task_id"}
+  resume  {"task_id", "after"}   optional: resend everything after seq (after a reconnect)
   suggestion_reply {"id", "reply": accept | dismiss | never | undo | stop (watch cards), "count"?: items seen}
-  belief_reply {"id", "reply": forget | wrong}
-  watch {"task", "start_url", "every_hours", "report_first"?}     watch_stop {"id"}     watch_run {"id"}
-  advance {"hours"}  (sandbox only: move the proactive world's clock)"""
+  belief_reply {"id", "reply": forget | wrong}    question_reply {"id", "option"}    advance {"hours"}  (sandbox: move the proactive world's clock)
+  watch {"task", "start_url", "every_hours", "report_first"?}     watch_stop | watch_run {"id"}"""
 import time
 from typing import Literal
 from urllib.parse import urlparse
@@ -26,13 +20,12 @@ from pydantic import BaseModel, Field, TypeAdapter
 
 OUT_TYPES = ("status", "screenshot", "approval", "question", "done", "error", "suggestion")
 FEED = "suggestions"  # the task_id of the proactive suggestion stream
-WATCH_CARDS = 1_000_000  # watch cards' ids start here, apart from the proactive agent's suggestion ids
+WATCH_CARDS, QUESTION_CARDS = 1_000_000, 2_000_000  # their cards' ids start here, apart from suggestion ids
 STOP_TEXT = {
     "user_stop": "Stopped.", "budget_exhausted": "Ran out of steps before finishing.", "step_limit": "Hit the step limit.",
     "repeated_failure": "Kept failing at the same step.", "domain_blocked": "The page left the allowed sites.",
     "model_error": "The model failed to answer.", "plan_failed": "Could not complete the plan.",
-    "read_only": "This page needs a person (a question or a login); a watch only reads.",
-}
+    "read_only": "This page needs a person (a question or a login); a watch only reads."}
 RETRYABLE = {"budget_exhausted", "step_limit", "repeated_failure", "model_error", "plan_failed", "user_stop", "crashed"}
 
 
@@ -84,6 +77,12 @@ class BeliefReply(BaseModel):
     reply: Literal["forget", "wrong"]
 
 
+class QuestionReply(BaseModel):
+    type: Literal["question_reply"]
+    id: int
+    option: str = Field(max_length=40)
+
+
 class Watch(BaseModel):
     type: Literal["watch"]
     task: str = Field(min_length=1, max_length=1900)
@@ -97,7 +96,8 @@ class WatchId(BaseModel):
     id: str
 
 
-INBOUND = TypeAdapter(Start | Decide | Answer | Stop | Resume | SuggestionReply | Advance | BeliefReply | Watch | WatchId)
+INBOUND = TypeAdapter(
+    Start | Decide | Answer | Stop | Resume | SuggestionReply | BeliefReply | QuestionReply | Advance | Watch | WatchId)
 
 
 def message(kind: str, task_id: str, /, **data) -> dict:  # "kind" is also a card field

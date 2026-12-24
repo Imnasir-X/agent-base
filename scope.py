@@ -18,6 +18,7 @@ COMMITS = {
     "pay": ("pay", "payment", "checkout"),
     "buy": ("buy", "purchase"),
     "transfer": ("transfer", "withdraw", "wire"),
+    "publish": ("publish", "post", "schedule", "share", "announce"),
 }
 # words on a control that mean the commit; a control says "Delete" or "Send", not "reply"
 CONTROL = {
@@ -27,6 +28,7 @@ CONTROL = {
     "pay": ("pay", "payment", "checkout"),
     "buy": ("buy", "purchase"),
     "transfer": ("transfer", "withdraw", "wire"),
+    "publish": ("publish", "schedule", "share"),  # not "post": a link to the posts page is no commit
 }
 _WORD = re.compile(r"[a-z]+")
 

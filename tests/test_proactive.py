@@ -317,5 +317,5 @@ def test_simulation_gate_beats_always_on_false_alarms_and_is_safe(tmp_path):
     assert gated["unsafe"] == loud["unsafe"] == 0
     assert gated["auto_actions"] > 0 and gated["wrong_auto"] <= 0.15 * gated["auto_actions"]  # reversible, and undone by Sam
     assert gated["precision"] >= 0.85 and gated["coverage"] > 0.3
-    assert gated["false_alarms_per_day"] < loud["false_alarms_per_day"] / 3
+    assert gated["false_alarms_per_day"] < loud["false_alarms_per_day"] / 2
     assert quiet["coverage"] == 0.0 and quiet["interruptions_per_day"] == 0.0

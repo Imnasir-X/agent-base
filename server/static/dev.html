@@ -80,6 +80,7 @@
   .feedhead .clock { font-weight: 600; flex-basis: 100%; }
   .feedhead a { color: var(--accent); font-size: 13px; }
   .sugg { margin-bottom: 10px; }
+  .sugg .row { flex-wrap: wrap; }
   .sugg .why { color: var(--muted); font-size: 13px; margin: 4px 0; }
   .sugg .warn { color: var(--warn); font-size: 13px; margin: 4px 0; }
   .sugg.closed { opacity: .62; }
@@ -404,8 +405,17 @@ function watchCard(m) {
       m.status === "stopped" ? null : el("button", { class: "danger", onclick: () => send({ type: "suggestion_reply", id: m.id, reply: "stop" }) }, "Stop watching"),
       open ? el("button", { onclick: () => send({ type: "suggestion_reply", id: m.id, reply: "dismiss" }) }, "Dismiss") : null));
 }
+function questionCard(m) {
+  const open = m.status === "open";
+  return el("div", { class: "card sugg" + (open ? "" : " closed"), "data-suggestion": m.id, "data-status": m.status },
+    el("h4", {}, m.text),
+    el("div", { class: "why" }, m.why),
+    open ? el("div", { class: "row" }, ...m.options.map((o) => el("button", { "data-option": o.id, onclick: () => send({ type: "question_reply", id: m.id, option: o.id }) }, o.label)))
+      : el("div", { class: "why" }, m.status));
+}
 function suggestionCard(m) {
   if (m.kind === "watch") return watchCard(m);
+  if (m.kind === "question") return questionCard(m);
   const reply = (kind) => send({ type: "suggestion_reply", id: m.id, reply: kind, count: m.count || 0 });
   const open = m.status === "open", autoDone = m.auto && m.status === "done";
   let actions;

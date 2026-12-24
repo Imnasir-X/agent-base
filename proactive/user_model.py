@@ -39,6 +39,12 @@ began another one on the same condition no longer counts against the new one. Di
 "never" switches it and its refinements off for good. Everything is plain JSON,
 so the person can read and edit what the agent believes about them: forget drops
 a belief's evidence (it can be learned again), wrong switches it off like "never".
+
+The person can also be asked (questions.py, which reads the record of recent items in
+history). What they say is kept on the proposition: "always" makes it as sure as
+TOLD seen times out of TOLD; "only X" limits it, and everything narrower, to items
+with X, where it is that sure; "something else" means the same action needs DOUBT
+to be suggested for any item that belief covers. Doing something else with a matching item takes a "told" back.
 """
 import hashlib
 import json
@@ -47,7 +53,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from proactive.conditions import cond_key, conditions, groups, habit_window, in_window, sentence
+from proactive.conditions import cond_key, conditions, groups, habit_window, in_window, meets, sentence
 from proactive.features import part_of_day, weekday_of
 
 HALF_LIFE_DAYS = 10.0
@@ -58,6 +64,9 @@ CONJUNCTION_SUPPORT = 3  # two features can be fitted to chance more easily than
 CAUTION = 0.8  # z of the Wilson lower bound the agent decides with
 PAUSE_DAYS = 7
 GAIN = 1.0  # log-likelihood a refinement must add over its base to replace it
+TOLD = 4  # "Always" is worth this many times out of this many
+DOUBT = 0.7  # the lower bound needed on those items after "something else decides it"
+HISTORY = 400  # recent items remembered, for questions
 SEP = " -> "  # a proposition's key: its condition, SEP, its action
 
 
@@ -108,6 +117,10 @@ class Proposition:
     accepts: int = 0  # suggestions of this belief they accepted since the last undo
     undos: int = 0  # automatic actions of this belief they reversed
     accepted_at: str = ""
+    told: str = ""  # what the person answered when asked: "always", or "only ..."
+    only: dict = field(default_factory=dict)  # the feature they said decides it: without it, this is not suggested
+    doubted: bool = False  # they said something else decides it
+    asked: str = ""  # when they were last asked about it
 
     @property
     def needed(self) -> int:
@@ -128,8 +141,8 @@ class Proposition:
 
     def refines(self, other: "Proposition") -> bool:
         """Same action, on a condition that includes the other's."""
-        same = action_key(self.verb, self.params) == action_key(other.verb, other.params)
-        return same and other.condition.items() <= self.condition.items()
+        return (other.condition.items() <= self.condition.items()
+                and action_key(self.verb, self.params) == action_key(other.verb, other.params))
 
     def text(self) -> str:
         act = {"forward": "forward it to {to}", "archive": "archive it", "delete": "delete it", "reply": "reply to it",
@@ -146,6 +159,7 @@ class UserModel:
         self.settled: dict[str, dict] = {}  # item key -> how it settled, so an undo can be retracted
         self.known_since = ""  # when the agent first watched this person
         self.acts: set[str] = set()  # every action the person has been seen to take
+        self.history: dict[str, dict] = {}  # item (and order status) -> {"feats", "did", "chance"}, newest HISTORY
 
     # perceive -------------------------------------------------------------
     def _add(self, table: dict, key: str, now: str) -> None:
@@ -158,12 +172,17 @@ class UserModel:
         if current and current["feats"] == feats:
             return False
         keys = [cond_key(c) for c in conditions(feats)]  # a changed item is a new situation
-        self.open[item] = {"feats": feats, "since": now, "keys": keys, "judged": [], "passed": []}
+        past = item + ("/" + feats["status"] if "status" in feats else "")
+        self.open[item] = {"feats": feats, "since": now, "keys": keys, "judged": [], "passed": [], "past": past}
+        self.history[past] = {"did": "", "chance": False, **self.history.pop(past, {}), "feats": feats}
+        while len(self.history) > HISTORY:
+            self.history.pop(next(iter(self.history)))
         for key in keys:
             self._add(self.trials, key, now)
         return True
 
     def _judge(self, situation: dict, windows: list, now: str) -> None:
+        self.history.get(situation.get("past"), {}).update(chance=True)
         for window in windows:
             if window in situation["judged"]:
                 continue
@@ -196,6 +215,8 @@ class UserModel:
             return
         self._judge(situation, ["any", weekday_of(now), part_of_day(now)], now)
         self.settled[item] = {"feats": situation["feats"], "verb": verb, "params": dict(params), "auto": auto}
+        self.history.get(situation.get("past"), {}).update(did=action_key(verb, params), feats=situation["feats"])
+        self._contradict(situation["feats"], action_key(verb, params))
         here = (now[:10], part_of_day(now))
         passed = sorted({(day, part) for date, day, part in situation["passed"] if (date, part) != here})
         self.acts.add(action_key(verb, params))
@@ -213,6 +234,8 @@ class UserModel:
         done = self.settled.pop(item, None)
         if not done:
             return
+        past = item + ("/" + done["feats"]["status"] if "status" in done["feats"] else "")
+        self.history.get(past, {}).update(did="")
         for cond in conditions(done["feats"]):
             prop = self.props.get(cond_key(cond) + SEP + action_key(done["verb"], done["params"]))
             if prop:
@@ -253,6 +276,8 @@ class UserModel:
 
     def confidence(self, prop: Proposition, now: str) -> float:
         key = cond_key(prop.condition)
+        if prop.told and not prop.disabled:
+            return self._told(prop, now)
         if prop.disabled or prop.seen < prop.needed or self._count(self.trials, key, now) < MIN_TRIALS:
             return 0.0
         return self._rate(key, prop, prop.window, now, 0, prompt=False)[0] * 0.5 ** self._recent_dismissals(prop, now)
@@ -309,13 +334,60 @@ class UserModel:
                 continue
             rate = self._rate(cond_key(prop.condition) + SEP, prop, prop.window, now, int(own))
             p = lower_bound(rate[1], rate[2])
-            if p > best_p:
+            if p > best_p and self.allowed(prop, feats, p):
                 # a dismissal counts against the action wherever this item's prediction comes from
                 related = (self.props.get(key + SEP + act) for key in met)
                 p *= 0.5 ** sum(self._recent_dismissals(r, now) for r in related if r and r.dismissals)
                 if p > best_p:
                     best, best_p = prop, p
+        for prop in self.props.values():  # what the person said themselves
+            if prop.told and not prop.disabled and not prop.paused(now) and meets(prop.condition, feats):
+                p = self._told(prop, now)
+                if p > best_p and self.allowed(prop, feats, p):
+                    best, best_p = prop, p
         return best_p, best
+
+    def _told(self, prop: Proposition, now: str) -> float:
+        return lower_bound(TOLD, TOLD) * 0.5 ** self._recent_dismissals(prop, now)
+
+    def allowed(self, prop: Proposition, feats: dict, p: float) -> bool:
+        """No answer of the person's speaks against using this proposition on this item."""
+        act = action_key(prop.verb, prop.params)
+        for rule in self.props.values():
+            if not (rule.only or rule.doubted) or action_key(rule.verb, rule.params) != act or not meets(rule.condition, feats):
+                continue
+            if rule.only and not meets(rule.only, feats):
+                return False
+            if rule.doubted and not prop.told and p < DOUBT:
+                return False
+        return True
+
+    # answers to questions (questions.py) ----------------------------------------
+    def told_always(self, prop: Proposition) -> None:
+        prop.told, prop.dismissals = "always", []
+
+    def told_only(self, prop: Proposition, feature: dict, label: str, now: str) -> None:
+        """The narrower belief takes the broad one's place."""
+        prop.only = dict(feature)
+        cond = {**prop.condition, **feature}
+        narrow = self.props.setdefault(cond_key(cond) + SEP + action_key(prop.verb, prop.params),
+                                       Proposition(cond, prop.verb, dict(prop.params), updated=now))
+        narrow.told, narrow.disabled, narrow.dismissals, narrow.asked = label, False, [], now
+
+    def _contradict(self, feats: dict, act: str) -> None:
+        """Habits change: a "told" belief is withdrawn when they do something else with an item it covers,
+        and an "only X" limit when they do the limited action without X."""
+        for prop in list(self.props.values()):
+            if not meets(prop.condition, feats):
+                continue
+            same = action_key(prop.verb, prop.params) == act
+            if prop.only and same and not meets(prop.only, feats):
+                prop.only = {}
+            if prop.told and not same:
+                prop.told = ""
+                for other in self.props.values():
+                    if other.only and prop.refines(other) and {**other.condition, **other.only} == prop.condition:
+                        other.only = {}
 
     # feedback -------------------------------------------------------------
     def dismiss(self, prop: Proposition, now: str) -> None:
@@ -333,7 +405,7 @@ class UserModel:
     def never(self, prop: Proposition) -> None:
         for other in self.props.values():
             if other.refines(prop):
-                other.disabled = True
+                other.disabled, other.told = True, ""
 
     def beliefs(self, now: str, floor: float = 0.3, ids: bool = False) -> list:
         """What the agent believes, for the person to read: one condition per action, the simplest of the surest.
@@ -342,13 +414,18 @@ class UserModel:
         found: dict[str, list] = {}
         for prop in self.props.values():
             c = self.confidence(prop, now)
-            if c >= floor:
+            if c >= floor and not (prop.only or prop.doubted or prop.told):
                 found.setdefault(action_key(prop.verb, prop.params), []).append((c, prop))
         best = []
         for rows in found.values():
             top = max(c for c, _ in rows)
             c, prop = min((r for r in rows if r[0] >= top - 0.05), key=lambda r: _plainness(*r))
             best.append((round(c, 2), prop.text(), belief_id(prop.key)))
+        for prop in self.props.values():  # everything they answered, in their words
+            said = "never" if prop.asked and prop.disabled else prop.told or (
+                "only sometimes, something else decides it" if prop.doubted else "")
+            if said and prop.asked and not prop.only:
+                best.append((round(self.confidence(prop, now), 2), f"{prop.text()} You told me: {said}.", belief_id(prop.key)))
         ordered = sorted(best, reverse=True)
         return [{"id": i, "confidence": c, "text": t} for c, t, i in ordered] if ids else [(c, t) for c, t, _ in ordered]
 
@@ -367,6 +444,7 @@ class UserModel:
         for other in [p for p in self.props.values() if p.refines(prop)]:
             other.support, other.seen, other.updated, other.dismissals, other.times = 0.0, 0, "", [], []
             other.late, other.accepts, other.accepted_at = 0.0, 0, ""
+            other.told, other.only, other.doubted, other.asked = "", {}, False, ""
             if not any(p.seen for p in self.props.values() if p.condition == other.condition):
                 self.trials.pop(cond_key(other.condition), None)
                 self.judged.pop(cond_key(other.condition), None)
@@ -383,7 +461,7 @@ class UserModel:
     # storage --------------------------------------------------------------
     def save(self, path: Path) -> None:
         data = {"props": [asdict(p) for p in self.props.values()], "trials": self.trials, "judged": self.judged,
-                "open": self.open, "settled": self.settled, "known_since": self.known_since}
+                "open": self.open, "settled": self.settled, "known_since": self.known_since, "history": self.history}
         Path(path).write_text(json.dumps(data, indent=1), encoding="utf-8")
 
     @classmethod
@@ -397,6 +475,7 @@ class UserModel:
                 model.acts.add(action_key(prop.verb, prop.params))
             model.trials, model.settled = data["trials"], data.get("settled", {})
             model.known_since = data.get("known_since", "")
+            model.history = data.get("history", {})
             model.judged = data.get("judged") or {k: {"any": list(v)} for k, v in data["trials"].items()}
             model.open = {k: v for k, v in data["open"].items() if "keys" in v}  # older files: seen again next tick
         return model

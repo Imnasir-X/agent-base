@@ -158,8 +158,31 @@ The app answers with:
 | type | fields | when |
 |---|---|---|
 | `suggestion_reply` | `id`, `reply`: `accept` \| `dismiss` \| `never` \| `undo` \| `stop`, `count`? (the card's `count` as shown) | Do it, Not now, Never (stop suggesting this habit), Undo (only on an `auto` card that is `done`). `stop` is for watch cards only |
+| `question_reply` | `id` (the question card's `id`), `option` (one of its `options[].id`) | answer a habit question |
 | `belief_reply` | `id` (string, a belief's `id`), `reply`: `forget` \| `wrong` | "What it has learned": Forget drops the evidence behind it (it can be learned again), Wrong switches it off for good |
 | `advance` | `hours` (1 to 72) | sandbox only: move Sam's world's clock, so new mail and orders arrive |
+
+**Habit questions** (`kind` `"question"`, on the same stream). When the agent is unsure of a habit it asks instead of
+guessing, at most once a day and not while you are busy. The card has `text`, `options` (`[{"id", "label"}]`: show one
+button each), `belief` (the belief's `id`), `status` (`open` | `answered` | `expired`), `why`, `clock`; its `auto` is
+false and it has no `verb`, `item` or `confidence`. Ids start at 2000000. The first options are `always`, `never`,
+`sometimes`, `not_sure`. After `sometimes` the *same card* comes again, still `open`, with a new `text` ("What decides
+it? ...") and options: up to three features (`feature1`...) and `other` ("Something else"). Any other answer closes it
+(`answered`). "Always" still needs three accepted cards before anything runs by itself; `not_sure` is not asked again
+for two weeks. `expired` means the belief behind it was forgotten or switched off.
+
+```json
+{"type": "suggestion", "task_id": "suggestions", "seq": 9, "ts": 1797966286.74, "kind": "question", "id": 2000001,
+ "text": "When an order is paid, do you mark it shipped?", "options": [{"id": "always", "label": "Always"},
+ {"id": "never", "label": "Never"}, {"id": "sometimes", "label": "Only sometimes"}, {"id": "not_sure", "label": "Not sure"}],
+ "belief": "3f2a9c1b7d4e", "status": "open", "why": "I am not sure of this habit, so I am asking.", "warning": "",
+ "auto": false, "run_task_id": "", "clock": "2026-12-11 14:00"}
+{"type": "question_reply", "id": 2000001, "option": "sometimes"}
+```
+
+Each `question_reply` is answered by a `notice` ("Thanks, noted.", "One more: what decides it?", or `ok: false`).
+Answers are kept with what the agent has learned and show in `beliefs` ("... You told me: always."). `--fake` has one
+example question.
 
 **Do it runs a task.** In `--apps` mode, Do it hands the action to the GUI agent, which does it in a real browser on
 Sam's world. The card comes back as `running` with `run_task_id`, and the task's messages follow on that id.

@@ -11,7 +11,8 @@ Each card goes out as a "suggestion" message on the feed stream
 (task_id "suggestions"), and again whenever its status or its items change. A
 card may hold several like items (proactive/cards.py); its answer is for all. The app
 answers with suggestion_reply: accept, dismiss, never, or undo (an automatic
-action is put back, as the person: the agent learns it was wrong), and edits
+action is put back, as the person: the agent learns it was wrong), answers a
+habit question (a card of kind "question") with question_reply, and edits
 what the agent believes with belief_reply: forget or wrong. See CONTRACT.md.
 
 Accept is carried out one of two ways:
@@ -60,6 +61,12 @@ def card(agent: ProactiveAgent, group: list, run_task_id: str = "") -> dict:
            "clock": agent.store.clock,
            "warning": "You have never sent this sender's mail to that address." if first.new_flow else ""}
     return out if first.verb == "remind" else {**out, "confidence": min(s.p for s in shown)}
+
+
+def question_card(cid: int, text: str, options: list, belief: str, status: str, clock: str) -> dict:
+    return {"kind": "question", "id": cid, "text": text, "options": [{"id": i, "label": n} for i, n in options],
+            "belief": belief, "status": status, "why": "I am not sure of this habit, so I am asking.", "warning": "",
+            "auto": False, "run_task_id": "", "clock": clock}
 
 
 class ProactiveFeed:
@@ -121,6 +128,12 @@ class ProactiveFeed:
                 self.sent[bid] = state
                 self.past.discard(bid)
                 self.hub.publish(contract.message("suggestion", FEED, **card(self.agent, group, state[2])))
+        for q in self.agent.questions.values():
+            cid, state = contract.QUESTION_CARDS + q.id, (q.status, q.text)
+            if self.sent.get(cid) != state and (q.status == "open" or cid in self.sent):
+                self.sent[cid] = state
+                self.hub.publish(contract.message("suggestion", FEED, **question_card(
+                    cid, q.text, q.options, q.belief, q.status, self.store.clock)))
 
     def _cards(self):
         return cards.batches(self.agent.suggestions.values()).items()
@@ -134,8 +147,10 @@ class ProactiveFeed:
         return status, tuple(ids), now
 
     def command(self, msg: dict) -> tuple[bool, str]:
-        """suggestion_reply, belief_reply or advance: (ok, text for the notice)."""
+        """suggestion_reply, question_reply, belief_reply or advance: (ok, text for the notice)."""
         with self.lock:
+            if msg["type"] == "question_reply":
+                return self._answer(msg)
             if msg["type"] == "belief_reply":
                 return self._edit_belief(msg)
             if msg["type"] == "advance":
@@ -174,6 +189,17 @@ class ProactiveFeed:
             return True, {"accept": "Done.", "dismiss": "Dismissed.", "never": "It will not suggest that again.",
                           "undo": "Put back."}[msg["reply"]]
 
+    def _answer(self, msg: dict) -> tuple[bool, str]:
+        q = self.agent.questions.get(msg["id"] - contract.QUESTION_CARDS)
+        if not q or msg["id"] not in self.sent:
+            return False, "No such question."
+        if q.status != "open":
+            return False, f"That question is already {q.status}."
+        if not self.agent.answer(q.id, msg["option"]):
+            return False, "That is not one of the options."
+        self._publish()
+        return True, "One more: what decides it?" if q.status == "open" else "Thanks, noted."
+
     def _edit_belief(self, msg: dict) -> tuple[bool, str]:
         edit = self.agent.model.forget if msg["reply"] == "forget" else self.agent.model.wrong
         key = edit(msg["id"])
@@ -182,6 +208,9 @@ class ProactiveFeed:
         for s in self.agent.suggestions.values():
             if s.prop == key and s.status == "open":
                 s.status = "expired"  # a card must not outlive the belief behind it
+        for q in self.agent.questions.values():
+            if q.prop == key and q.status == "open":
+                q.status = "expired"
         self._publish()
         return True, "Forgotten." if msg["reply"] == "forget" else "Switched off."
 
@@ -277,6 +306,10 @@ class FakeFeed:
          "warning": "", "count": 3, "items": [f'the email "TechWeekly Newsletter: issue {n}" from TechWeekly Newsletter'
                                               for n in (12, 13, 14)]},
     ]
+    QUESTION = ("When an order is paid, do you mark it shipped?", [("always", "Always"), ("never", "Never"),
+                ("sometimes", "Only sometimes"), ("not_sure", "Not sure")])
+    FOLLOW_UP = ("What decides it? When an order is paid, do you mark it shipped?",
+                 [("feature1", "only for returning customers"), ("other", "Something else")])
 
     BELIEFS = [
         {"id": "fake-forward", "confidence": 0.86,
@@ -295,8 +328,12 @@ class FakeFeed:
         hub.observers.append(self._observe)
         for c in self.cards.values():
             hub.publish(contract.message("suggestion", FEED, **c))
+        self.question = question_card(contract.QUESTION_CARDS + 1, *self.QUESTION, "fake-ship", "open", one["clock"])
+        hub.publish(contract.message("suggestion", FEED, **self.question))
 
     def command(self, msg: dict) -> tuple[bool, str]:
+        if msg["type"] == "question_reply":
+            return self._answer(msg)
         if msg["type"] == "advance":
             return False, "The fake server has no world to advance. Use --apps."
         if msg["type"] == "belief_reply":
@@ -323,6 +360,19 @@ class FakeFeed:
         c["status"] = "undone" if msg["reply"] == "undo" else done[msg["reply"]]
         self.hub.publish(contract.message("suggestion", FEED, **c))
         return True, "Done."
+
+    def _answer(self, msg: dict) -> tuple[bool, str]:
+        q = self.question
+        if msg["id"] != q["id"] or q["status"] != "open":
+            return False, "No such question."
+        if msg["option"] not in [o["id"] for o in q["options"]]:
+            return False, "That is not one of the options."
+        if msg["option"] == "sometimes":
+            q.update(question_card(q["id"], *self.FOLLOW_UP, q["belief"], "open", q["clock"]))
+        else:
+            q["status"] = "answered"
+        self.hub.publish(contract.message("suggestion", FEED, **q))
+        return True, "One more: what decides it?" if q["status"] == "open" else "Thanks, noted."
 
     def _observe(self, msg: dict) -> None:
         if msg.get("task_id") in self.runs and msg["type"] in ("done", "error"):

@@ -1,6 +1,6 @@
 """Sandbox mode: the local Shop admin and Webmail apps as safe sites, ready-made tasks, and a scripted policy.
 
-python -m server --apps starts both apps next to the server. Each preset is a
+python -m server --apps starts the local apps next to the server (Social has no presets). Each preset is a
 real task from tasks_real.json (plus one that asks a question) with its start
 page on the local apps. Before a sandbox task runs, the apps go back to their
 seed data, the browser marks its requests as the agent's (X-Actor: agent), and
@@ -18,6 +18,7 @@ import config
 from apps import checks
 from apps.mail import Mail
 from apps.shop import Shop
+from apps.social import Social
 from apps.web import AppServer
 
 ASK_PRESET = {
@@ -53,7 +54,7 @@ NOTES = {
 
 class Sandbox:
     def __init__(self, port: int = 0, generated: bool = False):
-        self.server = AppServer([Shop(), Mail()], port=port).start()
+        self.server = AppServer([Shop(), Mail(), Social()], port=port).start()
         tasks = json.loads((config.ROOT / "tasks_real.json").read_text(encoding="utf-8"))
         ordered = sorted(tasks, key=lambda t: (t["id"] not in SCRIPTS, t["app"], t["id"]))
         if generated:  # tasks_gen.json from taskgen.py, after the real ones

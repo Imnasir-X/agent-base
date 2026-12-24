@@ -28,7 +28,7 @@ async def handle(raw, outbox: asyncio.Queue, hub, runner, feed=None, watches=Non
             return outbox.put_nowait(notice("Watches are off on this server. Start it with --apps or --fake.", contract.FEED))
         ok, text, extra = await asyncio.to_thread(watches.command, msg)
         return outbox.put_nowait(notice(text, contract.FEED, ok=ok, **extra))
-    if msg["type"] in ("suggestion_reply", "advance", "belief_reply"):
+    if msg["type"] in ("suggestion_reply", "advance", "belief_reply", "question_reply"):
         if not feed:
             return outbox.put_nowait(notice("Suggestions are off on this server. Start it with --apps or --fake.", contract.FEED))
         if msg.get("reply") == "stop":

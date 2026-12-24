@@ -135,10 +135,10 @@ def test_a_wrong_token_opens_settings(browser, site):
 
 def test_suggestion_cards(page):
     page.wait_for_selector("[data-feed] .count")
-    assert page.inner_text("[data-feed] .count") == "2"
+    assert page.inner_text("[data-feed] .count") == "3"
     page.click("[data-feed]")
     page.wait_for_selector("[data-suggestion]")
-    assert page.locator("[data-suggestion]").count() == 3
+    assert page.locator("[data-suggestion]").count() == 4
     assert "never sent this sender's mail" in page.inner_text("[data-suggestion='2']")
     assert "Why: When an email from karim@" in page.inner_text("[data-suggestion='1']")
     assert page.locator("[data-suggestion='1'] details").count() == 0  # one item: no list
@@ -158,6 +158,11 @@ def test_suggestion_cards(page):
     page.wait_for_selector("[data-suggestion='3'][data-status=undone]")
     page.click("[data-suggestion='2'] button:has-text('Not now')")
     page.wait_for_selector("[data-suggestion='2'][data-status=dismissed]")
+    asked = page.locator("[data-suggestion='2000001']")  # a habit question: one button per option, then the follow-up
+    assert asked.locator("button").all_inner_texts() == ["Always", "Never", "Only sometimes", "Not sure"]
+    asked.locator("[data-option=sometimes]").click()
+    asked.locator("button:has-text('only for returning customers')").click()
+    page.wait_for_selector("[data-suggestion='2000001'][data-status=answered]")
     assert page.locator("[data-feed] .count").count() == 0
     page.reload()  # the cards come back from the server, as they are now
     page.wait_for_selector("#dot.on")

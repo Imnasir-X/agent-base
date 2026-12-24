@@ -1,0 +1,1518 @@
+{
+ "label": "o2-rules",
+ "policy": "rules",
+ "totals": {
+  "docx": {
+   "tasks_passed": 2,
+   "tasks": 7,
+   "checks_passed": 32,
+   "checks": 51
+  },
+  "xlsx": {
+   "tasks_passed": 3,
+   "tasks": 7,
+   "checks_passed": 34,
+   "checks": 49
+  },
+  "pptx": {
+   "tasks_passed": 1,
+   "tasks": 6,
+   "checks_passed": 40,
+   "checks": 52
+  },
+  "all": {
+   "tasks_passed": 6,
+   "tasks": 20,
+   "checks_passed": 106,
+   "checks": 152
+  }
+ },
+ "tasks": [
+  {
+   "id": "bx01",
+   "kind": "docx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "headings_consistent"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "style_used",
+      "text": "Before your visit",
+      "style": "Heading 1"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "style_used",
+      "text": "Visiting hours",
+      "style": "Heading 1"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "style_used",
+      "text": "Contact",
+      "style": "Heading 1"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "8 hours before a fasting sugar test"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "9 am to 8 pm"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "01711-220033"
+     },
+     "problems": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "bx02",
+   "kind": "docx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "section_exists",
+      "heading": "Refund Policy"
+     },
+     "problems": [
+      "missing section: Refund Policy"
+     ]
+    },
+    {
+     "check": {
+      "type": "follows",
+      "first": "Refund Policy",
+      "then": "Admission fees are not refundable after the first class."
+     },
+     "problems": [
+      "'Admission fees are not refundable after the first class.' does not come right after 'Refund Policy'"
+     ]
+    },
+    {
+     "check": {
+      "type": "headings_consistent"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Evening batches run from 4 pm to 8 pm."
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "due by the 10th of each month"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx03",
+   "kind": "docx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "table_has",
+      "row": [
+       "Firni",
+       "200",
+       "60"
+      ]
+     },
+     "problems": [
+      "no table row ['Firni', '200', '60']"
+     ]
+    },
+    {
+     "check": {
+      "type": "table_has",
+      "row": [
+       "Kacchi biryani",
+       "200",
+       "380"
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "table_has",
+      "row": [
+       "Borhani",
+       "200",
+       "40"
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "30% advance"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx04",
+   "kind": "docx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_absent",
+      "text": "01812-445566"
+     },
+     "problems": [
+      "text still there: '01812-445566'"
+     ]
+    },
+    {
+     "check": {
+      "type": "table_has",
+      "row": [
+       "\u09ae\u09bf\u09b0\u09aa\u09c1\u09b0",
+       "01700-123456"
+      ]
+     },
+     "problems": [
+      "no table row ['\u09ae\u09bf\u09b0\u09aa\u09c1\u09b0', '01700-123456']"
+     ]
+    },
+    {
+     "check": {
+      "type": "table_has",
+      "row": [
+       "\u0989\u09a4\u09cd\u09a4\u09b0\u09be",
+       "01912-778899"
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "\u09b9\u099f\u09b2\u09be\u0987\u09a8: 01700-123456"
+     },
+     "problems": [
+      "text missing: '\u09b9\u099f\u09b2\u09be\u0987\u09a8: 01700-123456'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "\u09ab\u09cb\u09a8 \u0995\u09b0\u09c1\u09a8 01700-123456"
+     },
+     "problems": [
+      "text missing: '\u09ab\u09cb\u09a8 \u0995\u09b0\u09c1\u09a8 01700-123456'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "\u09b6\u09c1\u0995\u09cd\u09b0\u09ac\u09be\u09b0 \u0985\u09ab\u09bf\u09b8 \u09ac\u09a8\u09cd\u09a7 \u09a5\u09be\u0995\u09c7\u0964"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx05",
+   "kind": "docx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "within 14 days of purchase"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Sale items cannot be returned."
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_absent",
+      "text": "within 7 days"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "only_versions"
+     },
+     "problems": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "bx06",
+   "kind": "docx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "style_used",
+      "text": "Your old prescription",
+      "style": "List Bullet"
+     },
+     "problems": [
+      "'Your old prescription' has styles ['Normal'], not List Bullet"
+     ]
+    },
+    {
+     "check": {
+      "type": "style_used",
+      "text": "Your current glasses",
+      "style": "List Bullet"
+     },
+     "problems": [
+      "'Your current glasses' has styles ['Normal'], not List Bullet"
+     ]
+    },
+    {
+     "check": {
+      "type": "style_used",
+      "text": "A list of medicines you take",
+      "style": "List Bullet"
+     },
+     "problems": [
+      "'A list of medicines you take' has styles ['Normal'], not List Bullet"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_absent",
+      "text": "- Your"
+     },
+     "problems": [
+      "text still there: '- Your'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_absent",
+      "text": "- A list"
+     },
+     "problems": [
+      "text still there: '- A list'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Please bring these on the day of your checkup:"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "change your appointment"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx07",
+   "kind": "docx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "style_used",
+      "text": "Sweet Crumbs Bakery: Eid Orders",
+      "style": "Title"
+     },
+     "problems": [
+      "'Sweet Crumbs Bakery: Eid Orders' has styles ['Normal'], not Title"
+     ]
+    },
+    {
+     "check": {
+      "type": "follows",
+      "first": "Home delivery is available inside Dhanmondi.",
+      "then": "Please order at least two days in advance."
+     },
+     "problems": [
+      "'Please order at least two days in advance.' does not come right after 'Home delivery is available inside Dhanmondi.'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "cake orders for Eid"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Thank you for staying with us."
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx08",
+   "kind": "xlsx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "formula_present",
+      "sheet": "Sales",
+      "cell": "B7"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "totals_match",
+      "sheet": "Sales",
+      "range": "B2:B6",
+      "total_cell": "B7"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "cell_equals",
+      "sheet": "Sales",
+      "cell": "B7",
+      "value": 55600
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Sales",
+      "range": "B2:B6",
+      "values": [
+       [
+        12500
+       ],
+       [
+        9800
+       ],
+       [
+        11200
+       ],
+       [
+        8700
+       ],
+       [
+        13400
+       ]
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "no_errors"
+     },
+     "problems": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "bx09",
+   "kind": "xlsx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "cell_equals",
+      "sheet": "Fees",
+      "cell": "D1",
+      "value": "Due"
+     },
+     "problems": [
+      "Fees!D1 is None, not 'Due'"
+     ]
+    },
+    {
+     "check": {
+      "type": "formula_present",
+      "sheet": "Fees",
+      "cell": "D2"
+     },
+     "problems": [
+      "Fees!D2 is None, not the wanted formula"
+     ]
+    },
+    {
+     "check": {
+      "type": "formula_present",
+      "sheet": "Fees",
+      "cell": "D3"
+     },
+     "problems": [
+      "Fees!D3 is None, not the wanted formula"
+     ]
+    },
+    {
+     "check": {
+      "type": "formula_present",
+      "sheet": "Fees",
+      "cell": "D4"
+     },
+     "problems": [
+      "Fees!D4 is None, not the wanted formula"
+     ]
+    },
+    {
+     "check": {
+      "type": "formula_present",
+      "sheet": "Fees",
+      "cell": "D5"
+     },
+     "problems": [
+      "Fees!D5 is None, not the wanted formula"
+     ]
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Fees",
+      "range": "D2:D5",
+      "values": [
+       [
+        0
+       ],
+       [
+        1500
+       ],
+       [
+        3000
+       ],
+       [
+        1500
+       ]
+      ]
+     },
+     "problems": [
+      "Fees!D2:D5 is [None, None, None, None]"
+     ]
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Fees",
+      "range": "A2:C5",
+      "values": [
+       [
+        "Ayan",
+        3000,
+        3000
+       ],
+       [
+        "Mim",
+        3500,
+        2000
+       ],
+       [
+        "Rafi",
+        3000,
+        0
+       ],
+       [
+        "Tisha",
+        4000,
+        2500
+       ]
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "no_errors"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx10",
+   "kind": "xlsx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "no_errors"
+     },
+     "problems": [
+      "Events!D3: #DIV/0!"
+     ]
+    },
+    {
+     "check": {
+      "type": "formula_present",
+      "sheet": "Events",
+      "cell": "D2"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "formula_present",
+      "sheet": "Events",
+      "cell": "D4"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "cell_equals",
+      "sheet": "Events",
+      "cell": "D2",
+      "value": 300
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "cell_equals",
+      "sheet": "Events",
+      "cell": "D4",
+      "value": 300
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Events",
+      "range": "B2:C4",
+      "values": [
+       [
+        18000,
+        60
+       ],
+       [
+        2500,
+        0
+       ],
+       [
+        27000,
+        90
+       ]
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Tasting (cancelled)"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx11",
+   "kind": "xlsx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "chart_exists",
+      "sheet": "Deliveries",
+      "kind": "bar"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Deliveries",
+      "range": "A2:B5",
+      "values": [
+       [
+        "Mirpur",
+        140
+       ],
+       [
+        "Uttara",
+        95
+       ],
+       [
+        "Banani",
+        70
+       ],
+       [
+        "Motijheel",
+        120
+       ]
+      ]
+     },
+     "problems": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "bx12",
+   "kind": "xlsx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "number_format",
+      "sheet": "Charges",
+      "range": "B2:B5",
+      "contains": "\u09f3"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "cell_style",
+      "sheet": "Charges",
+      "range": "A1:B1",
+      "bold": true
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Charges",
+      "range": "B2:B5",
+      "values": [
+       [
+        800
+       ],
+       [
+        500
+       ],
+       [
+        1200
+       ],
+       [
+        1500
+       ]
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Consultation"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Ultrasound"
+     },
+     "problems": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "bx13",
+   "kind": "xlsx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "sheet_exists",
+      "sheet": "Reorder"
+     },
+     "problems": [
+      "missing sheet: Reorder"
+     ]
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Reorder",
+      "range": "A1:B4",
+      "values": [
+       [
+        "Item",
+        "Stock"
+       ],
+       [
+        "\u09b8\u09af\u09bc\u09be\u09ac\u09bf\u09a8 \u09a4\u09c7\u09b2",
+        6
+       ],
+       [
+        "\u09ae\u09b8\u09c1\u09b0 \u09a1\u09be\u09b2",
+        4
+       ],
+       [
+        null,
+        null
+       ]
+      ]
+     },
+     "problems": [
+      "KeyError: 'Worksheet Reorder does not exist.'"
+     ]
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Stock",
+      "range": "B2:B6",
+      "values": [
+       [
+        25
+       ],
+       [
+        6
+       ],
+       [
+        18
+       ],
+       [
+        4
+       ],
+       [
+        30
+       ]
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "no_errors"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx14",
+   "kind": "xlsx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "cell_style",
+      "sheet": "Orders",
+      "range": "A3:C3",
+      "fill": "FFFF00"
+     },
+     "problems": [
+      "style missing in ['A3', 'B3', 'C3']"
+     ]
+    },
+    {
+     "check": {
+      "type": "cell_style",
+      "sheet": "Orders",
+      "range": "A5:C5",
+      "fill": "FFFF00"
+     },
+     "problems": [
+      "style missing in ['A5', 'B5', 'C5']"
+     ]
+    },
+    {
+     "check": {
+      "type": "range_values",
+      "sheet": "Orders",
+      "range": "A2:C5",
+      "values": [
+       [
+        "Sadia",
+        1800,
+        "Paid"
+       ],
+       [
+        "Karim",
+        2400,
+        "Unpaid"
+       ],
+       [
+        "Joya",
+        950,
+        "Paid"
+       ],
+       [
+        "Hasan",
+        3100,
+        "Unpaid"
+       ]
+      ]
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "only_versions"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx15",
+   "kind": "pptx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "slide_title",
+      "slide": 1,
+      "contains": "Cafe Aroma: Winter Offer 2026"
+     },
+     "problems": [
+      "slide 1 title lacks 'Cafe Aroma: Winter Offer 2026'"
+     ]
+    },
+    {
+     "check": {
+      "type": "slide_contains",
+      "slide": 1,
+      "text": "Valid through January 2027"
+     },
+     "problems": [
+      "slide 1 lacks 'Valid through January 2027'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_absent",
+      "text": "2025"
+     },
+     "problems": [
+      "text still there: '2025'"
+     ]
+    },
+    {
+     "check": {
+      "type": "slide_count",
+      "equals": 3
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Free cookie with any coffee"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "House 12, Road 5, Dhanmondi"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx16",
+   "kind": "pptx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "slide_count",
+      "equals": 4
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "slide_title",
+      "slide": 4,
+      "contains": "Contact Us"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "slide_contains",
+      "slide": 4,
+      "text": "Call 01911-654321 to become a partner."
+     },
+     "problems": [
+      "slide 4 lacks 'Call 01911-654321 to become a partner.'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Same-day delivery inside Dhaka"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Up to 1 kg: 70 taka"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "no_overlap"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "in_bounds"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx17",
+   "kind": "pptx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "no_overflow"
+     },
+     "problems": [
+      "slide 2: text overflows 'TextBox 2' (x1.21)"
+     ]
+    },
+    {
+     "check": {
+      "type": "in_bounds"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "no_overlap"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "min_font_size",
+      "points": 14
+     },
+     "problems": [
+      "text below 14pt: ['slide 2: TextBox 2']"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "opens on 1 January"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "at most fifteen students"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "every Friday morning"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "ten percent discount"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "two passport photos"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "until eight in the evening"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx18",
+   "kind": "pptx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "no_overlap"
+     },
+     "problems": [
+      "slide 2: 'TextBox 2' overlaps 'TextBox 3'"
+     ]
+    },
+    {
+     "check": {
+      "type": "in_bounds"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "no_overflow"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "slide_contains",
+      "slide": 2,
+      "text": "Free blood pressure and sugar checks from 10 am."
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "slide_contains",
+      "slide": 2,
+      "text": "Volunteers must arrive by 9 am."
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "slide_title",
+      "slide": 2,
+      "contains": "Camp Day"
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "bx19",
+   "kind": "pptx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "notes_contain",
+      "slide": 2,
+      "text": "Thank the kitchen team before showing the numbers."
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "slide_count",
+      "equals": 3
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "42 events delivered this month"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "Hire two more servers"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "only_versions"
+     },
+     "problems": []
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "bx20",
+   "kind": "pptx",
+   "error": null,
+   "checks": [
+    {
+     "check": {
+      "type": "original_unchanged"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "new_version"
+     },
+     "problems": [
+      "no new version was written"
+     ]
+    },
+    {
+     "check": {
+      "type": "slide_contains",
+      "slide": 2,
+      "text": "\u09ef\u09e6\u09e6 \u099f\u09be\u0995\u09be"
+     },
+     "problems": [
+      "slide 2 lacks '\u09ef\u09e6\u09e6 \u099f\u09be\u0995\u09be'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_absent",
+      "text": "\u09ee\u09e6\u09e6 \u099f\u09be\u0995\u09be"
+     },
+     "problems": [
+      "text still there: '\u09ee\u09e6\u09e6 \u099f\u09be\u0995\u09be'"
+     ]
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "\u09b9\u09c7\u09af\u09bc\u09be\u09b0 \u0995\u09be\u099f"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "\u09e9\u09e6\u09e6 \u099f\u09be\u0995\u09be"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "text_contains",
+      "text": "\u09ab\u09c7\u09b8\u09bf\u09af\u09bc\u09be\u09b2"
+     },
+     "problems": []
+    },
+    {
+     "check": {
+      "type": "slide_count",
+      "equals": 2
+     },
+     "problems": []
+    }
+   ],
+   "passed": false
+  }
+ ]
+}

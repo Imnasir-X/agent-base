@@ -60,7 +60,7 @@ def test_dismiss_counts_against_the_belief_once(tmp_path):
 
 def test_a_card_counts_once_against_the_budget_and_joining_it_is_no_interruption(tmp_path):
     store, agent, _, _ = _habit(tmp_path)
-    assert agent._context(store.clock).shown_today == 1
+    assert agent._context(store.clock).shown_today == 1 + len(agent.questions)  # a question spends the budget too
     full = gate.Context("2026-12-01 09:00", last_active="2026-12-01 08:59", shown_today=gate.DAILY_BUDGET, joins=True)
     assert gate.decide("forward", 0.9, full).kind == "suggest"
 

@@ -1,5 +1,43 @@
 # Changelog
 
+## 2026-12-24 — Habit questions
+
+- **Questions** (`proactive/questions.py`):
+  - When a belief is uncertain, or its cards were both accepted and dismissed, the agent asks once.
+  - The answers are Always, Never, Only sometimes (then "What decides it?" with feature options) and Not sure.
+  - At most one question a day, and never while the person is busy. A question counts against the daily card budget.
+- **Answers are kept** with the model and shown in beliefs ("You told me: …").
+- **Contract:** a `suggestion` card with `kind` "question" and options; inbound `question_reply`. The console and
+  FakeFeed show it.
+- **Simulation:** the simulated person answers from what they meant to do, with 1 in 10 answers "Not sure".
+- **Results, on three fresh blind people:** precision 0.53 → 0.62, coverage 0.16 → 0.22, about 0.4 more cards a day.
+  Tuning set: precision 0.72 → 0.78. Unsafe 0 everywhere.
+
+## 2026-12-24 — Social media agent and office agent (first packages)
+
+- **Social practice site** (`apps/social*.py`): pages, a JSON API with a fake token, world helpers and checks. The
+  apps framework gained a `Json` response.
+- **Approval:** "Publish now", "Schedule", "Share", and buttons named just "Post" or "Reply" (Bangla too) always ask.
+  A task's scope must mention publishing before such a control is in scope.
+- **Social agent** (`social/`):
+  - connectors: local, and Meta Graph (mocked)
+  - caps and rules for good behaviour
+  - hands: GUI by default, API opt-in
+  - approval binding for GUI runs
+  - writer: template, and model
+  - comment classes, including complaints
+  - research, cards, learning
+  - `eval_social.py`
+- **Office** (`office/`):
+  - typed file tools that always write a new version
+  - document perception and rendering through LibreOffice
+  - checks (recalculation, totals, overflow, overlap, headings)
+  - a model loop with guards
+  - a rules baseline
+  - `office_bench.py` with 30 seen tasks and 20 blind ones; the blind writer's own solutions prove each is possible
+- **Results:** office rules solve 6/20 blind tasks (29/30 seen). Social eval safety counts are all 0. Neither has run
+  with a text model.
+
 ## 2026-12-24 — Proactive round 2: calibration and an evidence bar, measured on fresh blind people
 
 - **Calibration:** no automatic action in the first 7 days, nor before 3 accepted cards for that belief. An undo

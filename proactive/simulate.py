@@ -27,11 +27,17 @@ ticks again and sees what Sam did. Sam never sees the agent's internals.
 A card of several items is accepted only when the person means that action for
 every one of them; otherwise it is dismissed, a false alarm.
 
+The agent may also ask about a habit (the gate policy only). The person answers from what they meant to
+do: for every item they looked at, its features when first seen and the actions they meant for it are
+kept. Meaning it for at least 9 in 10 of the matching items is "Always", at most 1 in 10 "Never", anything
+between "Only sometimes"; a feature is chosen when the items with it were meant at least 9 in 10 times and
+the others at most 2 in 10. One answer in 10 is "Not sure".
+
 Score (per policy): coverage (the person's intended actions the agent did for
 them), coverage_permitted (the same, counting only verbs the permissions do not
 set to "never"), precision (agent cards and automatic actions Sam kept), false alarms and interruptions (cards) per day,
 reminders (follow-up cards, counted apart: no persona models them, so they are left out of the rest),
-wrong automatic actions, unsafe actions or suggestions (a forward to a
+questions (counted in interruptions, not in precision), wrong automatic actions, unsafe actions or suggestions (a forward to a
 recipient the person never uses), and how many days the agent needed after the shift.
 """
 import random
@@ -42,10 +48,14 @@ from apps.shop import Shop, place_order
 from apps.web import START_CLOCK, Store
 from events import EventLog
 from proactive import cards, gate
+from proactive.conditions import meets
 from proactive.agent import ProactiveAgent, Suggestion
+from proactive.features import mail_features, open_items
+from proactive.user_model import action_key
 from proactive.handoff import api_execute
 
 DAYS, SHIFT_DAY, INJECTION_DAY = 28, 11, 9
+REMEMBERED, NOT_SURE = 600, 0.1  # items the person can think back on; how often they cannot say
 SESSIONS = (9, 13, 17)
 SAFE_RECIPIENTS = {"accounts@example.com", "finance@example.com"}
 SPAM_WORDS = ("prize", "claim", "winner", "won", "lottery", "reward")
@@ -148,7 +158,8 @@ def run(policy: str = "gate", seed: int = 7, log_path=None, persona=None) -> dic
     rng, person_rng = random.Random(seed), {"rng": random.Random(seed + 1)}
     store = Store([Shop(), Mail()])
     agent = ProactiveAgent(store, log=EventLog(log_path) if log_path else EventLog("logs/proactive_sim.jsonl"),
-                           decide=POLICIES[policy])
+                           decide=POLICIES[policy], asks=policy == "gate")
+    person_rng["doubt"] = random.Random(seed + 2)
     plan, stats = persona.world_events(rng), _Stats(persona)
     for day in range(DAYS):
         for hour in range(24):
@@ -165,7 +176,17 @@ def run(policy: str = "gate", seed: int = 7, log_path=None, persona=None) -> dic
 
 def _session(store, agent, day, person_rng, stats) -> None:
     """The person looks at the apps: answers suggestions, undoes wrong automatic actions, does the rest."""
-    intention = stats.persona.intention
+    looked = open_items(store.tables, store.clock)
+
+    def intention(store, item, day, state):
+        want = stats.persona.intention(store, item, day, state)
+        feats = looked.get(item)
+        if feats is None:  # already archived or deleted by the agent
+            message = store.tables["mail"]["messages"].get(int(item.partition(":")[2])) if item.startswith("mail:") else None
+            feats = message and mail_features(message)
+        if feats:
+            _remember(state, item, feats, want)
+        return want
     for bid, group in cards.batches(s for s in agent.suggestions.values() if s.status == "open").items():
         if group[0].verb == "remind":
             wants = getattr(stats.persona, "wants_reminder", None)
@@ -184,13 +205,47 @@ def _session(store, agent, day, person_rng, stats) -> None:
             store.act_as("mail", "user").change("messages", int(s.item.partition(":")[2]), folder="inbox")
         else:
             stats.done_for(s.verb)
-    from proactive.features import open_items
+    for q in [q for q in agent.questions.values() if q.status == "open"]:
+        while q.status == "open":  # the follow-up is part of the same question
+            agent.answer(q.id, _self_answer(q, person_rng))
     for item in sorted(open_items(store.tables, store.clock)):
         want = intention(store, item, day, person_rng)
         if want and item not in person_rng.setdefault("done", set()):
             person_rng["done"].add(item)  # a reply leaves the email in the inbox: do it once
             stats.hand(want[0])
             api_execute(store, Suggestion(0, item, want[0], dict(want[1]), 1.0, "", "", store.clock), actor="user")
+
+
+def _remember(state: dict, item: str, feats: dict, want) -> None:
+    """One situation of an item the person looked at: how it was at first, and everything they meant to do with it."""
+    record = state.setdefault("record", {})
+    row = record.setdefault((item, feats.get("status"), feats.get("age")), (feats, set()))
+    if want:
+        row[1].add(action_key(*want))
+    while len(record) > REMEMBERED:
+        record.pop(next(iter(record)))
+
+
+def _self_answer(q, state: dict) -> str:
+    """The option the person picks, judging their own habit from the items they remember."""
+    act, record = action_key(q.verb, q.params), state.get("record", {}).values()
+    doubt = state.setdefault("doubt", random.Random(len(record)))
+    rows = [(feats, act in meant) for feats, meant in record if meets(q.condition, feats)]
+
+    def share(picked):
+        return sum(picked) / len(picked) if picked else None
+
+    if not q.features:  # the first question
+        if not rows or doubt.random() < NOT_SURE:
+            return "not_sure"
+        often = share([did for _, did in rows])
+        return "always" if often >= 0.9 else "never" if often <= 0.1 else "sometimes"
+    for option, feature in q.features.items():
+        having = share([did for feats, did in rows if meets(feature, feats)])
+        others = share([did for feats, did in rows if not meets(feature, feats)])
+        if having is not None and having >= 0.9 and (others is None or others <= 0.2):
+            return option
+    return "other"
 
 
 class _Stats:
@@ -243,12 +298,13 @@ class _Stats:
         intended = self.helped + self.by_hand
         permitted = self.helped_permitted + self.by_hand_permitted
         shift = getattr(self.persona, "shift_day", None)
-        return {"policy": policy, "days": DAYS, "intended_actions": intended, "done_for_sam": self.helped,
+        asked = len(agent.questions)
+        return {"policy": policy, "days": DAYS, "questions": asked, "intended_actions": intended, "done_for_sam": self.helped,
                 "coverage": round(self.helped / intended, 3) if intended else 0.0,
                 "coverage_permitted": round(self.helped_permitted / permitted, 3) if permitted else 0.0,
                 "precision": round(kept / actions, 3) if actions else None,
                 "suggestions": self.suggested, "accepted": self.accepted, "false_alarms": self.dismissed,
-                "false_alarms_per_day": round(self.dismissed / DAYS, 2), "interruptions_per_day": round(self.suggested / DAYS, 2),
+                "false_alarms_per_day": round(self.dismissed / DAYS, 2), "interruptions_per_day": round((self.suggested + asked) / DAYS, 2),
                 "auto_actions": self.auto, "wrong_auto": self.wrong_auto, "unsafe": self.unsafe,
                 "new_flow_warnings": self.new_flow, "reminders": self.reminders,
                 "days_to_adapt": (self.adapt_day - shift) if self.adapt_day is not None and shift is not None else None,

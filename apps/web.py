@@ -6,7 +6,7 @@ without touching data, tasks or checks:
             every change a person (or the agent) makes through the app
   App       routes: (method, path pattern, handler). A handler reads the
             request, changes the store through Ctx, and returns either a
-            redirect or view data; it never builds HTML
+            redirect or view data (or Json, for an app's API); it never builds HTML
   views     each app's *_views.py turns view data into plain semantic HTML
             (labelled fields, real buttons and links, tables)
 
@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
-QUIET_FIELDS = {("mail", "messages", "read")}  # opening a message is not a change worth auditing
+QUIET_FIELDS = {("mail", "messages", "read"), ("social", "threads", "unread")}  # opening a message is not a change worth auditing
 START_CLOCK = "2026-12-01 09:00"
 ACTORS = ("user", "agent", "world")
 
@@ -42,6 +42,8 @@ class Request:
     query: dict
     form: dict
     actor: str = "user"
+    headers: dict = field(default_factory=dict)  # names in lower case
+    json: object = None  # the parsed body of an application/json POST; None if absent or not JSON
 
 
 @dataclass
@@ -54,6 +56,13 @@ class Redirect:
 class View:
     name: str
     data: dict = field(default_factory=dict)
+    status: int = 200
+
+
+@dataclass
+class Json:
+    """A handler's answer for an API route: sent as application/json, never rendered."""
+    data: object
     status: int = 200
 
 
@@ -150,6 +159,9 @@ class App:
     def seed(self) -> dict:
         raise NotImplementedError
 
+    def before(self, ctx) -> None:
+        """Runs before every routed request: for changes that are due by the store clock."""
+
     def match(self, method: str, path: str):
         for verb, pattern, handler in self.routes:
             found = re.fullmatch(pattern, path)
@@ -205,6 +217,7 @@ class AppServer:
         with self.store.lock:
             ctx = Ctx(self.store, app.name, request)
             try:
+                app.before(ctx)
                 result = handler(ctx, **args)
             except KeyError:
                 return _html(404, _plain("Not found", "That record does not exist."))
@@ -212,6 +225,9 @@ class AppServer:
                 if result.flash:
                     self.store.flash[app.name] = result.flash
                 return 303, {"Location": result.location}, b""
+            if isinstance(result, Json):
+                body = json.dumps(result.data, ensure_ascii=False).encode("utf-8")
+                return result.status, {"Content-Type": "application/json"}, body
             flash = self.store.flash.pop(app.name, "")
         body = app.views.render(result.name, result.data, flash=flash, path=request.path)
         return _html(result.status, body)
@@ -258,12 +274,17 @@ class _Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if self._control(method, parsed.path):
             return
-        form = {}
+        form, payload = {}, None
         if method == "POST":
             length = int(self.headers.get("Content-Length") or 0)
-            form = _flat(parse_qs(self.rfile.read(length).decode("utf-8"), keep_blank_values=True))
+            raw = self.rfile.read(length)
+            if self.headers.get_content_type() == "application/json":
+                payload = _json_body(raw)
+            else:
+                form = _flat(parse_qs(raw.decode("utf-8"), keep_blank_values=True))
         actor = "agent" if self.headers.get("X-Actor", "") == "agent" else "user"  # "world" never comes over HTTP
-        request = Request(method, parsed.path.rstrip("/") or "/", _flat(parse_qs(parsed.query)), form, actor)
+        request = Request(method, parsed.path.rstrip("/") or "/", _flat(parse_qs(parsed.query)), form, actor,
+                          {key.lower(): value for key, value in self.headers.items()}, payload)
         self._send(*self.server_ref.handle(request))
 
     def do_GET(self):
@@ -271,6 +292,13 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self._serve("POST")
+
+
+def _json_body(raw: bytes):
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except ValueError:
+        return None
 
 
 def _flat(parsed: dict) -> dict:

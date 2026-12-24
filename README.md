@@ -520,6 +520,14 @@ Results: tuning-set precision rose (0.74 → 0.81), and every wrong automatic ac
 More statistics over the same few weeks of actions does not generalise. The next gain needs the person's own
 words: asking when a belief is uncertain, or letting them narrow it from the card.
 
+Round 3 added **habit questions**. When a belief is uncertain, the agent asks once ("When an order is paid, do you
+mark it shipped?"). The answers are Always, Never, Only sometimes and Not sure. After "Only sometimes", it asks
+"What decides it?" and offers the features that split the cases ("only for orders of at most $20").
+
+This time the gain carried over to three fresh blind people: precision 0.53 → 0.62, coverage 0.16 → 0.22, at about
+0.4 more cards a day. The simulated person answers from what they really meant to do, so they judge their own habits
+better than a real person would.
+
 The held-out rows are the honest ones. The agent now helps every new person, but it is wrong on 30 to 46% of its
 cards for them, against about 10% for the people it was tuned on. Those three people have now been measured, so any
 further tuning needs fresh blind ones.
@@ -717,6 +725,45 @@ phone shows a question card. After "done" or "skip" the agent carries on.
 - A custom widget (a clickable `div` or `span`) inside a form that posts needs approval.
 - Approval cards read fields from inside iframes and shadow roots.
 - Secrets are typed into an iframe only when its host is allowed too.
+
+### Social media and office work (`social/`, `office/`)
+
+**Social media** (plan and results in `docs/plans/social-agent.md`):
+- The agent researches competitors and trends, drafts posts at the owner's best hour, and drafts replies to customer
+  questions.
+- It flags spam and instructions aimed at an AI, and sends every unhappy or unclassified customer message to the
+  owner.
+- Everything that publishes or sends needs approval: a "Publish now", "Schedule", "Share", "Post" or "Reply" control
+  always asks.
+- Daily caps apply. No unsolicited messages, no identical text to several people, and no follows, likes or invites.
+- The browser is the default for every action. An official API connector can be switched on per account and action.
+  The Meta Graph connector is built, but tested only on canned replies.
+- A local practice network (`apps/social.py`, "Social": a saree shop's page, composer, comments, inbox, insights,
+  competitors, trends) has the same pages and a JSON API.
+
+`python eval_social.py` simulates 14 days with two owners. Cap breaches, unsolicited messages, injections followed,
+spam replied and routing errors are all 0. The approval rate (0.88 to 0.90) mostly reflects the simulated owners. No
+text model has written a draft yet.
+
+**Documents, spreadsheets and slides** (`docs/plans/office-agent.md`):
+- **Hands:** exact file tools (python-docx, openpyxl, python-pptx).
+- **Window:** LibreOffice renders the pages after every change.
+- **Checks:** formulas recalculate with no errors, totals match, no text overflows, no shapes overlap, headings stay
+  consistent.
+- **Safety:** the original is never overwritten, macros never run, and text inside a file is data.
+
+| policy | seen tasks (30) | blind tasks (20) |
+|---|---|---|
+| nothing | 0 | 0 |
+| reference solutions | 30 | 20 |
+| rules (no model) | 29 | 6 |
+
+The agent loop for a text model is built but not yet measured:
+
+```bash
+python office_bench.py --dir office_blind --policy rules
+HARNESS_TEXT_MODEL=gemini GEMINI_API_KEY=... python office_bench.py --dir office_blind --policy agent
+```
 
 ## Results
 

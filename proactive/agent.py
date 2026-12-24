@@ -13,6 +13,7 @@ and on a timer (orders age, situations settle). One tick:
               on items waiting for a habit's time, and, each part of the day, on
               every open item (a habit may have been learned since it arrived)
   4 decide    the interrupt gate: quiet | suggest | auto | defer
+     ask       an uncertain belief is put to the person as a question (questions.py), answered with answer()
   5 act       auto actions run at once (api executor, actor "agent"); suggestions
               wait for feedback(): accept runs them, dismiss and never teach. Like
               ones share a card (cards.py), and the card is answered as a whole
@@ -25,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from events import EventLog
-from proactive import cards, gate, handoff
+from proactive import cards, gate, handoff, questions
 from proactive.conditions import in_window
 from proactive.features import describe, open_items, part_of_day, user_action
 from proactive.followups import FollowUps, answers
@@ -56,13 +57,14 @@ class Suggestion:
 
 class ProactiveAgent:
     def __init__(self, store, model: UserModel | None = None, log: EventLog | None = None, permissions=None,
-                 executor=None, decide=None):
+                 executor=None, decide=None, asks: bool = True):
         self.store, self.model, self.decide = store, model or UserModel(), decide or gate.decide
         self.log, self.permissions = log or EventLog(), permissions
         self.execute = executor or (lambda s: handoff.api_execute(self.store, s))
         self.cursor, self.last_active = len(store.audit), ""
         self.flows: set[tuple[str, str]] = set()  # (sender domain, recipient) the person forwarded themselves
         self.suggestions: dict[int, Suggestion] = {}
+        self.asks, self.questions, self.tried = asks, {}, ("", "")  # id -> questions.Question
         self.deferred: set[str] = set()
         self.held: dict[str, str] = {}  # item -> the window its habit waits for
         self.period = ("", "")  # (date, part of day) when all open items were last considered
@@ -157,7 +159,41 @@ class ProactiveAgent:
                 if item in fresh:
                     self.emit("trigger", item=item, feats=items[item])
                 made += self._consider(item, items[item], now, item in fresh, item in sweep)
-            return made + self._remind(now)
+            made += self._remind(now)
+            self._ask(now)
+            return made
+
+    def _ask(self, now: str) -> None:
+        for q in self.questions.values():  # a question does not outlive its belief
+            prop = self.model.props.get(q.prop)
+            if q.status == "open" and (not prop or prop.disabled or not prop.seen):
+                q.status = "expired"
+        if not self.asks or self.tried == (now[:10], part_of_day(now)) or any(q.status == "open" for q in self.questions.values()):
+            return
+        if gate.busy(self._context(now)):
+            return
+        self.tried = (now[:10], part_of_day(now))  # looked for once each part of the day: it reads the whole record
+        used = {s.prop for s in self.suggestions.values()}
+        prop = questions.choose(self.model, self._context(now), self.permissions or gate.PERMISSIONS, used)
+        if prop:
+            prop.asked = now
+            q = questions.build(len(self.questions) + 1, prop, now)
+            self.questions[q.id] = q
+            self.emit("ask", question=q.id, belief=q.belief, text=q.text)
+
+    def answer(self, question_id: int, option_id: str) -> bool:
+        """The person's answer to a question; False when there is no such open question or option."""
+        with self.store.lock:
+            q = self.questions.get(question_id)
+            if not q or not questions.answer(self.model, q, option_id, self.store.clock):
+                return False
+            self.emit("answer", question=question_id, option=option_id)
+            for s in self.suggestions.values():  # a card must not outlive what they just said
+                prop, situation = self.model.props.get(s.prop), self.model.open.get(s.item)
+                if s.status == "open" and prop and (prop.disabled or (
+                        situation and not self.model.allowed(prop, situation["feats"], s.p))):
+                    s.status = "expired"
+            return True
 
     def _remind(self, now: str) -> list[Suggestion]:
         made = []
@@ -179,6 +215,7 @@ class ProactiveAgent:
 
     def _context(self, now: str, **more) -> gate.Context:
         shown = len({s.batch for s in self.suggestions.values() if not s.auto and s.created[:10] == now[:10]})
+        shown += sum(q.created[:10] == now[:10] for q in self.questions.values())
         return gate.Context(now, self.last_active, shown, **more)
 
     def _offer(self, item, verb, params, p, prop, text, now, auto=False, new_flow=False, joins=0) -> Suggestion:

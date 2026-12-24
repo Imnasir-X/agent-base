@@ -24,6 +24,27 @@ def cond_key(cond: dict) -> str:
     return json.dumps(cond, sort_keys=True, ensure_ascii=False)
 
 
+def meets(cond: dict, feats: dict) -> bool:
+    """Whether an item with these features meets a condition (a word is one of the item's words)."""
+    return all(v in feats.get("words" if k == "word" else k, []) if k in ("word", "body") else feats.get(k) == v
+               for k, v in cond.items())
+
+
+def only_label(feature: dict, base: dict) -> str:
+    """One feature as an answer to "What decides it?"."""
+    (key, value), = feature.items()
+    if key == "repeat":
+        return "only for returning customers" if value else "only for first-time customers"
+    if key in ("total", "count", "age"):
+        text = _order({"status": "", key: value}).replace("an order", "orders").replace(" is ", " ")
+        return "only for " + " ".join(text.replace("orders and ", "orders ").split()).removesuffix(" is")
+    if key == "weekday":
+        return f"only for {'orders placed' if 'status' in base else 'emails that arrive'} on a {DAY_NAMES[value]}"
+    if key == "part":
+        return f"only for emails that arrive in the {value}"
+    return f"only when the {'subject' if key == 'word' else 'email'} says '{value}'"
+
+
 def groups(feats: dict) -> list[tuple[dict | None, list[dict]]]:
     """(base, refinements) from narrow to broad. The last group of a mail has no base: words alone."""
     if feats["app"] == "shop":

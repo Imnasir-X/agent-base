@@ -1,4 +1,5 @@
 """Approver rules for what real sites need: a search box may run its search; custom widgets inside a posting form ask."""
+import pytest
 from types import SimpleNamespace
 
 from actions import Action
@@ -36,3 +37,31 @@ def test_custom_widgets_in_a_posting_form_ask():
     assert not is_risky(click, snap({"tag": "div", "role": "button", "text": "Filter: Remote", "in_form": True, "search": True}))
     assert not is_risky(click, snap({"tag": "div", "role": "tab", "text": "Details", "in_form": False}))
     assert not is_risky(click, snap({"tag": "a", "text": "Next page", "in_form": True}))
+
+
+def _click(el):
+    from actions import Action
+    return [Action("click_element", {"id": 1})], type("Snap", (), {"elements": [{"id": 1, **el}]})()
+
+
+@pytest.mark.parametrize("el", [
+    {"tag": "button", "text": "Publish now"},
+    {"tag": "button", "text": "Schedule"},
+    {"tag": "div", "text": "Post"},
+    {"tag": "button", "text": "Share"},
+    {"tag": "button", "text": "পোস্ট"},
+])
+def test_publishing_controls_need_approval(el):
+    import approver
+    actions, snap = _click(el)
+    assert approver.is_risky(actions, snap)
+
+
+def test_a_link_to_the_posts_page_is_not_a_commit():
+    import approver
+    import scope
+    actions, snap = _click({"tag": "a", "text": "Posts"})
+    assert not approver.is_risky(actions, snap)
+    assert scope.outside("check the comments", "Posts") == set()
+    assert scope.outside("check the comments", "Publish now") == {"publish"}
+    assert scope.outside("schedule a post about Eid", "Schedule") == set()

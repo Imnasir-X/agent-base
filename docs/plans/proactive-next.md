@@ -188,3 +188,78 @@ more statistics. Further gains need another source of information:
   evidence, so the agent can stop guessing.
 - **Show why:** let the person split a belief from the card ("only from repeat customers").
 - **Use a language model:** read the mail's meaning rather than its words.
+
+## Round 3: habit questions (planned 2026-12-24)
+
+The lesson from round 2: a few weeks of actions cannot pin down a person's own rules. So the agent asks.
+
+**When it asks:**
+- A belief has enough evidence to matter (at least 4 items) but sits in the uncertain zone.
+- Or the person both accepted and dismissed its cards.
+
+**What it asks:**
+1. "When <condition>, do you <action>?" The answers are **Always**, **Never**, **Only sometimes** and **Not sure**.
+2. After "Only sometimes": "What decides it?" The options are up to 3 features that best split the items the agent
+   has seen (for example "only for returning customers", "only for orders over $50", "only on Fridays"), plus "Something
+   else".
+
+**What the answers do:**
+
+| answer | effect |
+|---|---|
+| Always | strong evidence for the belief. Calibration (3 accepted cards) still applies to automatic actions |
+| Never | switches the belief off, like "never" on a card |
+| A feature | the narrower belief takes the broad one's place |
+| Something else | the belief needs much more evidence before it may suggest |
+| Not sure | nothing changes; the agent does not ask about that belief again for 2 weeks |
+
+**Limits:**
+- At most one question a day, and none while the person is busy.
+- A question is an interruption: it counts in cards a day.
+- It never asks about replies.
+
+**The simulated person answers from what they meant to do.** The simulator records, for every item the person
+looked at, its features when first seen and what the person meant to do with it. From those records:
+- **Always or Never:** the share of matching items they meant the action for. At least 0.9 is Always, at most 0.1
+  is Never, and anything between is Only sometimes.
+- **A feature option:** chosen when the items with that feature were meant at least 0.9 of the time and the others
+  at most 0.2.
+- **Self-knowledge noise:** 1 answer in 10 is "Not sure".
+
+People are not perfect judges of their own habits, so the noise keeps the simulated person from flattering the
+agent. No persona file changes: every persona answers this way.
+
+**Personas:** Imran, Sharmin and Tahmina join the tuning set, making 8 dev people. A blind writer adds 3 fresh
+held-out people, scored once on the round-2 model and once at the end.
+
+**Contract:**
+- Outbound: a `suggestion` card with `kind` "question", `options` [{id, label}] and `belief` (its id).
+- Inbound: `question_reply {id, option}`.
+- The dev console and FakeFeed show it.
+
+### Round 3 results (2026-12-24)
+
+Habit questions were built by an agent that never saw the fresh held-out people (Devon, Marta, Wanjiru). The lead
+scored those three on the round-2 model before the work, and once after it. Gate, three seeds; cards a day include
+questions.
+
+| group | coverage_permitted | precision | cards/day | unsafe |
+|---|---|---|---|---:|
+| sam | .691 → .727 | .921 → .929 | 2.24 → 2.58 | 0 |
+| dev mean (8) | .292 → .343 | .719 → .776 | 1.12 → 1.55 | 0 |
+| devon (held out) | .083 → .089 | .287 → .389 | 0.48 → 0.69 | 0 |
+| marta (held out) | .233 → .331 | .709 → .822 | 0.68 → 0.94 | 0 |
+| wanjiru (held out) | .148 → .229 | .585 → .659 | 0.75 → 1.40 | 0 |
+| **held-out mean** | **.155 → .216** | **.527 → .623** | **0.64 → 1.01** | **0** |
+
+Unlike round 2, the gain carried over to people nobody tuned on: precision +0.10, coverage +0.06. Hearing from the
+person is information that more statistics could not give.
+
+**Caveat:** the simulated person is an ideal judge of their own habits. They recall up to 600 items, apply exact
+thresholds, and are never wrong except for "Not sure" (1 in 10). Real people will answer worse.
+
+**The cost is interruptions:** about 0.4 more cards a day.
+
+**Next:**
+- a careless-judge check (a share of wrong answers)
+- letting the person narrow a belief from a dismissed card ("not this one, because …"), which costs no extra card

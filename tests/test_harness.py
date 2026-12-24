@@ -49,7 +49,8 @@ class TestShape(unittest.TestCase):
                      "proactive/agent.py", "proactive/user_model.py", "proactive/gate.py", "proactive/features.py",
                      "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py",
                      "server/sandbox.py", "server/ws.py", "server/feed.py", "server/watches.py", "proactive/watch.py", "proactive/conditions.py",
-                     "proactive/cards.py", "proactive/followups.py"):  # only server/runner.py drives a browser
+                     "proactive/cards.py", "proactive/followups.py", "proactive/questions.py",
+                     "social/agent.py", "social/approval.py", "social/audit.py", "social/classify.py", "social/connectors.py", "social/desk.py", "social/hands.py", "social/learning.py", "social/limits.py", "social/meta.py", "social/model_writer.py", "social/research.py", "social/sources.py", "social/world.py", "social/writer.py"):  # only server/runner.py drives a browser
             self._no_browser_or_sdk(ROOT / name)
 
     def _no_browser_or_sdk(self, path):
@@ -78,7 +79,8 @@ class TestShape(unittest.TestCase):
             "plan.py", "plan_rules.py", "plan_model.py", "plan_recipes.py", "plan_steps.py", "scope.py", "apps/checks.py",
             "proactive/gate.py", "proactive/features.py", "proactive/handoff.py",
             "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py", "server/sandbox.py", "server/ws.py",
-            "server/watches.py", "proactive/watch.py", "proactive/conditions.py", "proactive/cards.py", "proactive/followups.py",
+            "server/watches.py", "proactive/watch.py", "proactive/conditions.py", "proactive/cards.py", "proactive/followups.py", "proactive/questions.py",
+            "social/agent.py", "social/approval.py", "social/audit.py", "social/classify.py", "social/connectors.py", "social/desk.py", "social/hands.py", "social/learning.py", "social/limits.py", "social/meta.py", "social/model_writer.py", "social/research.py", "social/sources.py", "social/world.py", "social/writer.py", "eval_social.py",
         ]:
             self.assertLessEqual(_lines(ROOT / name), 150, name)
 
