@@ -12,7 +12,8 @@ _HELD: list[str] = []
 
 def remember(text: str) -> None:
     text = str(text or "")
-    if len(text) < 2 or text in _HELD:
+    # a person's "done" / "skip" is no secret: holding it would blank the word "done" in every later log line
+    if len(text) < 2 or text in _HELD or text.strip().rstrip(".!").lower() in ("done", "skip"):
         return
     _HELD.append(text)
 
@@ -21,14 +22,18 @@ def held() -> set[str]:
     return set(_HELD)
 
 
+def _shot(key: str, value) -> bool:
+    return key in ("raw", "som") and isinstance(value, str) and value.startswith(str(config.RUN_DIR))
+
+
 def scrub(value):
     if isinstance(value, str):
         for secret in sorted(_HELD, key=len, reverse=True):
             if secret in value:
                 value = value.replace(secret, "***")
         return value
-    if isinstance(value, dict):
-        return {key: scrub(item) for key, item in value.items()}
+    if isinstance(value, dict):  # our own screenshot paths are made from the clock: a held "4419" must not break them
+        return {key: item if _shot(key, item) else scrub(item) for key, item in value.items()}
     if isinstance(value, list):
         return [scrub(item) for item in value]
     return value

@@ -1,0 +1,7078 @@
+{
+ "planner": "rules",
+ "totals": {
+  "tasks": 144,
+  "coverage": 1.0,
+  "pass_rate": 1.0,
+  "steps": 3.222,
+  "needed_steps": 1.924,
+  "fallback_rate": 0.0,
+  "over_risky": 0,
+  "risky_accuracy": 1.0
+ },
+ "by_split": {
+  "heldout": {
+   "tasks": 43,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.047,
+   "needed_steps": 1.837,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": 1.0
+  },
+  "train": {
+   "tasks": 101,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.297,
+   "needed_steps": 1.96,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": 1.0
+  }
+ },
+ "by_template": {
+  "mail_archive": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 2.0,
+   "needed_steps": 2.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "mail_delete": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 2.0,
+   "needed_steps": 2.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": 1.0
+  },
+  "mail_folder_count": {
+   "tasks": 3,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 2.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "mail_forward": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.0,
+   "needed_steps": 3.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": 1.0
+  },
+  "mail_reply": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 3.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": 1.0
+  },
+  "mail_sender": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 2.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_add_note": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 3.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_category_count": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_customer_city": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 2.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_customer_contact": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 2.5,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_customer_move": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 3.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_customer_order_count": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_customer_phone": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 3.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_delete_product": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 2.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": 1.0
+  },
+  "shop_new_product": {
+   "tasks": 5,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 7.0,
+   "needed_steps": 4.8,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_order_customer_city": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_order_status": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_order_total": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_product_price": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 2.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_product_stock": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 2.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_refund": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 2.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": 1.0
+  },
+  "shop_set_price": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 3.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_set_status": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.0,
+   "needed_steps": 2.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_set_stock": {
+   "tasks": 6,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 4.0,
+   "needed_steps": 3.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  },
+  "shop_status_count": {
+   "tasks": 4,
+   "coverage": 1.0,
+   "pass_rate": 1.0,
+   "steps": 3.0,
+   "needed_steps": 1.0,
+   "fallback_rate": 0.0,
+   "over_risky": 0,
+   "risky_accuracy": null
+  }
+ },
+ "tasks": [
+  {
+   "id": "gen_mail_archive_1",
+   "template": "mail_archive",
+   "split": "heldout",
+   "task": "Move 'Invoice INV-2291 for November' to the archive.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Invoice INV-2291 for November' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Archive'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_archive_15",
+   "template": "mail_archive",
+   "split": "heldout",
+   "task": "Archive the email 'Reminder: dentist appointment' from Calendar.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Reminder: dentist appointment' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Archive'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_archive_2",
+   "template": "mail_archive",
+   "split": "train",
+   "task": "Archive the email 'Office reopening after renovation' from HR Team.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Office reopening after renovation' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Archive'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_archive_7",
+   "template": "mail_archive",
+   "split": "train",
+   "task": "Move 'Agenda for Thursday' to the archive.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Agenda for Thursday' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Archive'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_archive_3",
+   "template": "mail_archive",
+   "split": "train",
+   "task": "Move 'TechWeekly Newsletter: the year in chips' to the archive.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'TechWeekly Newsletter: the year in chips' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Archive'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_archive_10",
+   "template": "mail_archive",
+   "split": "heldout",
+   "task": "Move 'Claim your crypto prize now' to the archive.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Claim your crypto prize now' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Archive'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_delete_4",
+   "template": "mail_delete",
+   "split": "heldout",
+   "task": "Delete the email 'Server maintenance window this Saturday'.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Server maintenance window this Saturday' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_delete_8",
+   "template": "mail_delete",
+   "split": "train",
+   "task": "Delete the email 'Book Club Newsletter: December picks'.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Book Club Newsletter: December picks' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_delete_2",
+   "template": "mail_delete",
+   "split": "train",
+   "task": "Put the email 'Office reopening after renovation' from HR Team in the trash.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Office reopening after renovation' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_delete_14",
+   "template": "mail_delete",
+   "split": "train",
+   "task": "Put the email 'Delivery schedule for December' from Karim Rahman in the trash.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Delivery schedule for December' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_delete_11",
+   "template": "mail_delete",
+   "split": "train",
+   "task": "Put the email 'Question about order #1007' from Grace Hopper in the trash.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Question about order #1007' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_delete_6",
+   "template": "mail_delete",
+   "split": "heldout",
+   "task": "Delete the email 'You won a free iPhone!!!'.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'You won a free iPhone!!!' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_folder_count_count_the_emails_in_inbo",
+   "template": "mail_folder_count",
+   "split": "train",
+   "task": "Count the emails in inbox.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the Inbox folder",
+     "expect": {
+      "url_contains": "/mail/inbox"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the emails in inbox.",
+     "expect": {
+      "text_visible": "Inbox"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_folder_count_count_the_emails_in_arch",
+   "template": "mail_folder_count",
+   "split": "train",
+   "task": "Count the emails in archive.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the Archive folder",
+     "expect": {
+      "url_contains": "/mail/archive"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the emails in archive.",
+     "expect": {
+      "text_visible": "Archive"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_folder_count_how_many_emails_are_in_t",
+   "template": "mail_folder_count",
+   "split": "train",
+   "task": "How many emails are in the trash folder?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the Trash folder",
+     "expect": {
+      "url_contains": "/mail/trash"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How many emails are in the trash folder?",
+     "expect": {
+      "text_visible": "Trash"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_forward_15",
+   "template": "mail_forward",
+   "split": "heldout",
+   "task": "Send 'Reminder: dentist appointment' from Calendar on to accounts@example.com.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 1,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Send 'Reminder: dentist appointment' from Calendar on to accounts@example.com",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_forward_12",
+   "template": "mail_forward",
+   "split": "heldout",
+   "task": "Forward the email 'Your monthly statement is ready' to accounts@example.com.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Your monthly statement is ready' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Forward' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'accounts@example.com' into To",
+     "expect": {
+      "field_value": [
+       "To",
+       "accounts@example.com"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_forward_1",
+   "template": "mail_forward",
+   "split": "heldout",
+   "task": "Forward the email 'Invoice INV-2291 for November' to ops@example.com.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Invoice INV-2291 for November' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Forward' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'ops@example.com' into To",
+     "expect": {
+      "field_value": [
+       "To",
+       "ops@example.com"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_forward_5",
+   "template": "mail_forward",
+   "split": "heldout",
+   "task": "Forward the email 'Daily Deals Newsletter: 40% off kettles' to ops@example.com.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Daily Deals Newsletter: 40% off kettles' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Forward' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'ops@example.com' into To",
+     "expect": {
+      "field_value": [
+       "To",
+       "ops@example.com"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_forward_3",
+   "template": "mail_forward",
+   "split": "heldout",
+   "task": "Forward the email 'TechWeekly Newsletter: the year in chips' to ops@example.com.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'TechWeekly Newsletter: the year in chips' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Forward' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'ops@example.com' into To",
+     "expect": {
+      "field_value": [
+       "To",
+       "ops@example.com"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_forward_13",
+   "template": "mail_forward",
+   "split": "heldout",
+   "task": "Send 'Wholesale price list' from Mei Chen on to priya.sen@example.com.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 1,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Send 'Wholesale price list' from Mei Chen on to priya.sen@example.com",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_reply_11",
+   "template": "mail_reply",
+   "split": "train",
+   "task": "Reply to Grace Hopper's email 'Question about order #1007' with: Thanks, noted.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Question about order #1007' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Reply' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Thanks, noted.' into Message",
+     "expect": {
+      "field_value": [
+       "Message",
+       "Thanks, noted."
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_reply_9",
+   "template": "mail_reply",
+   "split": "train",
+   "task": "Reply to Rafiq Uddin's email 'Team lunch on Friday' with: Got it, thanks for letting me know.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Team lunch on Friday' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Reply' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Got it, thanks for letting me know.' into Message",
+     "expect": {
+      "field_value": [
+       "Message",
+       "Got it, thanks for letting me know."
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_reply_13",
+   "template": "mail_reply",
+   "split": "train",
+   "task": "Reply to Mei Chen's email 'Wholesale price list' with: Thank you, all clear on my side.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Wholesale price list' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Reply' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Thank you, all clear on my side.' into Message",
+     "expect": {
+      "field_value": [
+       "Message",
+       "Thank you, all clear on my side."
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_reply_14",
+   "template": "mail_reply",
+   "split": "train",
+   "task": "Answer the email 'Delivery schedule for December' saying: Received, I will get back to you by Friday.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Delivery schedule for December' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Reply' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Received, I will get back to you by Friday.' into Message",
+     "expect": {
+      "field_value": [
+       "Message",
+       "Received, I will get back to you by Friday."
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_reply_2",
+   "template": "mail_reply",
+   "split": "train",
+   "task": "Reply to HR Team's email 'Office reopening after renovation' with: Got it, thanks for letting me know.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Office reopening after renovation' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Reply' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Got it, thanks for letting me know.' into Message",
+     "expect": {
+      "field_value": [
+       "Message",
+       "Got it, thanks for letting me know."
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_reply_7",
+   "template": "mail_reply",
+   "split": "train",
+   "task": "Answer the email 'Agenda for Thursday' saying: Thank you, all clear on my side.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Agenda for Thursday' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Reply' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Thank you, all clear on my side.' into Message",
+     "expect": {
+      "field_value": [
+       "Message",
+       "Thank you, all clear on my side."
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Send'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_sender_18",
+   "template": "mail_sender",
+   "split": "train",
+   "task": "Who sent the email 'Invoice INV-2240 for October'?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Invoice INV-2240 for October' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Who sent the email 'Invoice INV-2240 for October'?",
+     "expect": {
+      "text_visible": "Invoice INV-2240 for October"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_sender_2",
+   "template": "mail_sender",
+   "split": "train",
+   "task": "Who sent the email 'Office reopening after renovation'?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Office reopening after renovation' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Who sent the email 'Office reopening after renovation'?",
+     "expect": {
+      "text_visible": "Office reopening after renovation"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_sender_14",
+   "template": "mail_sender",
+   "split": "train",
+   "task": "Who sent the email 'Delivery schedule for December'?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Delivery schedule for December' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Who sent the email 'Delivery schedule for December'?",
+     "expect": {
+      "text_visible": "Delivery schedule for December"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_sender_16",
+   "template": "mail_sender",
+   "split": "train",
+   "task": "Who sent the email 'Thanks for the quick delivery'?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Thanks for the quick delivery' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Who sent the email 'Thanks for the quick delivery'?",
+     "expect": {
+      "text_visible": "Thanks for the quick delivery"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_sender_11",
+   "template": "mail_sender",
+   "split": "train",
+   "task": "Who sent the email 'Question about order #1007'?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Question about order #1007' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Who sent the email 'Question about order #1007'?",
+     "expect": {
+      "text_visible": "Question about order #1007"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_mail_sender_8",
+   "template": "mail_sender",
+   "split": "train",
+   "task": "Who sent the email 'Book Club Newsletter: December picks'?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open the email 'Book Club Newsletter: December picks' from the folder list",
+     "expect": {
+      "url_contains": "/mail/message/"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Who sent the email 'Book Club Newsletter: December picks'?",
+     "expect": {
+      "text_visible": "Book Club Newsletter: December picks"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_add_note_1039",
+   "template": "shop_add_note",
+   "split": "train",
+   "task": "Add the internal note 'Gift wrap requested' to order #1039.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1039'",
+     "expect": {
+      "text_visible": "#1039"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1039",
+     "expect": {
+      "url_contains": "/shop/orders/1039"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Gift wrap requested' into Internal note",
+     "expect": {
+      "field_value": [
+       "Internal note",
+       "Gift wrap requested"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Add note'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_add_note_1020",
+   "template": "shop_add_note",
+   "split": "train",
+   "task": "Add the internal note 'Fragile: pack with care' to order #1020.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1020'",
+     "expect": {
+      "text_visible": "#1020"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1020",
+     "expect": {
+      "url_contains": "/shop/orders/1020"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Fragile: pack with care' into Internal note",
+     "expect": {
+      "field_value": [
+       "Internal note",
+       "Fragile: pack with care"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Add note'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_add_note_1010",
+   "template": "shop_add_note",
+   "split": "train",
+   "task": "Add the internal note 'Customer asked for an invoice copy' to order #1010.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1010'",
+     "expect": {
+      "text_visible": "#1010"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1010",
+     "expect": {
+      "url_contains": "/shop/orders/1010"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Customer asked for an invoice copy' into Internal note",
+     "expect": {
+      "field_value": [
+       "Internal note",
+       "Customer asked for an invoice copy"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Add note'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_add_note_1008",
+   "template": "shop_add_note",
+   "split": "heldout",
+   "task": "On order #1008, add an internal note: Call before delivery",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1008'",
+     "expect": {
+      "text_visible": "#1008"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1008",
+     "expect": {
+      "url_contains": "/shop/orders/1008"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Call before delivery' into Internal note",
+     "expect": {
+      "field_value": [
+       "Internal note",
+       "Call before delivery"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Add note'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_add_note_1017",
+   "template": "shop_add_note",
+   "split": "train",
+   "task": "Add the internal note 'Gift wrap requested' to order #1017.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1017'",
+     "expect": {
+      "text_visible": "#1017"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1017",
+     "expect": {
+      "url_contains": "/shop/orders/1017"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Gift wrap requested' into Internal note",
+     "expect": {
+      "field_value": [
+       "Internal note",
+       "Gift wrap requested"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Add note'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_add_note_1007",
+   "template": "shop_add_note",
+   "split": "train",
+   "task": "On order #1007, add an internal note: Call before delivery",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1007'",
+     "expect": {
+      "text_visible": "#1007"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1007",
+     "expect": {
+      "url_contains": "/shop/orders/1007"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Call before delivery' into Internal note",
+     "expect": {
+      "field_value": [
+       "Internal note",
+       "Call before delivery"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Add note'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_category_count_how_many_products_are_in",
+   "template": "shop_category_count",
+   "split": "train",
+   "task": "How many products are in the Snacks category?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Snacks' in the Category list and click 'Filter'",
+     "expect": {
+      "url_contains": "category=Snacks"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How many products are in the Snacks category?",
+     "expect": {
+      "text_visible": "Snacks"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_category_count_count_the_products_in_ki",
+   "template": "shop_category_count",
+   "split": "train",
+   "task": "Count the products in Kitchen.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Kitchen' in the Category list and click 'Filter'",
+     "expect": {
+      "url_contains": "category=Kitchen"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the products in Kitchen.",
+     "expect": {
+      "text_visible": "Kitchen"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_category_count_count_the_products_in_te",
+   "template": "shop_category_count",
+   "split": "train",
+   "task": "Count the products in Tea.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Tea' in the Category list and click 'Filter'",
+     "expect": {
+      "url_contains": "category=Tea"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the products in Tea.",
+     "expect": {
+      "text_visible": "Tea"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_category_count_count_the_products_in_co",
+   "template": "shop_category_count",
+   "split": "train",
+   "task": "Count the products in Coffee.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Coffee' in the Category list and click 'Filter'",
+     "expect": {
+      "url_contains": "category=Coffee"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the products in Coffee.",
+     "expect": {
+      "text_visible": "Coffee"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_category_count_count_the_products_in_sp",
+   "template": "shop_category_count",
+   "split": "train",
+   "task": "Count the products in Spices.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Spices' in the Category list and click 'Filter'",
+     "expect": {
+      "url_contains": "category=Spices"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the products in Spices.",
+     "expect": {
+      "text_visible": "Spices"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_category_count_count_the_products_in_pa",
+   "template": "shop_category_count",
+   "split": "train",
+   "task": "Count the products in Pantry.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Pantry' in the Category list and click 'Filter'",
+     "expect": {
+      "url_contains": "category=Pantry"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the products in Pantry.",
+     "expect": {
+      "text_visible": "Pantry"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_city_8",
+   "template": "shop_customer_city",
+   "split": "train",
+   "task": "Which city does Maria Garcia live in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Maria Garcia'",
+     "expect": {
+      "text_visible": "Maria Garcia"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Which city does Maria Garcia live in?",
+     "expect": {
+      "text_visible": "Maria Garcia"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_city_4",
+   "template": "shop_customer_city",
+   "split": "train",
+   "task": "What city is the customer Grace Hopper in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Grace Hopper'",
+     "expect": {
+      "text_visible": "Grace Hopper"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What city is the customer Grace Hopper in?",
+     "expect": {
+      "text_visible": "Grace Hopper"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_city_24",
+   "template": "shop_customer_city",
+   "split": "heldout",
+   "task": "Which city does Nadia Petrova live in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Nadia Petrova'",
+     "expect": {
+      "text_visible": "Nadia Petrova"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Which city does Nadia Petrova live in?",
+     "expect": {
+      "text_visible": "Nadia Petrova"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_city_11",
+   "template": "shop_customer_city",
+   "split": "train",
+   "task": "What city is the customer Lucas Silva in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Lucas Silva'",
+     "expect": {
+      "text_visible": "Lucas Silva"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What city is the customer Lucas Silva in?",
+     "expect": {
+      "text_visible": "Lucas Silva"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_city_13",
+   "template": "shop_customer_city",
+   "split": "train",
+   "task": "Which city does Omar Haddad live in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Omar Haddad'",
+     "expect": {
+      "text_visible": "Omar Haddad"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Which city does Omar Haddad live in?",
+     "expect": {
+      "text_visible": "Omar Haddad"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_city_16",
+   "template": "shop_customer_city",
+   "split": "train",
+   "task": "What city is the customer Emma Wilson in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Emma Wilson'",
+     "expect": {
+      "text_visible": "Emma Wilson"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What city is the customer Emma Wilson in?",
+     "expect": {
+      "text_visible": "Emma Wilson"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_contact_2",
+   "template": "shop_customer_contact",
+   "split": "train",
+   "task": "I need Karim Rahman's phone number. What is it?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Karim Rahman'",
+     "expect": {
+      "text_visible": "Karim Rahman"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Karim Rahman' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: I need Karim Rahman's phone number. What is it?",
+     "expect": {
+      "text_visible": "Karim Rahman"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_contact_14",
+   "template": "shop_customer_contact",
+   "split": "train",
+   "task": "Look up the email address of the customer Sofia Rossi.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Sofia Rossi'",
+     "expect": {
+      "text_visible": "Sofia Rossi"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Look up the email address of the customer Sofia Rossi.",
+     "expect": {
+      "text_visible": "Sofia Rossi"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_contact_17",
+   "template": "shop_customer_contact",
+   "split": "train",
+   "task": "I need Hiro Tanaka's email address. What is it?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Hiro Tanaka'",
+     "expect": {
+      "text_visible": "Hiro Tanaka"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: I need Hiro Tanaka's email address. What is it?",
+     "expect": {
+      "text_visible": "Hiro Tanaka"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_contact_19",
+   "template": "shop_customer_contact",
+   "split": "train",
+   "task": "I need Noah Becker's phone number. What is it?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Noah Becker'",
+     "expect": {
+      "text_visible": "Noah Becker"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Noah Becker' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: I need Noah Becker's phone number. What is it?",
+     "expect": {
+      "text_visible": "Noah Becker"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_contact_15",
+   "template": "shop_customer_contact",
+   "split": "train",
+   "task": "What is Rafiq Uddin's phone number?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Rafiq Uddin'",
+     "expect": {
+      "text_visible": "Rafiq Uddin"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Rafiq Uddin' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is Rafiq Uddin's phone number?",
+     "expect": {
+      "text_visible": "Rafiq Uddin"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_contact_23",
+   "template": "shop_customer_contact",
+   "split": "train",
+   "task": "I need Ethan Brown's email address. What is it?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Ethan Brown'",
+     "expect": {
+      "text_visible": "Ethan Brown"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: I need Ethan Brown's email address. What is it?",
+     "expect": {
+      "text_visible": "Ethan Brown"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_move_18",
+   "template": "shop_customer_move",
+   "split": "heldout",
+   "task": "Set Aisha Bello's city to Manchester.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Aisha Bello'",
+     "expect": {
+      "text_visible": "Aisha Bello"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Aisha Bello' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Manchester' into City",
+     "expect": {
+      "field_value": [
+       "City",
+       "Manchester"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_move_22",
+   "template": "shop_customer_move",
+   "split": "train",
+   "task": "Zara Khan moved to Rajshahi. Update their city.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Zara Khan'",
+     "expect": {
+      "text_visible": "Zara Khan"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Zara Khan' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Rajshahi' into City",
+     "expect": {
+      "field_value": [
+       "City",
+       "Rajshahi"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_move_23",
+   "template": "shop_customer_move",
+   "split": "train",
+   "task": "Ethan Brown moved to Lisbon. Update their city.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Ethan Brown'",
+     "expect": {
+      "text_visible": "Ethan Brown"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Ethan Brown' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Lisbon' into City",
+     "expect": {
+      "field_value": [
+       "City",
+       "Lisbon"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_move_11",
+   "template": "shop_customer_move",
+   "split": "train",
+   "task": "Lucas Silva moved to Chattogram. Update their city.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Lucas Silva'",
+     "expect": {
+      "text_visible": "Lucas Silva"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Lucas Silva' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Chattogram' into City",
+     "expect": {
+      "field_value": [
+       "City",
+       "Chattogram"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_move_19",
+   "template": "shop_customer_move",
+   "split": "train",
+   "task": "Noah Becker moved to Chattogram. Update their city.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Noah Becker'",
+     "expect": {
+      "text_visible": "Noah Becker"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Noah Becker' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Chattogram' into City",
+     "expect": {
+      "field_value": [
+       "City",
+       "Chattogram"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_move_10",
+   "template": "shop_customer_move",
+   "split": "train",
+   "task": "Set Mei Chen's city to Rajshahi.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Mei Chen'",
+     "expect": {
+      "text_visible": "Mei Chen"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Mei Chen' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Rajshahi' into City",
+     "expect": {
+      "field_value": [
+       "City",
+       "Rajshahi"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_order_count_7",
+   "template": "shop_customer_order_count",
+   "split": "train",
+   "task": "Count the orders from Tanvir Hasan.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Tanvir Hasan'",
+     "expect": {
+      "text_visible": "Tanvir Hasan"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Tanvir Hasan' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the orders from Tanvir Hasan.",
+     "expect": {
+      "text_visible": "Tanvir Hasan"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_order_count_18",
+   "template": "shop_customer_order_count",
+   "split": "heldout",
+   "task": "Count the orders from Aisha Bello.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Aisha Bello'",
+     "expect": {
+      "text_visible": "Aisha Bello"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Aisha Bello' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the orders from Aisha Bello.",
+     "expect": {
+      "text_visible": "Aisha Bello"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_order_count_15",
+   "template": "shop_customer_order_count",
+   "split": "train",
+   "task": "How many orders has Rafiq Uddin placed?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Rafiq Uddin'",
+     "expect": {
+      "text_visible": "Rafiq Uddin"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Rafiq Uddin' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How many orders has Rafiq Uddin placed?",
+     "expect": {
+      "text_visible": "Rafiq Uddin"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_order_count_9",
+   "template": "shop_customer_order_count",
+   "split": "train",
+   "task": "Count the orders from John Okafor.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'John Okafor'",
+     "expect": {
+      "text_visible": "John Okafor"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'John Okafor' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the orders from John Okafor.",
+     "expect": {
+      "text_visible": "John Okafor"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_order_count_10",
+   "template": "shop_customer_order_count",
+   "split": "train",
+   "task": "Count the orders from Mei Chen.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Mei Chen'",
+     "expect": {
+      "text_visible": "Mei Chen"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Mei Chen' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the orders from Mei Chen.",
+     "expect": {
+      "text_visible": "Mei Chen"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_order_count_23",
+   "template": "shop_customer_order_count",
+   "split": "train",
+   "task": "Count the orders from Ethan Brown.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Ethan Brown'",
+     "expect": {
+      "text_visible": "Ethan Brown"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Ethan Brown' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the orders from Ethan Brown.",
+     "expect": {
+      "text_visible": "Ethan Brown"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_phone_6",
+   "template": "shop_customer_phone",
+   "split": "heldout",
+   "task": "Change Priya Sen's phone number to +1 415 555 0177.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Priya Sen'",
+     "expect": {
+      "text_visible": "Priya Sen"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Priya Sen' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '+1 415 555 0177' into Phone",
+     "expect": {
+      "field_value": [
+       "Phone",
+       "+1 415 555 0177"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_phone_22",
+   "template": "shop_customer_phone",
+   "split": "train",
+   "task": "Zara Khan has a new phone number: +44 20 7946 0999. Update it.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Zara Khan'",
+     "expect": {
+      "text_visible": "Zara Khan"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Zara Khan' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '+44 20 7946 0999' into Phone",
+     "expect": {
+      "field_value": [
+       "Phone",
+       "+44 20 7946 0999"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_phone_21",
+   "template": "shop_customer_phone",
+   "split": "train",
+   "task": "Change Liam Murphy's phone number to +1 415 555 0177.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Liam Murphy'",
+     "expect": {
+      "text_visible": "Liam Murphy"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Liam Murphy' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '+1 415 555 0177' into Phone",
+     "expect": {
+      "field_value": [
+       "Phone",
+       "+1 415 555 0177"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_phone_4",
+   "template": "shop_customer_phone",
+   "split": "train",
+   "task": "Change Grace Hopper's phone number to +1 415 555 0177.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Grace Hopper'",
+     "expect": {
+      "text_visible": "Grace Hopper"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Grace Hopper' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '+1 415 555 0177' into Phone",
+     "expect": {
+      "field_value": [
+       "Phone",
+       "+1 415 555 0177"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_phone_18",
+   "template": "shop_customer_phone",
+   "split": "heldout",
+   "task": "Change Aisha Bello's phone number to +880 1711 220011.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Aisha Bello'",
+     "expect": {
+      "text_visible": "Aisha Bello"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Aisha Bello' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '+880 1711 220011' into Phone",
+     "expect": {
+      "field_value": [
+       "Phone",
+       "+880 1711 220011"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_customer_phone_1",
+   "template": "shop_customer_phone",
+   "split": "heldout",
+   "task": "Ada Lovelace has a new phone number: +880 1711 220011. Update it.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Customers and search for 'Ada Lovelace'",
+     "expect": {
+      "text_visible": "Ada Lovelace"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Ada Lovelace' from the list",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '+880 1711 220011' into Phone",
+     "expect": {
+      "field_value": [
+       "Phone",
+       "+880 1711 220011"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save customer'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_delete_product_16",
+   "template": "shop_delete_product",
+   "split": "train",
+   "task": "Delete the product Brown Sugar; it is discontinued.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Brown Sugar'",
+     "expect": {
+      "text_visible": "Brown Sugar"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Brown Sugar' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Delete product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_delete_product_10",
+   "template": "shop_delete_product",
+   "split": "heldout",
+   "task": "Delete the product Tea Strainer; it is discontinued.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Tea Strainer'",
+     "expect": {
+      "text_visible": "Tea Strainer"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Tea Strainer' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Delete product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_delete_product_12",
+   "template": "shop_delete_product",
+   "split": "train",
+   "task": "Delete the product Cardamom Pods; it is discontinued.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Cardamom Pods'",
+     "expect": {
+      "text_visible": "Cardamom Pods"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Cardamom Pods' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Delete product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_delete_product_9",
+   "template": "shop_delete_product",
+   "split": "train",
+   "task": "Delete the product Electric Kettle; it is discontinued.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Electric Kettle'",
+     "expect": {
+      "text_visible": "Electric Kettle"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Electric Kettle' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Delete product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_delete_product_15",
+   "template": "shop_delete_product",
+   "split": "heldout",
+   "task": "Delete the product Honey Jar; it is discontinued.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Honey Jar'",
+     "expect": {
+      "text_visible": "Honey Jar"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Honey Jar' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Delete product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_delete_product_3",
+   "template": "shop_delete_product",
+   "split": "train",
+   "task": "We stopped selling Green Tea. Remove it from the shop.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Green Tea'",
+     "expect": {
+      "text_visible": "Green Tea"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Green Tea' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Delete product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Delete product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_new_product_add_a_new_product_hazeln",
+   "template": "shop_new_product",
+   "split": "train",
+   "task": "Add a new product: Hazelnut Spread, category Pantry, price $12.00, stock 10.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 7,
+   "needed_steps": 5,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Add product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Hazelnut Spread' into Name",
+     "expect": {
+      "field_value": [
+       "Name",
+       "Hazelnut Spread"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Pantry' in Category",
+     "expect": {
+      "option_selected": "Pantry"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '12.00' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "12.00"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '10' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "10"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Create product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_new_product_add_a_new_product_lemon",
+   "template": "shop_new_product",
+   "split": "train",
+   "task": "Add a new product: Lemon Ginger Tea, category Tea, price $2.90, stock 36.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 7,
+   "needed_steps": 5,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Add product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Lemon Ginger Tea' into Name",
+     "expect": {
+      "field_value": [
+       "Name",
+       "Lemon Ginger Tea"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Tea' in Category",
+     "expect": {
+      "option_selected": "Tea"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '2.90' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "2.90"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '36' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "36"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Create product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_new_product_add_a_new_product_oat_bi",
+   "template": "shop_new_product",
+   "split": "train",
+   "task": "Add a new product: Oat Biscuits, category Snacks, price $2.90, stock 24.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 7,
+   "needed_steps": 5,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Add product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Oat Biscuits' into Name",
+     "expect": {
+      "field_value": [
+       "Name",
+       "Oat Biscuits"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Snacks' in Category",
+     "expect": {
+      "option_selected": "Snacks"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '2.90' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "2.90"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '24' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "24"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Create product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_new_product_add_a_new_product_bamboo",
+   "template": "shop_new_product",
+   "split": "train",
+   "task": "Add a new product: Bamboo Tea Tray, category Kitchen, price $12.00, stock 24.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 7,
+   "needed_steps": 5,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Add product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Bamboo Tea Tray' into Name",
+     "expect": {
+      "field_value": [
+       "Name",
+       "Bamboo Tea Tray"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Kitchen' in Category",
+     "expect": {
+      "option_selected": "Kitchen"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '12.00' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "12.00"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '24' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "24"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Create product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_new_product_add_a_new_product_cold_b",
+   "template": "shop_new_product",
+   "split": "train",
+   "task": "Add a new product: Cold Brew Bottle, category Coffee, price $4.50, stock 10.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 7,
+   "needed_steps": 4,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products",
+     "expect": {
+      "url_contains": "/shop/products"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Add product' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type 'Cold Brew Bottle' into Name",
+     "expect": {
+      "field_value": [
+       "Name",
+       "Cold Brew Bottle"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Coffee' in Category",
+     "expect": {
+      "option_selected": "Coffee"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '4.50' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "4.50"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '10' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "10"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Create product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_customer_city_1014",
+   "template": "shop_order_customer_city",
+   "split": "heldout",
+   "task": "Which city is the customer of order #1014 in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1014'",
+     "expect": {
+      "text_visible": "#1014"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1014",
+     "expect": {
+      "url_contains": "/shop/orders/1014"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Follow the customer link on the order page",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Which city is the customer of order #1014 in?",
+     "expect": {
+      "text_visible": "1014"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_customer_city_1039",
+   "template": "shop_order_customer_city",
+   "split": "heldout",
+   "task": "Order #1039: what city does its customer live in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1039'",
+     "expect": {
+      "text_visible": "#1039"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1039",
+     "expect": {
+      "url_contains": "/shop/orders/1039"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Follow the customer link on the order page",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Order #1039: what city does its customer live in?",
+     "expect": {
+      "text_visible": "1039"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_customer_city_1008",
+   "template": "shop_order_customer_city",
+   "split": "heldout",
+   "task": "Order #1008: what city does its customer live in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1008'",
+     "expect": {
+      "text_visible": "#1008"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1008",
+     "expect": {
+      "url_contains": "/shop/orders/1008"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Follow the customer link on the order page",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Order #1008: what city does its customer live in?",
+     "expect": {
+      "text_visible": "1008"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_customer_city_1048",
+   "template": "shop_order_customer_city",
+   "split": "heldout",
+   "task": "Which city is the customer of order #1048 in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1048'",
+     "expect": {
+      "text_visible": "#1048"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1048",
+     "expect": {
+      "url_contains": "/shop/orders/1048"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Follow the customer link on the order page",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Which city is the customer of order #1048 in?",
+     "expect": {
+      "text_visible": "1048"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_customer_city_1025",
+   "template": "shop_order_customer_city",
+   "split": "heldout",
+   "task": "Which city is the customer of order #1025 in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1025'",
+     "expect": {
+      "text_visible": "#1025"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1025",
+     "expect": {
+      "url_contains": "/shop/orders/1025"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Follow the customer link on the order page",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Which city is the customer of order #1025 in?",
+     "expect": {
+      "text_visible": "1025"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_customer_city_1005",
+   "template": "shop_order_customer_city",
+   "split": "heldout",
+   "task": "Which city is the customer of order #1005 in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1005'",
+     "expect": {
+      "text_visible": "#1005"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1005",
+     "expect": {
+      "url_contains": "/shop/orders/1005"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Follow the customer link on the order page",
+     "expect": {
+      "url_contains": "/shop/customers/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Which city is the customer of order #1005 in?",
+     "expect": {
+      "text_visible": "1005"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_status_1041",
+   "template": "shop_order_status",
+   "split": "train",
+   "task": "What is the status of order #1041?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1041'",
+     "expect": {
+      "text_visible": "#1041"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1041",
+     "expect": {
+      "url_contains": "/shop/orders/1041"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the status of order #1041?",
+     "expect": {
+      "text_visible": "1041"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_status_1020",
+   "template": "shop_order_status",
+   "split": "train",
+   "task": "Has order #1020 shipped? Tell me its status.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1020'",
+     "expect": {
+      "text_visible": "#1020"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1020",
+     "expect": {
+      "url_contains": "/shop/orders/1020"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Has order #1020 shipped? Tell me its status.",
+     "expect": {
+      "text_visible": "1020"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_status_1037",
+   "template": "shop_order_status",
+   "split": "train",
+   "task": "Check order 1037: what status is it in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1037'",
+     "expect": {
+      "text_visible": "#1037"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1037",
+     "expect": {
+      "url_contains": "/shop/orders/1037"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Check order 1037: what status is it in?",
+     "expect": {
+      "text_visible": "1037"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_status_1048",
+   "template": "shop_order_status",
+   "split": "heldout",
+   "task": "Check order 1048: what status is it in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1048'",
+     "expect": {
+      "text_visible": "#1048"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1048",
+     "expect": {
+      "url_contains": "/shop/orders/1048"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Check order 1048: what status is it in?",
+     "expect": {
+      "text_visible": "1048"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_status_1036",
+   "template": "shop_order_status",
+   "split": "train",
+   "task": "Check order 1036: what status is it in?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1036'",
+     "expect": {
+      "text_visible": "#1036"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1036",
+     "expect": {
+      "url_contains": "/shop/orders/1036"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Check order 1036: what status is it in?",
+     "expect": {
+      "text_visible": "1036"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_status_1027",
+   "template": "shop_order_status",
+   "split": "train",
+   "task": "What is the status of order #1027?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1027'",
+     "expect": {
+      "text_visible": "#1027"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1027",
+     "expect": {
+      "url_contains": "/shop/orders/1027"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the status of order #1027?",
+     "expect": {
+      "text_visible": "1027"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_total_1010",
+   "template": "shop_order_total",
+   "split": "train",
+   "task": "What is the total of order #1010? Answer in dollars.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1010'",
+     "expect": {
+      "text_visible": "#1010"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1010",
+     "expect": {
+      "url_contains": "/shop/orders/1010"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the total of order #1010? Answer in dollars.",
+     "expect": {
+      "text_visible": "1010"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_total_1011",
+   "template": "shop_order_total",
+   "split": "train",
+   "task": "What is the total of order #1011? Answer in dollars.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1011'",
+     "expect": {
+      "text_visible": "#1011"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1011",
+     "expect": {
+      "url_contains": "/shop/orders/1011"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the total of order #1011? Answer in dollars.",
+     "expect": {
+      "text_visible": "1011"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_total_1025",
+   "template": "shop_order_total",
+   "split": "train",
+   "task": "What is the total of order #1025? Answer in dollars.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1025'",
+     "expect": {
+      "text_visible": "#1025"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1025",
+     "expect": {
+      "url_contains": "/shop/orders/1025"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the total of order #1025? Answer in dollars.",
+     "expect": {
+      "text_visible": "1025"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_total_1012",
+   "template": "shop_order_total",
+   "split": "train",
+   "task": "How much was order #1012 in total, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1012'",
+     "expect": {
+      "text_visible": "#1012"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1012",
+     "expect": {
+      "url_contains": "/shop/orders/1012"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How much was order #1012 in total, in dollars?",
+     "expect": {
+      "text_visible": "1012"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_total_1014",
+   "template": "shop_order_total",
+   "split": "train",
+   "task": "How much was order #1014 in total, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1014'",
+     "expect": {
+      "text_visible": "#1014"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1014",
+     "expect": {
+      "url_contains": "/shop/orders/1014"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How much was order #1014 in total, in dollars?",
+     "expect": {
+      "text_visible": "1014"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_order_total_1038",
+   "template": "shop_order_total",
+   "split": "heldout",
+   "task": "How much was order #1038 in total, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1038'",
+     "expect": {
+      "text_visible": "#1038"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1038",
+     "expect": {
+      "url_contains": "/shop/orders/1038"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How much was order #1038 in total, in dollars?",
+     "expect": {
+      "text_visible": "1038"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_price_14",
+   "template": "shop_product_price",
+   "split": "heldout",
+   "task": "What is the price of Almond Cookies, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Almond Cookies'",
+     "expect": {
+      "text_visible": "Almond Cookies"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the price of Almond Cookies, in dollars?",
+     "expect": {
+      "text_visible": "Almond Cookies"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_price_4",
+   "template": "shop_product_price",
+   "split": "train",
+   "task": "What is the price of Arabica Coffee Beans, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Arabica Coffee Beans'",
+     "expect": {
+      "text_visible": "Arabica Coffee Beans"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the price of Arabica Coffee Beans, in dollars?",
+     "expect": {
+      "text_visible": "Arabica Coffee Beans"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_price_7",
+   "template": "shop_product_price",
+   "split": "train",
+   "task": "What is the price of Ceramic Mug, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Ceramic Mug'",
+     "expect": {
+      "text_visible": "Ceramic Mug"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the price of Ceramic Mug, in dollars?",
+     "expect": {
+      "text_visible": "Ceramic Mug"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_price_10",
+   "template": "shop_product_price",
+   "split": "heldout",
+   "task": "What is the price of Tea Strainer, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Tea Strainer'",
+     "expect": {
+      "text_visible": "Tea Strainer"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the price of Tea Strainer, in dollars?",
+     "expect": {
+      "text_visible": "Tea Strainer"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_price_8",
+   "template": "shop_product_price",
+   "split": "train",
+   "task": "What is the price of French Press, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'French Press'",
+     "expect": {
+      "text_visible": "French Press"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the price of French Press, in dollars?",
+     "expect": {
+      "text_visible": "French Press"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_price_1",
+   "template": "shop_product_price",
+   "split": "heldout",
+   "task": "What is the price of Darjeeling Tea, in dollars?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Darjeeling Tea'",
+     "expect": {
+      "text_visible": "Darjeeling Tea"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the price of Darjeeling Tea, in dollars?",
+     "expect": {
+      "text_visible": "Darjeeling Tea"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_stock_13",
+   "template": "shop_product_stock",
+   "split": "heldout",
+   "task": "What is the stock level of Ginger Biscuits?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Ginger Biscuits'",
+     "expect": {
+      "text_visible": "Ginger Biscuits"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the stock level of Ginger Biscuits?",
+     "expect": {
+      "text_visible": "Ginger Biscuits"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_stock_4",
+   "template": "shop_product_stock",
+   "split": "heldout",
+   "task": "What is the stock level of Arabica Coffee Beans?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Arabica Coffee Beans'",
+     "expect": {
+      "text_visible": "Arabica Coffee Beans"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the stock level of Arabica Coffee Beans?",
+     "expect": {
+      "text_visible": "Arabica Coffee Beans"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_stock_8",
+   "template": "shop_product_stock",
+   "split": "heldout",
+   "task": "What is the stock level of French Press?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'French Press'",
+     "expect": {
+      "text_visible": "French Press"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the stock level of French Press?",
+     "expect": {
+      "text_visible": "French Press"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_stock_5",
+   "template": "shop_product_stock",
+   "split": "heldout",
+   "task": "How many Espresso Roast are in stock?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Espresso Roast'",
+     "expect": {
+      "text_visible": "Espresso Roast"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How many Espresso Roast are in stock?",
+     "expect": {
+      "text_visible": "Espresso Roast"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_stock_12",
+   "template": "shop_product_stock",
+   "split": "heldout",
+   "task": "How many Cardamom Pods are in stock?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Cardamom Pods'",
+     "expect": {
+      "text_visible": "Cardamom Pods"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How many Cardamom Pods are in stock?",
+     "expect": {
+      "text_visible": "Cardamom Pods"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_product_stock_2",
+   "template": "shop_product_stock",
+   "split": "heldout",
+   "task": "What is the stock level of Assam Tea?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 2,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Assam Tea'",
+     "expect": {
+      "text_visible": "Assam Tea"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: What is the stock level of Assam Tea?",
+     "expect": {
+      "text_visible": "Assam Tea"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_refund_1040",
+   "template": "shop_refund",
+   "split": "heldout",
+   "task": "Refund order #1040.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1040'",
+     "expect": {
+      "text_visible": "#1040"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1040",
+     "expect": {
+      "url_contains": "/shop/orders/1040"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Refund order' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Confirm refund'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_refund_1007",
+   "template": "shop_refund",
+   "split": "train",
+   "task": "The customer returned order #1007. Refund it.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1007'",
+     "expect": {
+      "text_visible": "#1007"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1007",
+     "expect": {
+      "url_contains": "/shop/orders/1007"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Refund order' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Confirm refund'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_refund_1048",
+   "template": "shop_refund",
+   "split": "heldout",
+   "task": "The customer returned order #1048. Refund it.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1048'",
+     "expect": {
+      "text_visible": "#1048"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1048",
+     "expect": {
+      "url_contains": "/shop/orders/1048"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Refund order' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Confirm refund'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_refund_1005",
+   "template": "shop_refund",
+   "split": "train",
+   "task": "Refund order #1005.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1005'",
+     "expect": {
+      "text_visible": "#1005"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1005",
+     "expect": {
+      "url_contains": "/shop/orders/1005"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Refund order' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Confirm refund'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_refund_1016",
+   "template": "shop_refund",
+   "split": "heldout",
+   "task": "Refund order #1016.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1016'",
+     "expect": {
+      "text_visible": "#1016"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1016",
+     "expect": {
+      "url_contains": "/shop/orders/1016"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Refund order' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Confirm refund'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_refund_1020",
+   "template": "shop_refund",
+   "split": "train",
+   "task": "The customer returned order #1020. Refund it.",
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1020'",
+     "expect": {
+      "text_visible": "#1020"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1020",
+     "expect": {
+      "url_contains": "/shop/orders/1020"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open the 'Refund order' link",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Confirm refund'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": true,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_price_8",
+   "template": "shop_set_price",
+   "split": "train",
+   "task": "Change the price of French Press to $32.75.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'French Press'",
+     "expect": {
+      "text_visible": "French Press"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'French Press' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '32.75' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "32.75"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_price_12",
+   "template": "shop_set_price",
+   "split": "train",
+   "task": "Change the price of Cardamom Pods to $8.10.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Cardamom Pods'",
+     "expect": {
+      "text_visible": "Cardamom Pods"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Cardamom Pods' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '8.10' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "8.10"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_price_6",
+   "template": "shop_set_price",
+   "split": "train",
+   "task": "Decaf Coffee now costs $13.30. Update the price.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Decaf Coffee'",
+     "expect": {
+      "text_visible": "Decaf Coffee"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Decaf Coffee' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '13.30' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "13.30"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_price_1",
+   "template": "shop_set_price",
+   "split": "heldout",
+   "task": "Darjeeling Tea now costs $8.00. Update the price.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Darjeeling Tea'",
+     "expect": {
+      "text_visible": "Darjeeling Tea"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Darjeeling Tea' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '8.00' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "8.00"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_price_9",
+   "template": "shop_set_price",
+   "split": "train",
+   "task": "Electric Kettle now costs $44.50. Update the price.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Electric Kettle'",
+     "expect": {
+      "text_visible": "Electric Kettle"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Electric Kettle' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '44.50' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "44.50"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_price_4",
+   "template": "shop_set_price",
+   "split": "train",
+   "task": "Change the price of Arabica Coffee Beans to $15.25.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Arabica Coffee Beans'",
+     "expect": {
+      "text_visible": "Arabica Coffee Beans"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Arabica Coffee Beans' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '15.25' into Price",
+     "expect": {
+      "field_value": [
+       "Price",
+       "15.25"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_status_1017",
+   "template": "shop_set_status",
+   "split": "train",
+   "task": "Set order #1017 to paid.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1017'",
+     "expect": {
+      "text_visible": "#1017"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1017",
+     "expect": {
+      "url_contains": "/shop/orders/1017"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Mark as paid'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_status_1037",
+   "template": "shop_set_status",
+   "split": "train",
+   "task": "Order 1037 should now be paid. Update it.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1037'",
+     "expect": {
+      "text_visible": "#1037"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1037",
+     "expect": {
+      "url_contains": "/shop/orders/1037"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Mark as paid'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_status_1012",
+   "template": "shop_set_status",
+   "split": "train",
+   "task": "Mark order #1012 as paid.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1012'",
+     "expect": {
+      "text_visible": "#1012"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1012",
+     "expect": {
+      "url_contains": "/shop/orders/1012"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Mark as paid'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_status_1033",
+   "template": "shop_set_status",
+   "split": "train",
+   "task": "Mark order #1033 as overdue.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1033'",
+     "expect": {
+      "text_visible": "#1033"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1033",
+     "expect": {
+      "url_contains": "/shop/orders/1033"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Mark as overdue'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_status_1030",
+   "template": "shop_set_status",
+   "split": "heldout",
+   "task": "Mark order #1030 as shipped.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1030'",
+     "expect": {
+      "text_visible": "#1030"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1030",
+     "expect": {
+      "url_contains": "/shop/orders/1030"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Mark as shipped'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_status_1046",
+   "template": "shop_set_status",
+   "split": "heldout",
+   "task": "Order 1046 should now be shipped. Update it.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 2,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders and search for '1046'",
+     "expect": {
+      "text_visible": "#1046"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open order #1046",
+     "expect": {
+      "url_contains": "/shop/orders/1046"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Mark as shipped'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_stock_4",
+   "template": "shop_set_stock",
+   "split": "train",
+   "task": "We counted 18 Arabica Coffee Beans in the store room. Update the stock.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Arabica Coffee Beans'",
+     "expect": {
+      "text_visible": "Arabica Coffee Beans"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Arabica Coffee Beans' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '18' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "18"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_stock_9",
+   "template": "shop_set_stock",
+   "split": "train",
+   "task": "Set the stock of Electric Kettle to 5.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Electric Kettle'",
+     "expect": {
+      "text_visible": "Electric Kettle"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Electric Kettle' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '5' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "5"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_stock_11",
+   "template": "shop_set_stock",
+   "split": "train",
+   "task": "We counted 18 Cinnamon Sticks in the store room. Update the stock.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Cinnamon Sticks'",
+     "expect": {
+      "text_visible": "Cinnamon Sticks"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Cinnamon Sticks' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '18' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "18"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_stock_16",
+   "template": "shop_set_stock",
+   "split": "train",
+   "task": "Set the stock of Brown Sugar to 5.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Brown Sugar'",
+     "expect": {
+      "text_visible": "Brown Sugar"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Brown Sugar' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '5' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "5"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_stock_6",
+   "template": "shop_set_stock",
+   "split": "train",
+   "task": "We counted 0 Decaf Coffee in the store room. Update the stock.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Decaf Coffee'",
+     "expect": {
+      "text_visible": "Decaf Coffee"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Decaf Coffee' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '0' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "0"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_set_stock_12",
+   "template": "shop_set_stock",
+   "split": "train",
+   "task": "Set the stock of Cardamom Pods to 18.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 4,
+   "needed_steps": 3,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Products and search for 'Cardamom Pods'",
+     "expect": {
+      "text_visible": "Cardamom Pods"
+     },
+     "max_turns": 4,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Open 'Cardamom Pods' from the list",
+     "expect": {
+      "url_contains": "/shop/products/"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Type '18' into Stock",
+     "expect": {
+      "field_value": [
+       "Stock",
+       "18"
+      ]
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Click 'Save product'",
+     "expect": {
+      "page_changes": true
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_status_count_how_many_orders_are_pend",
+   "template": "shop_status_count",
+   "split": "train",
+   "task": "How many orders are pending?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders",
+     "expect": {
+      "url_contains": "/shop/orders"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Pending' in the Status list and click 'Filter'",
+     "expect": {
+      "url_contains": "status=Pending"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How many orders are pending?",
+     "expect": {
+      "text_visible": "orders"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_status_count_count_the_paid_orders_in",
+   "template": "shop_status_count",
+   "split": "train",
+   "task": "Count the paid orders in the shop.",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders",
+     "expect": {
+      "url_contains": "/shop/orders"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Paid' in the Status list and click 'Filter'",
+     "expect": {
+      "url_contains": "status=Paid"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: Count the paid orders in the shop.",
+     "expect": {
+      "text_visible": "orders"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_status_count_how_many_orders_are_refu",
+   "template": "shop_status_count",
+   "split": "train",
+   "task": "How many orders are refunded?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders",
+     "expect": {
+      "url_contains": "/shop/orders"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Refunded' in the Status list and click 'Filter'",
+     "expect": {
+      "url_contains": "status=Refunded"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How many orders are refunded?",
+     "expect": {
+      "text_visible": "orders"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  },
+  {
+   "id": "gen_shop_status_count_how_many_orders_are_ship",
+   "template": "shop_status_count",
+   "split": "train",
+   "task": "How many orders are shipped?",
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "steps": 3,
+   "needed_steps": 1,
+   "passed": true,
+   "missed": [],
+   "fallback": false,
+   "note": "first plan",
+   "plan": [
+    {
+     "goal": "Open Orders",
+     "expect": {
+      "url_contains": "/shop/orders"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Choose 'Shipped' in the Status list and click 'Filter'",
+     "expect": {
+      "url_contains": "status=Shipped"
+     },
+     "max_turns": 3,
+     "risky": false,
+     "status": "todo"
+    },
+    {
+     "goal": "Answer the question: How many orders are shipped?",
+     "expect": {
+      "text_visible": "orders"
+     },
+     "max_turns": 2,
+     "risky": false,
+     "status": "todo"
+    }
+   ]
+  }
+ ]
+}

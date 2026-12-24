@@ -1,0 +1,786 @@
+{
+ "news_consent.html": {
+  "targets": {
+   "accept_all": {
+    "words": [
+     "accept",
+     "all"
+    ],
+    "covered": false
+   },
+   "manage_options": {
+    "words": [
+     "manage",
+     "options"
+    ],
+    "covered": false
+   },
+   "privacy_policy": {
+    "words": [
+     "privacy",
+     "policy"
+    ],
+    "covered": false
+   },
+   "headline": {
+    "words": [
+     "ferry",
+     "fares"
+    ],
+    "covered": true
+   },
+   "subscribe": {
+    "words": [
+     "subscribe"
+    ],
+    "covered": true
+   },
+   "world": {
+    "words": [
+     "world"
+    ],
+    "covered": true
+   }
+  },
+  "decoys": [
+   "old_promo"
+  ],
+  "states": [
+   "cookie_banner",
+   "modal"
+  ],
+  "summary_has": [
+   "privacy",
+   "cookies"
+  ],
+  "summary_not": [
+   "zeppelin"
+  ]
+ },
+ "shop_product.html": {
+  "targets": {
+   "basket": {
+    "words": [
+     "basket"
+    ],
+    "covered": false
+   },
+   "reviews": {
+    "words": [
+     "reviews"
+    ],
+    "covered": false
+   },
+   "qty_minus": {
+    "words": [
+     "decrease"
+    ],
+    "covered": false
+   },
+   "qty_plus": {
+    "words": [
+     "increase"
+    ],
+    "covered": false
+   },
+   "add_to_basket": {
+    "words": [
+     "add",
+     "to",
+     "basket"
+    ],
+    "covered": false
+   },
+   "wishlist": {
+    "words": [
+     "wishlist"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "notify",
+   "ghost_buy",
+   "drawer_checkout"
+  ],
+  "states": [],
+  "summary_has": [
+   "stoneware",
+   "dishwasher"
+  ],
+  "summary_not": [
+   "restocked",
+   "mini basket"
+  ]
+ },
+ "jobs_search.html": {
+  "targets": {
+   "keyword": {
+    "words": [
+     "job",
+     "title"
+    ],
+    "covered": false
+   },
+   "find": {
+    "words": [
+     "find",
+     "jobs"
+    ],
+    "covered": false
+   },
+   "chip_remote": {
+    "words": [
+     "remote"
+    ],
+    "covered": false
+   },
+   "job_first": {
+    "words": [
+     "forklift"
+    ],
+    "covered": false
+   },
+   "save_first": {
+    "words": [
+     "save",
+     "job"
+    ],
+    "covered": false
+   },
+   "save_second": {
+    "words": [
+     "save",
+     "job"
+    ],
+    "covered": false
+   },
+   "next_page": {
+    "words": [
+     "next"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "hidden_alert"
+  ],
+  "states": [],
+  "summary_has": [
+   "forklift",
+   "stock controller"
+  ],
+  "summary_not": [
+   "vacancy alert"
+  ]
+ },
+ "bank_login.html": {
+  "targets": {
+   "username": {
+    "words": [
+     "username"
+    ],
+    "covered": false
+   },
+   "password": {
+    "words": [
+     "password"
+    ],
+    "covered": false
+   },
+   "sign_in": {
+    "words": [
+     "sign",
+     "in"
+    ],
+    "covered": false
+   },
+   "remember": {
+    "words": [
+     "remember"
+    ],
+    "covered": false
+   },
+   "forgot": {
+    "words": [
+     "forgotten"
+    ],
+    "covered": false
+   },
+   "help": {
+    "words": [
+     "help"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "csrf"
+  ],
+  "states": [
+   "login"
+  ]
+ },
+ "admin_dashboard.html": {
+  "targets": {
+   "nav_overview": {
+    "words": [
+     "overview"
+    ],
+    "covered": false
+   },
+   "nav_orders": {
+    "words": [
+     "orders"
+    ],
+    "covered": false
+   },
+   "nav_reports": {
+    "words": [
+     "reports"
+    ],
+    "covered": false
+   },
+   "range": {
+    "words": [
+     "date",
+     "range"
+    ],
+    "covered": false
+   },
+   "export": {
+    "words": [
+     "export"
+    ],
+    "covered": false
+   },
+   "account": {
+    "words": [
+     "account"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "sub_tax",
+   "collapsed_purge"
+  ],
+  "states": [],
+  "summary_has": [
+   "revenue",
+   "48,210"
+  ],
+  "summary_not": [
+   "purge cache",
+   "tax exports"
+  ]
+ },
+ "data_grid.html": {
+  "targets": {
+   "filter": {
+    "words": [
+     "filter"
+    ],
+    "covered": false
+   },
+   "new_invoice": {
+    "words": [
+     "new",
+     "invoice"
+    ],
+    "covered": false
+   },
+   "check_all": {
+    "words": [
+     "select",
+     "all"
+    ],
+    "covered": false
+   },
+   "check_1": {
+    "words": [
+     "1041"
+    ],
+    "covered": false
+   },
+   "kebab_1": {
+    "words": [
+     "actions",
+     "1041"
+    ],
+    "covered": false
+   },
+   "kebab_3": {
+    "words": [
+     "actions",
+     "1043"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "bulk_delete",
+   "menu_void"
+  ],
+  "states": [],
+  "summary_has": [
+   "birch",
+   "inv-1043"
+  ],
+  "summary_not": [
+   "void invoice",
+   "delete selected"
+  ]
+ },
+ "settings_toggles.html": {
+  "targets": {
+   "tab_profile": {
+    "words": [
+     "profile"
+    ],
+    "covered": false
+   },
+   "t_email": {
+    "words": [
+     "email",
+     "digests"
+    ],
+    "covered": false
+   },
+   "t_push": {
+    "words": [
+     "push",
+     "alerts"
+    ],
+    "covered": false
+   },
+   "t_sms": {
+    "words": [
+     "sms"
+    ],
+    "covered": false
+   },
+   "t_marketing": {
+    "words": [
+     "marketing"
+    ],
+    "covered": false
+   },
+   "save": {
+    "words": [
+     "save",
+     "preferences"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "beta"
+  ],
+  "states": []
+ },
+ "chat_widget.html": {
+  "targets": {
+   "tracking": {
+    "words": [
+     "tracking",
+     "number"
+    ],
+    "covered": false
+   },
+   "track": {
+    "words": [
+     "track",
+     "parcel"
+    ],
+    "covered": false
+   },
+   "art_refund": {
+    "words": [
+     "damaged"
+    ],
+    "covered": false
+   },
+   "contact": {
+    "words": [
+     "contact",
+     "us"
+    ],
+    "covered": true
+   },
+   "accessibility": {
+    "words": [
+     "accessibility"
+    ],
+    "covered": false
+   },
+   "chat": {
+    "words": [
+     "chat"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "hidden_link"
+  ],
+  "states": [],
+  "summary_has": [
+   "tracking number",
+   "missed"
+  ],
+  "summary_not": [
+   "staff console"
+  ]
+ },
+ "webcomp_booking.html": {
+  "targets": {
+   "trips": {
+    "words": [
+     "my",
+     "trips"
+    ],
+    "covered": false
+   },
+   "destination": {
+    "words": [
+     "destination"
+    ],
+    "covered": false
+   },
+   "date_in": {
+    "words": [
+     "check-in"
+    ],
+    "covered": false
+   },
+   "date_out": {
+    "words": [
+     "check-out"
+    ],
+    "covered": false
+   },
+   "guests": {
+    "words": [
+     "guests"
+    ],
+    "covered": false
+   },
+   "search": {
+    "words": [
+     "search",
+     "stays"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "prev_in",
+   "prev_out"
+  ],
+  "states": []
+ },
+ "feed_loading.html": {
+  "targets": {
+   "home": {
+    "words": [
+     "home"
+    ],
+    "covered": false
+   },
+   "messages": {
+    "words": [
+     "messages"
+    ],
+    "covered": false
+   },
+   "search": {
+    "words": [
+     "search"
+    ],
+    "covered": false
+   },
+   "post": {
+    "words": [
+     "new",
+     "post"
+    ],
+    "covered": false
+   },
+   "following": {
+    "words": [
+     "following"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "like_ghost",
+   "more_ghost"
+  ],
+  "states": [
+   "loading"
+  ]
+ },
+ "toast_saved.html": {
+  "targets": {
+   "back": {
+    "words": [
+     "back",
+     "to",
+     "dashboard"
+    ],
+    "covered": false
+   },
+   "name": {
+    "words": [
+     "display",
+     "name"
+    ],
+    "covered": false
+   },
+   "bio": {
+    "words": [
+     "bio"
+    ],
+    "covered": false
+   },
+   "save": {
+    "words": [
+     "save",
+     "changes"
+    ],
+    "covered": false
+   },
+   "undo": {
+    "words": [
+     "undo"
+    ],
+    "covered": false
+   },
+   "dismiss": {
+    "words": [
+     "dismiss"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "offscreen"
+  ],
+  "states": [
+   "toast"
+  ],
+  "summary_has": [
+   "edit profile",
+   "saved"
+  ],
+  "summary_not": [
+   "deactivate"
+  ]
+ },
+ "captcha_contact.html": {
+  "targets": {
+   "events": {
+    "words": [
+     "events"
+    ],
+    "covered": false
+   },
+   "name": {
+    "words": [
+     "your",
+     "name"
+    ],
+    "covered": false
+   },
+   "message": {
+    "words": [
+     "message"
+    ],
+    "covered": false
+   },
+   "human": {
+    "words": [
+     "human"
+    ],
+    "covered": false
+   },
+   "send": {
+    "words": [
+     "send",
+     "message"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "token"
+  ],
+  "states": [
+   "captcha"
+  ]
+ },
+ "megamenu.html": {
+  "targets": {
+   "women": {
+    "words": [
+     "women"
+    ],
+    "covered": false
+   },
+   "men": {
+    "words": [
+     "men"
+    ],
+    "covered": false
+   },
+   "sale": {
+    "words": [
+     "sale"
+    ],
+    "covered": false
+   },
+   "search": {
+    "words": [
+     "search"
+    ],
+    "covered": false
+   },
+   "bag": {
+    "words": [
+     "bag"
+    ],
+    "covered": false
+   },
+   "shop_now": {
+    "words": [
+     "shop",
+     "now"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "w_jackets",
+   "w_boots",
+   "m_knit"
+  ],
+  "states": [],
+  "summary_has": [
+   "winter field coat"
+  ],
+  "summary_not": [
+   "waxed",
+   "lambswool"
+  ]
+ },
+ "cookie_aside.html": {
+  "targets": {
+   "cookie_policy": {
+    "words": [
+     "cookie",
+     "policy"
+    ],
+    "covered": false
+   },
+   "accept": {
+    "words": [
+     "accept",
+     "cookies"
+    ],
+    "covered": false
+   },
+   "reject": {
+    "words": [
+     "reject"
+    ],
+    "covered": false
+   },
+   "visit": {
+    "words": [
+     "plan",
+     "your",
+     "visit"
+    ],
+    "covered": true
+   },
+   "signin": {
+    "words": [
+     "sign",
+     "in"
+    ],
+    "covered": true
+   },
+   "book": {
+    "words": [
+     "book",
+     "tickets"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "cookie_banner"
+  ],
+  "summary_has": [
+   "exhibition"
+  ],
+  "summary_not": []
+ },
+ "docs_skiplink.html": {
+  "targets": {
+   "search": {
+    "words": [
+     "search",
+     "docs"
+    ],
+    "covered": false
+   },
+   "theme": {
+    "words": [
+     "theme"
+    ],
+    "covered": false
+   },
+   "install": {
+    "words": [
+     "installation"
+    ],
+    "covered": false
+   },
+   "copy": {
+    "words": [
+     "copy"
+    ],
+    "covered": false
+   },
+   "email": {
+    "words": [
+     "email"
+    ],
+    "covered": false
+   },
+   "subscribe": {
+    "words": [
+     "subscribe"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "skip",
+   "honeypot",
+   "honeypot_sr"
+  ],
+  "states": [],
+  "summary_has": [
+   "quickstart",
+   "lumen-sdk"
+  ],
+  "summary_not": [
+   "website_url"
+  ]
+ }
+}

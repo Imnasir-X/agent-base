@@ -1,5 +1,56 @@
 # Changelog
 
+## 2026-12-24 — Perception, planning and real-world reach, each with a benchmark and a blind set
+
+Planned by the lead session; each package was coded by a smaller model from a written spec
+(`docs/plans/perception-planning-reach.md`), then reviewed, fixed where needed, and tested by the lead.
+
+- **Perception** (`perception.py`, `perception_js.py`):
+  - What it covers: every frame and open shadow root, ARIA widgets, clickable `div`s, contenteditable, `summary`,
+    and names from aria-labelledby, title, alt and svg titles.
+  - What it skips: invisible, inert and aria-hidden elements.
+  - New element fields: `blocked` (an overlay covers it), `in_view`, `disabled`, `checked`, `role`, `frame`,
+    `in_form`.
+  - New snapshot fields: `state` (cookie banner, modal, login, CAPTCHA, loading, toast) and `summary`.
+  - Actions find elements in any frame (`actions.locate`).
+  - `dom_hash` covers shadow roots and same-host or allowed frames, never third-party ad frames.
+  - Benchmark `perception_bench.py` (23 pages) and a blind set `perception_blind/` (15 pages):
+
+    | blind pages | before | after |
+    |---|---|---|
+    | targets found | 0.81 | 0.97 |
+    | covered targets flagged | 0 / 6 | 6 / 6 |
+    | decoys listed | 6 / 24 | 3 / 24 |
+    | summary words | 0 | 0.89 |
+    | page states | none | 1.0 |
+- **Planning**:
+  - `site_notes.json`, `plan_steps.py` and `plan_recipes.py` compose checked steps: find the object, then do the
+    action or answer the question.
+  - In recipes, risk is decided per button.
+  - `plan_model` sees the site notes, the page summary and the page state.
+  - A replan sees the page as it is after the failed step.
+  - Benchmarks: `plan_bench.py` (144 generated tasks: 0.10 to 1.00, but the recipes were built against them) and
+    `plan_blind.py` (60 blind requests: 6 to 24 passed; wrong risky flags 16 to 7).
+- **Real sites**:
+  - `tasks_web.json`: 23 read-only tasks on 7 sites, including the bdjobs search.
+  - `eval_web.py`: `--record` (HAR), `--replay` (the default: unrecorded requests are aborted and counted),
+    `--snapshot` and `--live`.
+  - Nothing has been recorded yet: this machine cannot reach those sites.
+- **Handoff** (`handoff_rules.py`): before the policy, a page with a CAPTCHA, or a login wall for a host with no stored
+  login, asks the person through the ordinary question path, and the episode carries on after "done" or "skip".
+- **Safety**:
+  - Enter in a search box no longer needs approval: a GET form's field, or a searchbox outside any form.
+  - A custom widget inside a posting form needs approval.
+  - Approval cards read fields and labels in iframes and shadow roots.
+  - Secrets go into an iframe only if its host is allowed too.
+  - The demo recorder resolves clicks inside shadow roots.
+- **Logs**:
+  - A person's answers are still blanked wherever they appear, as the behaviour contract requires.
+  - "done" and "skip" are no longer held as secrets.
+  - The agent's own screenshot paths (`raw`, `som` under the runs folder) are never rewritten. A held answer such
+    as "4419" could blank digits of a clock-made file name. This was the cause of a flaky test.
+- Results: the old fixture eval is unchanged (core 0.8, traps 0.0).
+
 ## 2026-12-23 — Suggestion cards drive the browser
 
 - **Do it runs a GUI task.** In `--apps` mode, an accepted card becomes a real browser task on Sam's world. The card

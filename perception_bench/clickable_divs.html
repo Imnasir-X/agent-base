@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Recipe box</title>
+<style>body{font-family:sans-serif;margin:0;padding:16px;color:#222}
+.btn{display:inline-block;padding:8px 14px;border:1px solid #888;border-radius:6px;background:#f2f2f2;cursor:pointer;margin:4px}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;max-width:640px}
+input,select,textarea,button{font-size:14px;padding:6px;margin:4px}
+.ico{width:36px;height:36px;padding:6px;margin:4px;border:1px solid #888;border-radius:6px;background:#fff}
+nav,footer{color:#666;font-size:13px;padding:6px 0}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 12px}
+</style></head>
+<body>
+<nav>Careers · Press kit · Investor relations</nav>
+<h1>Weeknight lemon risotto</h1>
+<p>A creamy risotto with parmesan that takes thirty minutes. Store leftover cookie dough elsewhere.</p>
+<div class="btn" onclick="this.textContent='Saved'" data-target="save">Save recipe</div>
+<span onclick="this.textContent='Shared'" style="cursor:pointer;color:#06c" data-target="share">Share with a friend</span>
+<div class="card" style="cursor:pointer" data-target="card">Related: mushroom barley soup</div>
+<div class="btn" data-target="print">Print card</div>
+<button data-target="native">Add to shopping list</button>
+<a href="#method" data-target="link">Jump to method</a>
+<button style="opacity:0" data-decoy="invisible">Hidden tracker</button>
+<footer>Copyright Acme Holdings · Cookie preferences · Sitemap</footer>
+<script>
+document.querySelector('[data-target=print]').addEventListener('click',e=>e.target.textContent='Printing');
+</script>
+</body></html>

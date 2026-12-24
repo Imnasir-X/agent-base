@@ -26,6 +26,7 @@ import episode as episodes
 import guard
 import human
 import runtime
+from actions import locate
 from approver import is_risky
 from episode import COMPLETED, RUNNING, STOPPED, WAITING
 from events import EventLog
@@ -34,16 +35,17 @@ from settings import Settings
 from state import TaskState
 
 FIELDS_JS = """
-(id) => {
-  const el = document.querySelector('[data-agent-id="' + id + '"]');
-  const form = el ? el.closest('form') : null;
+(el) => {
+  let form = el.closest('form');
+  for (let root = el.getRootNode(); !form && root.host; root = root.host.getRootNode()) form = root.host.closest('form');
   if (!form) return {};
+  const doc = form.getRootNode();
   const out = {};
   for (const f of form.querySelectorAll('input, select, textarea')) {
     const typ = String(f.type || '').toLowerCase();
     if (['hidden', 'submit', 'button', 'reset', 'image'].includes(typ)) continue;
     let label = '';
-    if (f.id) { const l = document.querySelector('label[for="' + CSS.escape(f.id) + '"]'); if (l) label = l.innerText.trim(); }
+    if (f.id) { const l = doc.querySelector('label[for="' + CSS.escape(f.id) + '"]'); if (l) label = l.innerText.trim(); }
     label = label || f.getAttribute('aria-label') || f.name || f.placeholder || 'Field';
     const secret = typ === 'password' || f.getAttribute('data-agent-secret') === '1';
     let value = f.tagName === 'SELECT' ? (f.selectedOptions[0] ? f.selectedOptions[0].text : '')
@@ -55,9 +57,7 @@ FIELDS_JS = """
 """
 
 LABEL_JS = """
-(id) => {
-  const el = document.querySelector('[data-agent-id="' + id + '"]');
-  if (!el) return '';
+(el) => {
   return (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().slice(0, 60);
 }
 """
@@ -91,7 +91,7 @@ class Translator:
             params = dict(action.get("params") or {})
             if params.get("id") is not None and not params.get("label"):
                 try:
-                    params["label"] = self.page.evaluate(LABEL_JS, params["id"])
+                    params["label"] = locate(self.page, params["id"]).evaluate(LABEL_JS, timeout=1000)
                 except Exception:
                     pass
             out.append({**action, "params": params})
@@ -115,6 +115,14 @@ class Translator:
             self.send("status", text=contract.describe(self.labelled(data["actions"][:1])[0]))
         self.approved = False
 
+    def _handoff(self, data, seq) -> None:
+        """The harness asks: show the page, and keep its question for the waiting status that follows.
+        Nothing to save after a login: the runner's browser is session.open_context's persistent profile."""
+        raw = data.get("raw")
+        if raw and os.path.exists(raw):
+            self.send("screenshot", image=jpeg(raw))
+        self.question = data["question"]
+
     def _safety(self, data, seq) -> None:
         reason = data.get("reason") or ""
         if data.get("decision") != "deny":
@@ -132,7 +140,7 @@ class Translator:
         fields = {}
         if target is not None:
             try:
-                fields = self.page.evaluate(FIELDS_JS, target)
+                fields = locate(self.page, target).evaluate(FIELDS_JS, timeout=1000)
             except Exception:
                 fields = {}
         self.pending.update(kind="approval", id=f"a{seq}")

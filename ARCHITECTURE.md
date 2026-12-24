@@ -78,6 +78,7 @@ Around the loop:
 | `safety` | runtime | audit only |
 | `approval_requested` / `approval_resolved` | `human` | resolved clears `pending_approval` |
 | `user_answer` | `human` | the answer joins the ask_user action |
+| `handoff` | runtime, before the policy (`handoff_rules`) | the page needs the person (CAPTCHA, or a login with no stored secret): the question goes out like an ask_user, and the reply is kept in `handoffs` |
 | `targets`, `recovery`, `verify`, `progress` | runtime, hooks | audit only (read by failure analysis and UIs) |
 | `outcome` | runtime | results → completed / failures, `step + 1` (not for a guard stop), held turns set `pending_approval` |
 | `replan` | runtime (no-plan rule) | forget an unproven `done`, once |
@@ -89,6 +90,13 @@ Around the loop:
 `failure_analysis.py` and `hurdle.py` read old and new logs alike.
 
 ## Planning (`plan.py`, `plan_rules.py`, `plan_model.py`, `planner.py`)
+
+`plan_rules.make` tries `plan_recipes.py` first. It builds checked steps from the site's knowledge in `site_notes.json`
+(how to reach an order, an email, a product or a customer; which verb presses which button), using the shapes in
+`plan_steps.py`. It falls back to splitting the wording when unsure: a chain, a negation, a "should I", two orders.
+In a recipe, only a button that posts with a commit label is flagged risky. The flag is an early warning; the Safety
+Policy still judges every action. `plan_model` adds the site notes, the page summary and the page state to its
+prompt, all marked as page data, never instructions.
 
 With `HARNESS_PLANNER=rules` or `model` (default `off`), the first turn makes a **plan**: a list of
 steps, each with a `goal`, an `expect` (how the verifier knows it worked), a `max_turns` budget and a

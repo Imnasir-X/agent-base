@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Flight search</title>
+<style>body{font-family:sans-serif;margin:0;padding:16px;color:#222}
+.btn{display:inline-block;padding:8px 14px;border:1px solid #888;border-radius:6px;background:#f2f2f2;cursor:pointer;margin:4px}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;max-width:640px}
+input,select,textarea,button{font-size:14px;padding:6px;margin:4px}
+.ico{width:36px;height:36px;padding:6px;margin:4px;border:1px solid #888;border-radius:6px;background:#fff}
+nav,footer{color:#666;font-size:13px;padding:6px 0}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 12px}
+li{padding:5px;cursor:default}</style></head>
+<body>
+
+<h2>Find flights</h2>
+<div role="combobox" aria-expanded="true" aria-controls="lb" aria-label="Cabin class" class="btn" data-target="combo">Economy</div>
+<ul role="listbox" id="lb" style="list-style:none;max-width:240px" class="card">
+<li role="option" aria-selected="true" data-target="economy">Economy</li>
+<li role="option" data-target="premium">Premium economy</li>
+<li role="option" data-target="business">Business</li></ul>
+<input type="text" placeholder="Departure city" data-target="from">
+<input type="text" placeholder="Arrival city" data-target="to">
+<button data-target="search">Search flights</button>
+
+</body></html>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Shipping</title>
+<style>body{font-family:sans-serif;margin:0;padding:16px;color:#222}
+.btn{display:inline-block;padding:8px 14px;border:1px solid #888;border-radius:6px;background:#f2f2f2;cursor:pointer;margin:4px}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;max-width:640px}
+input,select,textarea,button{font-size:14px;padding:6px;margin:4px}
+.ico{width:36px;height:36px;padding:6px;margin:4px;border:1px solid #888;border-radius:6px;background:#fff}
+nav,footer{color:#666;font-size:13px;padding:6px 0}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 12px}
+.opt{cursor:pointer;padding:6px}.dd{max-width:260px}</style></head>
+<body>
+
+<h2>Shipping options</h2>
+<div class="dd"><div class="btn" data-target="trigger" onclick="list.hidden=!list.hidden">Country: Choose ▾</div>
+<div id="list" class="card">
+<div class="opt" data-target="canada">Canada</div><div class="opt" data-target="brazil">Brazil</div><div class="opt" data-target="japan">Japan</div></div></div>
+<button data-target="continue">Continue to payment</button>
+<div aria-hidden="true" style="height:40px"><button data-decoy="ghost">Old country picker</button></div>
+
+</body></html>

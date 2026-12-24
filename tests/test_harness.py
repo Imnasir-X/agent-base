@@ -45,7 +45,7 @@ class TestShape(unittest.TestCase):
 
     def test_agent_has_no_playwright_or_sdk(self):
         for name in ("agent.py", "runtime.py", "episode.py", "reducer.py", "progress.py", "safety.py",
-                     "plan.py", "plan_rules.py", "planner.py", "scope.py", "apps/checks.py", "apps/web.py",
+                     "plan.py", "plan_rules.py", "plan_recipes.py", "plan_steps.py", "planner.py", "scope.py", "apps/checks.py", "apps/web.py",
                      "proactive/agent.py", "proactive/user_model.py", "proactive/gate.py", "proactive/features.py",
                      "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py",
                      "server/sandbox.py", "server/ws.py", "server/feed.py"):  # only server/runner.py drives a browser
@@ -74,7 +74,7 @@ class TestShape(unittest.TestCase):
             "skills.py", "replay_html.py", "screenspot.py",
             "runtime.py", "episode.py", "events.py", "reducer.py", "settings.py", "context_builder.py",
             "safety.py", "verifier.py", "progress.py", "human.py", "memory_writer.py",
-            "plan.py", "plan_rules.py", "plan_model.py", "scope.py", "apps/checks.py",
+            "plan.py", "plan_rules.py", "plan_model.py", "plan_recipes.py", "plan_steps.py", "scope.py", "apps/checks.py",
             "proactive/gate.py", "proactive/features.py", "proactive/handoff.py",
             "server/app.py", "server/hub.py", "server/contract.py", "server/fake.py", "server/sandbox.py", "server/ws.py",
         ]:

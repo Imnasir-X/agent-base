@@ -568,6 +568,79 @@ With the scripted policy, the clicks come from the card itself. With `--policy m
 `--fake` sends three canned cards instead, for building the phone screen; Do it there plays a short fake task. The
 messages are in `CONTRACT.md`.
 
+### Perception, planning and real sites: measured without a model
+
+Each of these areas has a benchmark that needs no VLM, plus a **blind** set written by someone who never saw the code it
+measures. Use the blind number as the honest one: the first set was seen while building.
+
+**Perception** (`perception_bench.py`). Pages that copy real-site patterns, with the targets a person would click marked in
+the HTML. It scores what `observe()` returns:
+- found: a target got an id
+- named: its text names it
+- blocked: an overlay covers it
+- decoys: invisible things wrongly listed
+- the page summary, and the page states: cookie banner, modal, login, CAPTCHA, loading, toast
+
+```bash
+python perception_bench.py                           # 23 pages seen while building
+python perception_bench.py --dir perception_blind    # 15 blind pages
+```
+
+| blind pages (89 targets) | before | after |
+|---|---|---|
+| targets found | 0.81 | 0.97 |
+| covered targets flagged | 0 / 6 | 6 / 6 |
+| invisible things listed (lower is better) | 6 / 24 | 3 / 24 |
+| summary words present | 0 | 0.89 |
+| page states, every kind | not detected | precision and recall 1.0 |
+
+Perception now covers every frame and open shadow root, ARIA widgets, clickable `div`s and icon names. Each element
+also carries `blocked`, `in_view`, `disabled`, `checked` and `role`, and the snapshot has a `summary` and `state`.
+
+Known miss: a toggle built as a hidden checkbox with a styled slider. The slider is listed without the checkbox's name or
+tick state.
+
+**Planning** (`plan_bench.py`, `plan_blind.py`). Each plan is compared with what the task really needs: the button to
+press, the values to type, the record to open, and the steps that must be marked risky. The needs come from the
+generated tasks' proven solutions, or, for the blind set, from 60 requests written by a person who never saw the
+planner.
+
+| rules planner | before | after |
+|---|---|---|
+| blind requests passed | 6 / 60 | 24 / 60 |
+| steps flagged risky wrongly (blind) | 16 | 7 |
+| generated tasks passed | 0.10 | 1.00 (the recipes were built against these: not evidence) |
+
+The planner now knows each site from `site_notes.json`: verbs mapped to buttons, how to reach an order, an email or a
+customer, and which fields exist. `plan_recipes.py` composes these into checked steps:
+- find the object
+- do the action, or answer the question
+- type the values
+
+When it is unsure (a chain, a negation, "should I ...?"), it falls back to splitting the wording. The rest of the blind
+gap needs a language model planner, which now also sees the page summary and state.
+
+**Real sites** (`eval_web.py`, `tasks_web.json`). 23 read-only tasks on 7 public sites, including the bdjobs search from
+the phone app spec. Each is checked by its answer or URL.
+- `--record` saves a task's traffic as a HAR file in `web_recordings/`.
+- The default `--replay` serves only from those files, so runs repeat exactly, and anything not recorded is aborted
+  and counted.
+- `--live` runs against the real site.
+- The simulated person refuses every risky step: these are real sites.
+
+**The person takes over** (`handoff_rules.py`). The harness itself, not the model, stops for a person when a page shows:
+- a CAPTCHA
+- a login wall for a host the vault holds no login for
+
+It asks through the ordinary question path ("Please log in to bdjobs.com in the browser, then reply done"), so the
+phone shows a question card. After "done" or "skip" the agent carries on.
+
+**Safety on real sites**:
+- Pressing Enter in a search box is free: a GET form's field, or a searchbox outside any form.
+- A custom widget (a clickable `div` or `span`) inside a form that posts needs approval.
+- Approval cards read fields from inside iframes and shadow roots.
+- Secrets are typed into an iframe only when its host is allowed too.
+
 ## Results
 
 Full per-task tables are in [`BASELINE.md`](BASELINE.md) and `results/*.json`; the history is in [`CHANGELOG.md`](CHANGELOG.md).

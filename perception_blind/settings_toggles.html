@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Notification settings</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;font-size:14px;color:#222}header{display:flex;gap:20px;align-items:center;padding:12px 24px;border-bottom:1px solid #ddd}main{padding:16px 24px}button,input,select,textarea{font:inherit;padding:6px 10px}a{color:#0645ad}h1{margin:6px 0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;width:520px;padding:12px 0;border-bottom:1px solid #eee}
+.sw{position:relative;width:44px;height:24px;display:inline-block}.sw input{opacity:0;width:0;height:0}
+.sl{position:absolute;inset:0;background:#bbb;border-radius:24px;cursor:pointer}
+.sl:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%}
+input:checked+.sl{background:#2a7}input:checked+.sl:before{transform:translateX(20px)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}</style></head>
+<body>
+<header><b>Account</b><a href="#profile" data-target="tab_profile">Profile</a><a href="#n">Notifications</a></header>
+<main><h1>Notifications</h1>
+<div class="row"><span id="l1">Email digests</span><label class="sw"><input type="checkbox" aria-labelledby="l1" checked data-target="t_email"><span class="sl"></span></label></div>
+<div class="row"><span>Push alerts</span><label class="sw" data-target="t_push"><input type="checkbox"><span class="sl"></span><span class="vh">Push alerts</span></label></div>
+<div class="row"><span>SMS reminders</span><label class="sw"><input type="checkbox" aria-label="SMS reminders" data-target="t_sms"><span class="sl"></span></label></div>
+<div class="row"><label for="mk">Marketing offers</label><span class="sw"><input type="checkbox" id="mk" data-target="t_marketing"><label class="sl" for="mk"></label></span></div>
+<p><button data-target="save">Save preferences</button> <button data-target="unsubscribe">Unsubscribe from all</button></p>
+<template><button data-decoy="tpl">Template action</button></template>
+<div hidden><button data-decoy="beta">Enable beta channel</button></div></main>
+</body></html>

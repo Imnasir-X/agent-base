@@ -44,6 +44,7 @@ def _prompt(observation, state) -> str:
         "avoid": hints.get("lessons", []),
         "plan": hints.get("plan", []),
         "current_step": hints.get("step"),
+        "page_state": [name for name, on in (getattr(observation, "state", None) or {}).items() if on],
     }
     elements = [
         {

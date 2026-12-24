@@ -8,6 +8,7 @@ makes replay, crash recovery and a live UI possible.
 Events (kind -> effect):
   context      hints for the policy (skills, memory, lessons)
   intent       the turn's grounded actions become `proposed`
+  handoff      the harness asks the person; its reply is kept in `handoffs`, not as a completed action
   user_answer  an ask_user reply: annotates the in-flight action, or, when the
                episode is waiting, records the answered question as completed
   approval_resolved  a person decided on a held approval: nothing is pending now
@@ -35,6 +36,10 @@ def reduce(state, event):
         return replace(state, hints=data.get("hints") or {})
     if kind == "intent":
         return replace(state, proposed=[_copy(a) for a in data.get("actions") or []])
+    if kind == "handoff":
+        key = f"{data['blocker']}|{data['page']}"
+        asks = (state.handoffs.get(key) or {}).get("asks", 0) + 1
+        return replace(state, handoffs={**state.handoffs, key: {"asks": asks, "reply": None}}, handoff_open=key)
     if kind == "user_answer":
         return _answer(state, str(data.get("answer") or ""))
     if kind == "approval_resolved":
@@ -60,6 +65,9 @@ def _copy(action: dict) -> dict:
 
 
 def _answer(state, reply: str):
+    if state.handoff_open:  # not the policy's question: it must not count as progress toward the task
+        record = {**state.handoffs[state.handoff_open], "reply": reply}
+        return replace(state, handoffs={**state.handoffs, state.handoff_open: record}, handoff_open="")
     if state.status == "waiting_for_human" and state.pending_approval:
         asked = [_copy(a) for a in state.pending_approval if a.get("type") == "ask_user"]
         done = [{**a, "params": {**a["params"], "answer": reply}, "success": True, "reason": ""} for a in asked]

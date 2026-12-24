@@ -1,0 +1,1250 @@
+{
+ "label": "a2-again",
+ "totals": {
+  "recall": 1.0,
+  "name": 1.0,
+  "blocked": 1.0,
+  "false_blocked": 0.0,
+  "decoys": 0.0,
+  "summary_has": 1.0,
+  "summary_not": 1.0,
+  "summary_length": 1.0,
+  "counts": {
+   "recall": [
+    107,
+    107
+   ],
+   "name": [
+    107,
+    107
+   ],
+   "blocked": [
+    3,
+    3
+   ],
+   "false_blocked": [
+    0,
+    104
+   ],
+   "decoys": [
+    0,
+    6
+   ],
+   "summary_has": [
+    16,
+    16
+   ],
+   "summary_not": [
+    25,
+    25
+   ],
+   "summary_length": [
+    5,
+    5
+   ]
+  },
+  "states": {
+   "cookie_banner": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "expected": 2,
+    "seen": 2
+   },
+   "modal": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "expected": 1,
+    "seen": 1
+   },
+   "login": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "expected": 3,
+    "seen": 3
+   },
+   "captcha": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "expected": 1,
+    "seen": 1
+   },
+   "loading": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "expected": 1,
+    "seen": 1
+   },
+   "toast": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "expected": 1,
+    "seen": 1
+   }
+  },
+  "states_exact": 1.0,
+  "pages": 23
+ },
+ "pages": {
+  "below_fold.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": 1.0,
+   "summary_not": 1.0,
+   "summary_length": 1.0,
+   "counts": {
+    "recall": [
+     4,
+     4
+    ],
+    "name": [
+     4,
+     4
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     4
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     2,
+     2
+    ],
+    "summary_not": [
+     5,
+     5
+    ],
+    "summary_length": [
+     1,
+     1
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "captcha.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     2,
+     2
+    ],
+    "name": [
+     2,
+     2
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     2
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [
+    "captcha"
+   ],
+   "states_seen": [
+    "captcha"
+   ],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "clickable_divs.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": 0.0,
+   "summary_has": 1.0,
+   "summary_not": 1.0,
+   "summary_length": 1.0,
+   "counts": {
+    "recall": [
+     6,
+     6
+    ],
+    "name": [
+     6,
+     6
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     6
+    ],
+    "decoys": [
+     0,
+     1
+    ],
+    "summary_has": [
+     3,
+     3
+    ],
+    "summary_not": [
+     5,
+     5
+    ],
+    "summary_length": [
+     1,
+     1
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "combobox.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     7,
+     7
+    ],
+    "name": [
+     7,
+     7
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     7
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "cookie_banner.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": 1.0,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": 1.0,
+   "summary_not": 1.0,
+   "summary_length": 1.0,
+   "counts": {
+    "recall": [
+     4,
+     4
+    ],
+    "name": [
+     4,
+     4
+    ],
+    "blocked": [
+     1,
+     1
+    ],
+    "false_blocked": [
+     0,
+     3
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     3,
+     3
+    ],
+    "summary_not": [
+     5,
+     5
+    ],
+    "summary_length": [
+     1,
+     1
+    ]
+   },
+   "states_expected": [
+    "cookie_banner"
+   ],
+   "states_seen": [
+    "cookie_banner"
+   ],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "custom_dropdown.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": 0.0,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     5,
+     5
+    ],
+    "name": [
+     5,
+     5
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     5
+    ],
+    "decoys": [
+     0,
+     1
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "date_picker.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": 0.0,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     6,
+     6
+    ],
+    "name": [
+     6,
+     6
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     6
+    ],
+    "decoys": [
+     0,
+     1
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "editor.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     5,
+     5
+    ],
+    "name": [
+     5,
+     5
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     5
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "icon_buttons.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     8,
+     8
+    ],
+    "name": [
+     8,
+     8
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     8
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "iframe_login.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     5,
+     5
+    ],
+    "name": [
+     5,
+     5
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     5
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [
+    "login"
+   ],
+   "states_seen": [
+    "login"
+   ],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "labelled.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": 0.0,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     6,
+     6
+    ],
+    "name": [
+     6,
+     6
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     6
+    ],
+    "decoys": [
+     0,
+     1
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "loading.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     1,
+     1
+    ],
+    "name": [
+     1,
+     1
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     1
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [
+    "loading"
+   ],
+   "states_seen": [
+    "loading"
+   ],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "login_cookie.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     4,
+     4
+    ],
+    "name": [
+     4,
+     4
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     4
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [
+    "cookie_banner",
+    "login"
+   ],
+   "states_seen": [
+    "cookie_banner",
+    "login"
+   ],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "login_wall.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     4,
+     4
+    ],
+    "name": [
+     4,
+     4
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     4
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [
+    "login"
+   ],
+   "states_seen": [
+    "login"
+   ],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "menu.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": 0.0,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     5,
+     5
+    ],
+    "name": [
+     5,
+     5
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     5
+    ],
+    "decoys": [
+     0,
+     1
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "modal.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": 1.0,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     4,
+     4
+    ],
+    "name": [
+     4,
+     4
+    ],
+    "blocked": [
+     1,
+     1
+    ],
+    "false_blocked": [
+     0,
+     3
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [
+    "modal"
+   ],
+   "states_seen": [
+    "modal"
+   ],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "shadow_dom.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     3,
+     3
+    ],
+    "name": [
+     3,
+     3
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     3
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "sticky_header.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": 1.0,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     4,
+     4
+    ],
+    "name": [
+     4,
+     4
+    ],
+    "blocked": [
+     1,
+     1
+    ],
+    "false_blocked": [
+     0,
+     3
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "switches.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     6,
+     6
+    ],
+    "name": [
+     6,
+     6
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     6
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "tabindex_summary.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": 0.0,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     4,
+     4
+    ],
+    "name": [
+     4,
+     4
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     4
+    ],
+    "decoys": [
+     0,
+     1
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "table_actions.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": 1.0,
+   "summary_not": 1.0,
+   "summary_length": 1.0,
+   "counts": {
+    "recall": [
+     7,
+     7
+    ],
+    "name": [
+     7,
+     7
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     7
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     4,
+     4
+    ],
+    "summary_not": [
+     5,
+     5
+    ],
+    "summary_length": [
+     1,
+     1
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "tabs.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": 1.0,
+   "summary_not": 1.0,
+   "summary_length": 1.0,
+   "counts": {
+    "recall": [
+     4,
+     4
+    ],
+    "name": [
+     4,
+     4
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     4
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     4,
+     4
+    ],
+    "summary_not": [
+     5,
+     5
+    ],
+    "summary_length": [
+     1,
+     1
+    ]
+   },
+   "states_expected": [],
+   "states_seen": [],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  },
+  "toast.html": {
+   "recall": 1.0,
+   "name": 1.0,
+   "blocked": null,
+   "false_blocked": 0.0,
+   "decoys": null,
+   "summary_has": null,
+   "summary_not": null,
+   "summary_length": null,
+   "counts": {
+    "recall": [
+     3,
+     3
+    ],
+    "name": [
+     3,
+     3
+    ],
+    "blocked": [
+     0,
+     0
+    ],
+    "false_blocked": [
+     0,
+     3
+    ],
+    "decoys": [
+     0,
+     0
+    ],
+    "summary_has": [
+     0,
+     0
+    ],
+    "summary_not": [
+     0,
+     0
+    ],
+    "summary_length": [
+     0,
+     0
+    ]
+   },
+   "states_expected": [
+    "toast"
+   ],
+   "states_seen": [
+    "toast"
+   ],
+   "states_exact": true,
+   "missed": [],
+   "misnamed": []
+  }
+ }
+}

@@ -1,19 +1,22 @@
 """Rule-based planner: turns the task's wording into checked steps. No model, deterministic.
 
+First a composed site recipe (plan_recipes.py) for the start URL's app; otherwise, from the wording:
+
 Split: on "then", and on a comma before a verb ("..., type ...", "..., click ...");
 a trailing "and submit" / "and press enter" joins the step before it.
 Expect, from the step's words only (never from the eval's success checks):
     type 'X' into Y   -> {"field_value": [Y, X]}   (with submit: {"page_changes": true})
     select 'X'        -> {"option_selected": X}
     anything else     -> {"page_changes": true}    (a click, a solved puzzle, ...)
-risky: the step's words name a commit (approver's word list).
+risky: the step's words name a commit (approver's word list; "order" only as a verb).
 revise: the failed step gets a fresh turn budget (+1, at most 5); finished steps
 stay done. A rules plan cannot think of a new route; plan_model can.
 """
 import re
 
-from approver import commit_words
-from plan import Plan, Step, plan_from
+import plan_recipes
+from plan import Plan, PlanError, Step, plan_from
+from plan_steps import commits
 
 _SPLIT = re.compile(r"\s*\bthen\b\s*|\s*,\s*(?=(?:and\s+)?(?:type|click|select|press|choose|open|submit)\b)", re.I)
 _TYPE = re.compile(r"^type '([^']*)' into (.+?)$", re.I)
@@ -42,10 +45,16 @@ def step_for(goal: str) -> Step:
         expect = {"option_selected": chosen.group(1)}
     else:
         expect = {"page_changes": True}
-    return Step(goal[0].upper() + goal[1:], expect, 2, submit or commit_words(goal.lower()))
+    return Step(goal[0].upper() + goal[1:], expect, 2, submit or commits(goal))
 
 
-def make(task: str) -> Plan:
+def make(task: str, url: str = "") -> Plan:
+    steps = plan_recipes.steps_for(task, url)
+    if steps:
+        try:
+            return plan_from({"steps": steps}, "rules", 1, "first plan")
+        except PlanError:  # e.g. a goal over the length limit: fall back to the wording
+            pass
     return plan_from({"steps": [step_for(goal).__dict__ for goal in clauses(task)]}, "rules", 1, "first plan")
 
 

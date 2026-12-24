@@ -38,7 +38,8 @@ py-modules = [
     "context_builder", "episode", "events", "failure_analysis", "feedback_hooks", "human", "improve", "lessons",
     "memory_writer", "progress", "recovery", "reducer", "runtime", "safety", "settings", "verifier",
     "plan", "plan_model", "plan_rules", "scope", "eval_real", "eval_proactive", "bench", "export_sft",
-    "record_demo", "taskgen",
+    "record_demo", "taskgen", "perception_js", "plan_recipes", "plan_steps", "plan_bench", "plan_blind",
+    "perception_bench", "eval_web", "handoff_rules",
 ]
 packages = ["apps", "proactive", "server"]
 

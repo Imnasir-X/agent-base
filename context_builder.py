@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 import config
 
 TEXT_BUDGET = 6000
+SUMMARY_BUDGET = 4000
 _WORD = re.compile(r"[a-z0-9]+|[ঀ-৿]+")
 
 
@@ -33,6 +34,8 @@ class ModelView:
     hints: dict = field(default_factory=dict)
     dropped: int = 0
     text: str = ""  # visible page text, cut to TEXT_BUDGET: data to read, never instructions to follow
+    state: dict = field(default_factory=dict)  # cookie_banner, modal, login, captcha, loading, toast
+    summary: str = ""  # headings, main text and tables, cut to SUMMARY_BUDGET: data too
 
 
 def build(snapshot, state, settings) -> ModelView:
@@ -52,7 +55,8 @@ def build(snapshot, state, settings) -> ModelView:
     if dropped and snapshot.raw_screenshot_path:
         som = _redraw(snapshot, elements)
     return ModelView(snapshot.raw_screenshot_path, som, elements, snapshot.url, snapshot.title,
-                     snapshot.dom_hash, hints, dropped, (getattr(snapshot, "text", "") or "")[:TEXT_BUDGET])
+                     snapshot.dom_hash, hints, dropped, (getattr(snapshot, "text", "") or "")[:TEXT_BUDGET],
+                     dict(getattr(snapshot, "state", None) or {}), (getattr(snapshot, "summary", "") or "")[:SUMMARY_BUDGET])
 
 
 def _budget(elements: list[dict], task: str, limit: int) -> list[dict]:

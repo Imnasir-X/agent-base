@@ -1,6 +1,6 @@
-"""Action list in, result list out. Clicks use [data-agent-id]; click_xy (page.mouse)
-runs only when grounding.py could not snap the point. COMPOSITES is the one mutable
-global; register_composite and skills.install write it, a turn only reads it."""
+"""Action list in, result list out. Clicks use [data-agent-id]; click_xy (page.mouse) runs only when grounding.py could
+not snap the point. COMPOSITES is the one mutable global; register_composite and skills.install write it, a turn reads it."""
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Callable
 import config
@@ -27,8 +27,15 @@ def _safe(page, action: Action) -> ActionResult:
     except Exception as exc:
         reason = "timeout" if "Timeout" in type(exc).__name__ else "exception"
         return ActionResult(False, reason)
-def _loc(page, eid):
-    return page.locator(f'[data-agent-id="{int(eid)}"]')
+def frame_of(page, eid):
+    """The frame holding stamped element eid (main first), else the main frame. CSS locators pierce open shadow roots."""
+    for frame in (page.main_frame, *(f for f in page.frames if f != page.main_frame)):
+        with suppress(Exception):  # a detached frame
+            if frame.locator(f'[data-agent-id="{int(eid)}"]').count() > 0:
+                return frame
+    return page.main_frame
+def locate(page, eid):
+    return frame_of(page, eid).locator(f'[data-agent-id="{int(eid)}"]')
 def _precheck(page, loc) -> str | None:
     if loc.count() == 0:
         return "no_element_found"
@@ -41,13 +48,11 @@ def _precheck(page, loc) -> str | None:
         box = loc.bounding_box()
         if not box or box["width"] < 2 or box["height"] < 2:
             return "element_not_visible"
-    sx = int(float(loc.get_attribute("data-agent-x") or 0))
-    sy = int(float(loc.get_attribute("data-agent-y") or 0))
+    sx, sy = (int(float(loc.get_attribute(f"data-agent-{axis}") or 0)) for axis in "xy")
     vp = page.viewport_size or config.VIEWPORT
-    tol = config.POS_TOLERANCE
-    if 0 <= sx < vp["width"] and 0 <= sy < vp["height"]:
-        if abs(box["x"] - sx) > tol or abs(box["y"] - sy) > tol:
-            return "element_at_wrong_position"
+    on_screen = 0 <= sx < vp["width"] and 0 <= sy < vp["height"]
+    if on_screen and max(abs(box["x"] - sx), abs(box["y"] - sy)) > config.POS_TOLERANCE:
+        return "element_at_wrong_position"
     return None
 def _snap(page):
     return page.url, dom_hash(page), page.screenshot(type="png")
@@ -57,7 +62,7 @@ def _judge(page, before) -> ActionResult:
         return ActionResult(True, "")
     return ActionResult(False, "no_dom_change" if pixels_differ(png, page.screenshot(type="png")) else "no_screen_change")
 def _ready(page, params):
-    loc = _loc(page, params["id"])
+    loc = locate(page, params["id"])
     err = _precheck(page, loc)
     return loc, err, None if err else _snap(page)
 def _click(page, params):
@@ -79,11 +84,9 @@ def _type(page, params):
     judged = _judge(page, before)
     if judged.success:
         return judged
-    try:
+    with suppress(Exception):
         if loc.input_value() == text:
             return ActionResult(True, "")
-    except Exception:
-        pass
     return judged
 def _select(page, params):
     loc, err, before = _ready(page, params)
@@ -115,24 +118,19 @@ def _other(page, kind, params):
         nav(wait_until="domcontentloaded", timeout=5000)
         ok = page.url != before
         return ActionResult(ok, "" if ok else "no_url_change")
-    if kind == "click_xy":
+    if kind in ("click_xy", "key"):
         before = _snap(page)
-        page.mouse.click(float(params["x"]), float(params["y"]))
-        page.wait_for_timeout(100)
-        return _judge(page, before)
-    if kind == "key":
-        before = _snap(page)
-        page.keyboard.press(str(params.get("key", "Enter")))
+        page.mouse.click(float(params["x"]), float(params["y"])) if kind == "click_xy" else page.keyboard.press(str(params.get("key", "Enter")))
         page.wait_for_timeout(100)
         return _judge(page, before)
     y = page.evaluate("() => window.scrollY")
     eid = params.get("id")
     if eid is None:
         page.mouse.wheel(0, 500 if params.get("direction", "down") == "down" else -500)
-    elif _loc(page, eid).count() == 0:
+    elif (loc := locate(page, eid)).count() == 0:
         return ActionResult(False, "no_element_found")
     else:
-        _loc(page, eid).scroll_into_view_if_needed(timeout=2000)
+        loc.scroll_into_view_if_needed(timeout=2000)
     page.wait_for_timeout(100)
     moved = page.evaluate("() => window.scrollY") != y
     return ActionResult(moved, "" if moved else "no_screen_change")

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Stoneware Mug - Hearth & Co</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;font-size:14px;color:#222}header{display:flex;gap:20px;align-items:center;padding:12px 24px;border-bottom:1px solid #ddd}main{padding:16px 24px}button,input,select,textarea{font:inherit;padding:6px 10px}a{color:#0645ad}h1{margin:6px 0 12px}
+.wrap{display:flex;gap:32px}.img{width:380px;height:380px;background:#d8cfc4}
+.qty{display:inline-flex;border:1px solid #999;align-items:center}.qty div{width:34px;height:34px;display:flex;align-items:center;justify-content:center}
+.qty .b{cursor:pointer;background:#eee}.drawer{position:fixed;top:0;right:0;width:300px;height:100%;background:#fff;transform:translateX(110%)}
+.gone{display:none}.ghost{opacity:0;pointer-events:none}</style></head>
+<body>
+<header><b>Hearth &amp; Co</b><a href="#k">Kitchen</a><span style="margin-left:auto"></span><a href="#basket" data-target="basket">Basket (0)</a></header>
+<main><div class="wrap"><div class="img" role="img" aria-label="Speckled stoneware mug"></div><div>
+<h1>Speckled Stoneware Mug</h1><p><b>&pound;14.00</b> <a href="#r" data-target="reviews">128 reviews</a></p>
+<p><label for="col">Colour</label> <select id="col" data-target="colour"><option>Oat</option><option>Slate</option></select></p>
+<div class="qty"><div class="b" data-target="qty_minus" aria-label="Decrease quantity" onclick="q.textContent=Math.max(1,+q.textContent-1)">&minus;</div>
+<div id="q">1</div><div class="b" data-target="qty_plus" aria-label="Increase quantity" onclick="q.textContent=+q.textContent+1">+</div></div>
+<p><button data-target="add_to_basket">Add to basket</button> <button data-target="wishlist" aria-label="Add to wishlist">&#9825;</button></p>
+<p>Dishwasher safe. Holds 350ml. Free delivery over &pound;40.</p>
+<button class="gone" data-decoy="notify">Email me when restocked</button>
+<button class="ghost" data-decoy="ghost_buy">Buy instantly</button></div></div></main>
+<aside class="drawer"><p>Your mini basket</p><button data-decoy="drawer_checkout">Checkout now</button></aside>
+</body></html>

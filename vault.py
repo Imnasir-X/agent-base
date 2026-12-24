@@ -1,6 +1,7 @@
 """Secret lookup. The model names a secret. This module supplies the value.
 
-Each secret has an allowed host list. A page on any other host gets nothing.
+Each secret has an allowed host list. A page on any other host gets nothing,
+and neither does an iframe from another host inside an allowed page.
 The value is remembered only so logs can be scrubbed. It is never returned
 in an error string.
 """
@@ -37,6 +38,22 @@ def _load(name: str):
     raise KeyError(name)
 
 
+def has_login(host: str) -> bool:
+    """True when some stored secret (environment or secrets.json) may be used on this host."""
+    names = {key[len("VAULT_"):-len("_DOMAINS")] for key in os.environ
+             if key.startswith("VAULT_") and key.endswith("_DOMAINS")}
+    path = config.ROOT / "secrets.json"
+    if path.exists():
+        names |= set(json.loads(path.read_text(encoding="utf-8")))
+    for name in names:
+        try:
+            lookup(name, host)
+            return True
+        except KeyError:
+            continue
+    return False
+
+
 def lookup(name: str, host: str) -> str:
     value, domains = _load(name)
     if not value or not _host_ok(host, domains):
@@ -45,8 +62,9 @@ def lookup(name: str, host: str) -> str:
 
 
 def _mark(page, eid) -> None:
+    from actions import locate
     try:
-        page.locator(f'[data-agent-id="{int(eid)}"]').evaluate(
+        locate(page, eid).evaluate(
             "el => el.setAttribute('data-agent-secret','1')"
         )
     except Exception:
@@ -54,11 +72,14 @@ def _mark(page, eid) -> None:
 
 
 def fill_secret(page, params):
-    from actions import Action, ActionResult, execute_turn
-    host = (urlparse(page.url).hostname or "").lower()
+    from actions import Action, ActionResult, execute_turn, frame_of
+    name = str(params.get("secret_name") or "")
     try:
-        text = lookup(str(params.get("secret_name") or ""), host)
-    except KeyError:
+        text = lookup(name, (urlparse(page.url).hostname or "").lower())
+        frame = frame_of(page, params.get("id"))
+        if frame != page.main_frame:  # an embedded page gets the secret only if its own host is allowed too
+            lookup(name, (urlparse(frame.url).hostname or "").lower())
+    except (KeyError, TypeError, ValueError):
         return ActionResult(False, "exception")
     remember(text)
     typed = {"id": params.get("id"), "text": text, "submit": bool(params.get("submit"))}

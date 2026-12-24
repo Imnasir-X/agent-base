@@ -23,7 +23,7 @@ from its own expect (written by the planner from the task's words):
 """
 import re
 
-from actions import ActionResult
+from actions import ActionResult, locate
 
 
 def _holds(page, name: str, value) -> bool:
@@ -84,7 +84,7 @@ def _like(label: str, elements, tags) -> list[dict]:
 
 
 def _value(page, el) -> str | None:
-    loc = page.locator(f'[data-agent-id="{int(el["id"])}"]')
+    loc = locate(page, el["id"])
     return loc.input_value(timeout=1000) if loc.count() == 1 else None
 
 
@@ -94,10 +94,11 @@ def _step_holds(page, snapshot, name, value, actions, results) -> bool:
     if name == "field_value":
         return any(_value(page, el) == value[1] for el in _like(value[0], snapshot.elements, ("input", "textarea")))
     if name == "option_selected":
-        return bool(page.evaluate("""v => [...document.querySelectorAll('select')].some(s => s.value === v ||
-            (s.selectedOptions[0] && s.selectedOptions[0].text.trim() === v))""", value))
+        script = """v => [...document.querySelectorAll('select')].some(s => s.value === v ||
+            (s.selectedOptions[0] && s.selectedOptions[0].text.trim() === v))"""
+        return any(frame.evaluate(script, value) for frame in page.frames)
     if name == "checked":
-        return any(page.locator(f'[data-agent-id="{int(el["id"])}"]').is_checked()
+        return any(locate(page, el["id"]).is_checked()
                    for el in _like(value, snapshot.elements, ("input",)))
     return _holds(page, name, value)
 

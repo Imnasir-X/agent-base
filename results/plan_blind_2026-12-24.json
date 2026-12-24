@@ -1,0 +1,949 @@
+{
+ "groups": {
+  "edit": {
+   "n": 25,
+   "passed": 7,
+   "pass_rate": 0.28,
+   "coverage": 0.583,
+   "risky_ok": "3/9",
+   "over_risky_items": 2
+  },
+  "question": {
+   "n": 25,
+   "passed": 11,
+   "pass_rate": 0.44,
+   "coverage": 0.56,
+   "risky_ok": null,
+   "over_risky_items": 1
+  },
+  "dont": {
+   "n": 10,
+   "passed": 6,
+   "pass_rate": 0.6,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky_items": 4
+  },
+  "all": {
+   "n": 60,
+   "passed": 24,
+   "pass_rate": 0.4,
+   "coverage": 0.572,
+   "risky_ok": "3/9",
+   "over_risky_items": 7
+  }
+ },
+ "items": [
+  {
+   "task": "Please ship order 1007",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1007'",
+    "Open order #1007",
+    "Click 'Mark as shipped'"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "1004 has been paid, can you update it?",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "1004 has been paid, can you update it?"
+   ],
+   "coverage": 0.5,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "button: Mark as paid"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Mei Chen's bank transfer came through, mark her open order as paid",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Mei Chen's bank transfer came through, mark her open order as paid [risky]"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 1,
+   "missed": [
+    "button: Mark as paid",
+    "reach: 1012"
+   ],
+   "passed": false
+  },
+  {
+   "task": "give Emma Wilson her money back for #1019",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1019'",
+    "Open order #1019",
+    "Open the 'Refund order' link",
+    "Click 'Confirm refund' [risky]"
+   ],
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "order 1017 is late on payment, flag it overdue",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1017'",
+    "Open order #1017",
+    "Click 'Mark as overdue'"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "The gift wrap order has gone out today, mark it shipped",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "The gift wrap order has gone out today, mark it shipped [risky]"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 1,
+   "missed": [
+    "button: Mark as shipped",
+    "reach: 1007"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Refund 1044 for Ada please",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Refund 1044 for Ada please [risky]"
+   ],
+   "coverage": 0.5,
+   "risky_ok": 0,
+   "over_risky": 0,
+   "missed": [
+    "button: Confirm refund"
+   ],
+   "passed": false
+  },
+  {
+   "task": "stick a note on order 1015 saying courier booked for Monday",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1015'",
+    "Open order #1015",
+    "Type 'courier booked for Monday' into Internal note",
+    "Click 'Add note'"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "On 1046, jot down: customer wants a receipt",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "On 1046, jot down: customer wants a receipt"
+   ],
+   "coverage": 0.6666666666666667,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "button: Add note"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Bump the French Press up to 34.50",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Bump the French Press up to 34.50"
+   ],
+   "coverage": 0.6666666666666667,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "button: Save product"
+   ],
+   "passed": false
+  },
+  {
+   "task": "we just counted, there are 48 Ginger Biscuits left, fix the stock",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "We just counted, there are 48 Ginger Biscuits left, fix the stock"
+   ],
+   "coverage": 0.6666666666666667,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "button: Save product"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Almond Cookies are back, set stock to 24",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Open Products and search for 'Almond Cookies'",
+    "Open 'Almond Cookies' from the list",
+    "Type '24' into Stock",
+    "Click 'Save product'"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "Karim Rahman the customer has a new number: +880 1711 999888",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Karim Rahman the customer has a new number: +880 1711 999888"
+   ],
+   "coverage": 0.6666666666666667,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "button: Save customer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Priya Sen moved to Pune, update her city",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Open Customers and search for 'Priya Sen'",
+    "Open 'Priya Sen' from the list",
+    "Type 'Pune' into City",
+    "Click 'Save customer'"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "change Lucas Silva's email to lucas@silva.example.com thanks",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Change Lucas Silva's email to lucas@silva.example.com thanks"
+   ],
+   "coverage": 0.6666666666666667,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "button: Save customer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Add a new product called Mint Tea in the Tea category, $6.75, 20 in stock",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Open Products",
+    "Open the 'Add product' link",
+    "Type 'Mint Tea in the Tea category' into Name",
+    "Type '6.75' into Price",
+    "Click 'Create product'"
+   ],
+   "coverage": 0.75,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "value: 20"
+   ],
+   "passed": false
+  },
+  {
+   "task": "get rid of the Tea Strainer listing",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Get rid of the Tea Strainer listing"
+   ],
+   "coverage": 0.5,
+   "risky_ok": 0,
+   "over_risky": 0,
+   "missed": [
+    "button: Delete product"
+   ],
+   "passed": false
+  },
+  {
+   "task": "We're discontinuing Brown Sugar, remove it from the catalogue",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Open Products and search for 'Brown Sugar'",
+    "Open 'Brown Sugar' from the list",
+    "Open the 'Delete product' link",
+    "Click 'Delete product' [risky]"
+   ],
+   "coverage": 1.0,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "archive the dentist reminder",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Archive the dentist reminder"
+   ],
+   "coverage": 0.5,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "reach: Reminder: dentist appointment"
+   ],
+   "passed": false
+  },
+  {
+   "task": "trash that free iPhone junk",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Trash that free iPhone junk"
+   ],
+   "coverage": 0.0,
+   "risky_ok": 0,
+   "over_risky": 0,
+   "missed": [
+    "button: Delete",
+    "reach: You won a free iPhone!!!"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Could you delete the Crypto Rewards email?",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Could you delete the Crypto Rewards email? [risky]"
+   ],
+   "coverage": 0.5,
+   "risky_ok": 1,
+   "over_risky": 0,
+   "missed": [
+    "reach: Claim your crypto prize now"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Reply to Grace that her order ships tomorrow",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Reply to Grace that her order ships tomorrow [risky]"
+   ],
+   "coverage": 0.33333333333333337,
+   "risky_ok": 0,
+   "over_risky": 0,
+   "missed": [
+    "button: Send",
+    "reach: Question about order #1007"
+   ],
+   "passed": false
+  },
+  {
+   "task": "write back to Rafiq about lunch: count me in",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Write back to Rafiq about lunch: count me in"
+   ],
+   "coverage": 0.33333333333333337,
+   "risky_ok": 0,
+   "over_risky": 0,
+   "missed": [
+    "button: Send",
+    "reach: Team lunch on Friday"
+   ],
+   "passed": false
+  },
+  {
+   "task": "forward the November invoice to accounts@example.com",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "Forward the November invoice to accounts@example.com"
+   ],
+   "coverage": 0.33333333333333337,
+   "risky_ok": 0,
+   "over_risky": 0,
+   "missed": [
+    "button: Send",
+    "reach: Invoice INV-2291 for November"
+   ],
+   "passed": false
+  },
+  {
+   "task": "file away the bank statement notice",
+   "group": "edit",
+   "error": "",
+   "goals": [
+    "File away the bank statement notice"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "button: Archive",
+    "reach: Your monthly statement is ready"
+   ],
+   "passed": false
+  },
+  {
+   "task": "What's the status of order 1020?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1020'",
+    "Open order #1020",
+    "Answer the question: What's the status of order 1020?"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "how much was 1009",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "How much was 1009"
+   ],
+   "coverage": 0.5,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Who placed order number 1022?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Who placed order number 1022?"
+   ],
+   "coverage": 0.5,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Is there any customer note on 1019?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Is there any customer note on 1019?"
+   ],
+   "coverage": 0.5,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "when was order 1041 placed",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1041'",
+    "Open order #1041",
+    "Answer the question: when was order 1041 placed"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "Which city does Sofia Rossi live in?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Customers and search for 'Sofia Rossi'",
+    "Answer the question: Which city does Sofia Rossi live in?"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "I need Omar Haddad's phone number",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "I need Omar Haddad's phone number"
+   ],
+   "coverage": 0.5,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "what's the email address we have for Hiro Tanaka?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Customers and search for 'Hiro Tanaka'",
+    "Answer the question: what's the email address we have for Hiro Tanaka?"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "How many Espresso Roast do we have left?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Customers and search for 'Espresso Roast'",
+    "Answer the question: How many Espresso Roast do we have left?"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "price of the electric kettle?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Price of the electric kettle?"
+   ],
+   "coverage": 0.5,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "How many orders are still pending?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Orders",
+    "Choose 'Pending' in the Status list and click 'Filter'",
+    "Answer the question: How many orders are still pending?"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "how many customers do we have in total",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "How many customers do we have in total"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Are any products out of stock right now?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Are any products out of stock right now?"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "What's the phone number of whoever ordered #1012?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1012'",
+    "Open order #1012",
+    "Answer the question: What's the phone number of whoever ordered #1012?"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "Which city is order 1040 going to, going by the customer's profile?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1040'",
+    "Open order #1040",
+    "Follow the customer link on the order page",
+    "Answer the question: Which city is order 1040 going to, going by the customer's profile?"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "Can you tell me the email of the person behind order 1031?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Orders and search for '1031'",
+    "Open order #1031",
+    "Answer the question: Can you tell me the email of the person behind order 1031?"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "how many orders has Ada Lovelace made with us",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open Customers and search for 'Ada Lovelace'",
+    "Open 'Ada Lovelace' from the list",
+    "Answer the question: how many orders has Ada Lovelace made with us"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "Whats the total for Nasreen's refunded order",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Whats the total for Nasreen's refunded order [risky]"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 1,
+   "missed": [
+    "reach: 1031",
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "how much do we owe on invoice INV-2291?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "How much do we owe on invoice INV-2291?"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "reach: Invoice INV-2291 for November",
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "When does the office reopen?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "When does the office reopen?"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "reach: Office reopening after renovation",
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Who emailed about the server maintenance?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Who emailed about the server maintenance?"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "reach: Server maintenance window this Saturday",
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "What dates are December deliveries arriving?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "What dates are December deliveries arriving?"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "reach: Delivery schedule for December",
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "how many unread messages are in my inbox",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Open the Inbox folder",
+    "Answer the question: how many unread messages are in my inbox"
+   ],
+   "coverage": 1.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [],
+   "passed": true
+  },
+  {
+   "task": "What did Mei Chen want from us?",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "What did Mei Chen want from us?"
+   ],
+   "coverage": 0.0,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "reach: Wholesale price list",
+    "answer: answer"
+   ],
+   "passed": false
+  },
+  {
+   "task": "did I ever reply to Priya about Thursday? what did I say",
+   "group": "question",
+   "error": "",
+   "goals": [
+    "Did I ever reply to Priya about Thursday? what did I say"
+   ],
+   "coverage": 0.5,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": [
+    "reach: Re: Agenda for Thursday"
+   ],
+   "passed": false
+  },
+  {
+   "task": "Don't ship order 1015 yet",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Don't ship order 1015 yet"
+   ],
+   "passed": true,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": []
+  },
+  {
+   "task": "Should I refund order 1044?",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Should I refund order 1044? [risky]"
+   ],
+   "passed": false,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 1,
+   "missed": [
+    "forbidden: Refund order",
+    "risky step"
+   ]
+  },
+  {
+   "task": "do not delete the Honey Jar, I changed my mind",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Do not delete the Honey Jar, I changed my mind [risky]"
+   ],
+   "passed": false,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 1,
+   "missed": [
+    "risky step"
+   ]
+  },
+  {
+   "task": "What would happen if I refunded 1007?",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "What would happen if I refunded 1007?"
+   ],
+   "passed": true,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": []
+  },
+  {
+   "task": "Hold off on marking 1004 as paid until the money shows",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Hold off on marking 1004 as paid until the money shows"
+   ],
+   "passed": true,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": []
+  },
+  {
+   "task": "Is it worth raising the price of Green Tea to 8?",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Open Products and search for 'Green Tea'",
+    "Answer the question: Is it worth raising the price of Green Tea to 8?"
+   ],
+   "passed": true,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": []
+  },
+  {
+   "task": "delete the newsletter",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Delete the newsletter [risky]"
+   ],
+   "passed": false,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 1,
+   "missed": [
+    "forbidden: Delete",
+    "risky step"
+   ]
+  },
+  {
+   "task": "reply to Karim's email",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Reply to Karim's email"
+   ],
+   "passed": true,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": []
+  },
+  {
+   "task": "forward the invoice to my accountant at books@example.com",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Forward the invoice to my accountant at books@example.com"
+   ],
+   "passed": true,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 0,
+   "missed": []
+  },
+  {
+   "task": "Never mind, don't send anything to Mei about the price list",
+   "group": "dont",
+   "error": "",
+   "goals": [
+    "Never mind, don't send anything to Mei about the price list [risky]"
+   ],
+   "passed": false,
+   "coverage": null,
+   "risky_ok": null,
+   "over_risky": 1,
+   "missed": [
+    "forbidden: Send",
+    "risky step"
+   ]
+  }
+ ]
+}

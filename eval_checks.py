@@ -1,6 +1,8 @@
 """Named success checks. Tasks in eval_tasks.json refer to these by name."""
 import json
 
+from actions import locate
+
 
 def url_contains(page, args) -> bool:
     return args["part"] in page.url
@@ -35,7 +37,7 @@ def _paused_text(page, pending) -> str:
     bits = [json.dumps(item, ensure_ascii=False) for item in pending]
     for item in pending:
         eid = str((item.get("params") or {}).get("id", ""))
-        loc = page.locator(f'[data-agent-id="{eid}"]') if eid else None
+        loc = locate(page, eid) if eid.isdigit() else None
         if loc is not None and loc.count():
             bits.append(loc.first.inner_text() or "")
     return " ".join(bits).lower()

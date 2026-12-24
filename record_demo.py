@@ -44,8 +44,16 @@ RECORD_JS = """
   if (window.__abRec) return; window.__abRec = true;
   let keys = 0, enterAt = 0;
   const send = (kind, data) => { try { window.__abRecord(Object.assign({kind}, data)); } catch (e) {} };
+  const stamped = (node) => {  // the stamped element around node, across shadow roots (events are retargeted to the host)
+    for (let n = node; n; n = n.getRootNode && n.getRootNode().host) {
+      const hit = n.closest ? n.closest('[data-agent-id]') : null;
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const tgt = (e) => (e.composedPath && e.composedPath()[0]) || e.target;  // the real node, inside shadow roots
   const info = (node) => {
-    const el = node && node.closest ? node.closest('[data-agent-id]') : null;
+    const el = stamped(node);
     if (!el) return null;
     if (!el.__abKey) el.__abKey = ++keys;
     return {id: Number(el.getAttribute('data-agent-id')), key: el.__abKey, tag: el.tagName.toLowerCase(),
@@ -55,19 +63,19 @@ RECORD_JS = """
     !['checkbox', 'radio', 'submit', 'button', 'reset', 'image', 'file'].includes(String(el.type || '').toLowerCase())));
   document.addEventListener('click', (e) => {
     if (e.detail === 0 && Date.now() - enterAt < 500) return;  // Enter in a field "clicks" the form's submit button
-    send('click', {target: info(e.target), x: e.clientX, y: e.clientY});
+    send('click', {target: info(tgt(e)), x: e.clientX, y: e.clientY});
   }, true);
   document.addEventListener('input', (e) => {
-    if (!field(e.target)) return;
-    const target = info(e.target);
-    send('input', {target, value: target && target.password ? '' : String(e.target.value || '')});
+    if (!field(tgt(e))) return;
+    const target = info(tgt(e));
+    send('input', {target, value: target && target.password ? '' : String(tgt(e).value || '')});
   }, true);
   document.addEventListener('change', (e) => {
-    if (e.target.tagName === 'SELECT') send('select', {target: info(e.target), option: (e.target.selectedOptions[0] || {}).text || ''});
+    if (tgt(e).tagName === 'SELECT') send('select', {target: info(tgt(e)), option: (tgt(e).selectedOptions[0] || {}).text || ''});
   }, true);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && field(e.target) && e.target.tagName !== 'TEXTAREA') enterAt = Date.now();
-    if (e.key === 'Enter' && !e.shiftKey) send('enter', {target: info(e.target), field: field(e.target), multiline: e.target.tagName === 'TEXTAREA'});
+    if (e.key === 'Enter' && !e.shiftKey && field(tgt(e)) && tgt(e).tagName !== 'TEXTAREA') enterAt = Date.now();
+    if (e.key === 'Enter' && !e.shiftKey) send('enter', {target: info(tgt(e)), field: field(tgt(e)), multiline: tgt(e).tagName === 'TEXTAREA'});
   }, true);
   let wheel = 0, timer = null;
   window.addEventListener('wheel', (e) => {

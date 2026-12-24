@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Notification settings</title>
+<style>body{font-family:sans-serif;margin:0;padding:16px;color:#222}
+.btn{display:inline-block;padding:8px 14px;border:1px solid #888;border-radius:6px;background:#f2f2f2;cursor:pointer;margin:4px}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;max-width:640px}
+input,select,textarea,button{font-size:14px;padding:6px;margin:4px}
+.ico{width:36px;height:36px;padding:6px;margin:4px;border:1px solid #888;border-radius:6px;background:#fff}
+nav,footer{color:#666;font-size:13px;padding:6px 0}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 12px}
+.row{padding:8px}.sw{display:inline-block;width:40px;height:20px;background:#4a4;border-radius:10px}.box{display:inline-block;width:16px;height:16px;border:1px solid #333}</style></head>
+<body>
+
+<h2>Notifications</h2>
+<div class="row"><span id="l1">Email alerts</span> <div role="switch" aria-checked="true" aria-labelledby="l1" tabindex="0" class="sw" data-target="email"></div></div>
+<div class="row"><span id="l2">Push alerts</span> <div role="switch" aria-checked="false" aria-labelledby="l2" tabindex="0" class="sw" data-target="push"></div></div>
+<div class="row"><div role="checkbox" aria-checked="false" aria-label="Weekly digest" class="box" data-target="digest"></div> Weekly digest</div>
+<div class="row"><span role="checkbox" aria-checked="false" class="btn" data-target="terms">Accept marketing terms</span></div>
+<button data-target="save">Save preferences</button>
+<h3>Change password</h3>
+<input type="password" placeholder="New password" data-target="newpass">
+
+</body></html>

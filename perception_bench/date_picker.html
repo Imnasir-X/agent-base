@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Book a table</title>
+<style>body{font-family:sans-serif;margin:0;padding:16px;color:#222}
+.btn{display:inline-block;padding:8px 14px;border:1px solid #888;border-radius:6px;background:#f2f2f2;cursor:pointer;margin:4px}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;max-width:640px}
+input,select,textarea,button{font-size:14px;padding:6px;margin:4px}
+.ico{width:36px;height:36px;padding:6px;margin:4px;border:1px solid #888;border-radius:6px;background:#fff}
+nav,footer{color:#666;font-size:13px;padding:6px 0}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 12px}
+.grid{display:grid;grid-template-columns:repeat(7,40px);gap:4px;margin:10px 0}.day{cursor:pointer;border:1px solid #ccc;padding:8px;text-align:center}.off{color:#bbb}</style></head>
+<body>
+
+<h2>Choose a date</h2>
+<div class="btn" data-target="prev" aria-label="Previous month">‹</div> <b>June 2027</b> <div class="btn" data-target="next" aria-label="Next month">›</div>
+<div class="grid"><div class="day" >1</div><div class="day" >2</div><div class="day" data-target="day3">3</div><div class="day" >4</div><div class="day" >5</div><div class="day" >6</div><div class="day" >7</div><div class="day" >8</div><div class="day" >9</div><div class="day" >10</div><div class="day" >11</div><div class="day" >12</div><div class="day" >13</div><div class="day" data-target="day14">14</div><div class="day" >15</div><div class="day" >16</div><div class="day" >17</div><div class="day" >18</div><div class="day" >19</div><div class="day" >20</div><div class="day" >21</div><div class="day" >22</div><div class="day" >23</div><div class="day" >24</div><div class="day" >25</div><div class="day" >26</div><div class="day" data-target="day27">27</div><div class="day" >28</div><div class="day" >29</div><div class="day" >30</div><div class="day off" aria-hidden="true" data-decoy="padding_day">1</div></div>
+<button data-target="book">Book table</button>
+
+</body></html>

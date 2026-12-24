@@ -1,0 +1,224 @@
+"""Page scripts for perception.py: stamp the elements, hash the DOM, read page states and a summary.
+Every script walks open shadow roots. perception.py runs them once per frame."""
+
+# Shared helpers: parents that cross shadow boundaries, a walk over every element, "can a person see it".
+_LIB = r"""
+  const up = n => n.assignedSlot || n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+  const closestUp = (n, sel) => { for (; n; n = up(n)) if (n.matches(sel)) return n; return null; };
+  const within = (outer, n) => { for (; n; n = up(n)) if (n === outer) return true; return false; };
+  const all = (root, out = []) => {
+    for (const el of root.querySelectorAll('*')) { out.push(el); if (el.shadowRoot) all(el.shadowRoot, out); }
+    return out;
+  };
+  const seen = el => el.checkVisibility({opacityProperty: true, visibilityProperty: true}) && !closestUp(el, '[inert],[aria-hidden="true"]');
+  const shown = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && seen(el); };
+  const secretField = el => el.getAttribute('data-agent-secret') === '1' || (el.tagName === 'INPUT' && String(el.type || '').toLowerCase() === 'password');
+"""
+
+# opts: {start_id, dx, dy (this frame's offset in the main viewport), vw, vh (main viewport)}
+STAMP_JS = "(opts) => {" + _LIB + r"""
+  const ROLES = ['button', 'link', 'tab', 'checkbox', 'radio', 'switch', 'combobox', 'option', 'menuitem', 'menuitemcheckbox',
+    'menuitemradio', 'textbox', 'searchbox', 'slider', 'spinbutton', 'treeitem'];
+  const NATIVE = 'a, button, input:not([type="hidden"]), select, textarea, summary, [contenteditable]:not([contenteditable="false"]), '
+    + ROLES.map(r => '[role="' + r + '"]').join(', ');
+  const interactive = el => el.matches(NATIVE) || el.matches('[onclick]') || (el.hasAttribute('tabindex') && el.tabIndex >= 0);
+  const usable = el => {
+    const r = el.getBoundingClientRect();  // "off page" is measured in document coordinates: sr-only skip links
+    return r.width >= 2 && r.height >= 2 && r.right + scrollX > 0 && r.bottom + scrollY > 0 && seen(el);
+  };
+  const pointer = el => getComputedStyle(el).cursor === 'pointer';
+  const clickableByLook = el => pointer(el) && !(up(el) && (pointer(up(el)) || closestUp(up(el), 'a, button, summary, [onclick], [tabindex]:not([tabindex^="-"]), ' + NATIVE)))
+    && !all(el.shadowRoot || el).concat(el.shadowRoot ? all(el) : []).some(interactive)
+    && !(el.tagName === 'LABEL' && el.control && usable(el.control));
+  const hitAt = (x, y) => {
+    let hit = document.elementFromPoint(x, y);
+    while (hit && hit.shadowRoot) {
+      const inner = hit.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === hit) break;
+      hit = inner;
+    }
+    return hit;
+  };
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  const implicit = el => {
+    const tag = el.tagName.toLowerCase(), type = String(el.getAttribute('type') || '').toLowerCase();
+    if (tag === 'a') return el.hasAttribute('href') ? 'link' : '';
+    if (tag === 'button' || tag === 'summary') return 'button';
+    if (tag === 'select') return el.multiple ? 'listbox' : 'combobox';
+    if (tag === 'textarea' || el.isContentEditable) return 'textbox';
+    if (tag !== 'input') return '';
+    return {checkbox: 'checkbox', radio: 'radio', range: 'slider', number: 'spinbutton', search: 'searchbox',
+      button: 'button', submit: 'button', reset: 'button', image: 'button'}[type] || 'textbox';
+  };
+  const flagged = el => {  // the element itself, or the web component that holds it
+    for (let n = el; n; n = n.getRootNode().host) if (n.getAttribute('data-requires-approval') === 'true') return true;
+    return false;
+  };
+  const out = [];
+  let id = opts.start_id;
+  for (const el of all(document)) {
+    if (['HTML', 'BODY', 'IFRAME'].includes(el.tagName)) continue;
+    if (!(interactive(el) || clickableByLook(el)) || !usable(el)) continue;
+    const r = el.getBoundingClientRect();
+    const x = r.x + opts.dx, y = r.y + opts.dy;
+    const inView = r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight
+      && x + r.width > 0 && y + r.height > 0 && x < opts.vw && y < opts.vh;
+    let blocked = false;
+    if (inView) {
+      const cx = clamp(r.x + r.width / 2, Math.max(0, -opts.dx), Math.min(innerWidth, opts.vw - opts.dx) - 1);
+      const cy = clamp(r.y + r.height / 2, Math.max(0, -opts.dy), Math.min(innerHeight, opts.vh - opts.dy) - 1);
+      const hit = hitAt(cx, cy);
+      const viaLabel = hit && hit.closest('label') && hit.closest('label').control === el;
+      blocked = !!hit && !viaLabel && !within(el, hit) && !within(hit, el);
+      // a clickable wrapper whose centre is another control: a click on it would press that control, so only list that one
+      if (hit && hit !== el && !el.matches(NATIVE) && within(el, hit)) {
+        let n = hit;
+        while (n && n !== el && !interactive(n)) n = up(n);
+        if (n && n !== el) continue;
+      }
+    }
+    el.setAttribute('data-agent-id', String(id));
+    el.setAttribute('data-agent-x', String(Math.round(x)));
+    el.setAttribute('data-agent-y', String(Math.round(y)));
+    el.setAttribute('data-agent-w', String(Math.round(r.width)));
+    el.setAttribute('data-agent-h', String(Math.round(r.height)));
+    const root = el.getRootNode();
+    const tag = el.tagName.toLowerCase();
+    const attr = name => el.getAttribute(name) || '';
+    const masked = secretField(el);
+    const by = attr('aria-labelledby').split(/\s+/).map(ref => ref && root.getElementById(ref))
+      .filter(n => n && !(masked && n === el)).map(n => n.innerText || n.textContent || '').join(' ').trim();
+    let labelText = '';
+    if (el.id) {
+      const lab = root.querySelector('label[for="' + CSS.escape(el.id) + '"]');
+      if (lab) labelText = lab.innerText || '';
+    }
+    const wrap = el.closest('label');
+    if (!labelText && wrap) labelText = wrap.innerText || '';
+    const bits = masked
+      ? [by, labelText, attr('placeholder'), attr('name'), attr('aria-label')]
+      : [by, labelText, el.innerText || '', el.value || '', attr('aria-label'), attr('placeholder'), attr('name')];
+    const join = list => list.map(t => String(t).trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ');
+    let text = join(bits);
+    if (!/[\p{L}\p{N}]{2}/u.test(text)) {  // icon only: title, image alt, svg title
+      const img = el.querySelector('img[alt]'), svg = el.querySelector('svg title');
+      text = join([text, attr('title'), img ? img.alt : '', svg ? svg.textContent : '']);
+    }
+    // dialog, form and site flag are looked up across shadow roots: the approver reads them
+    const dialog = closestUp(el, '[role="dialog"],[role="alertdialog"],dialog,[data-modal]');
+    const head = dialog ? dialog.querySelector('h1,h2,h3') : null;
+    const form = closestUp(el, 'form');
+    const typ = attr('type').toLowerCase();
+    const search = !!form && String(form.getAttribute('method') || '').toLowerCase() === 'get';  // GET form: a search, not a commit
+    const submit = !search && (typ === 'submit' || (tag === 'button' && typ !== 'button' && !!form));
+    const role = (attr('role').trim().split(/\s+/)[0]) || implicit(el);
+    const item = {id, tag, text: text.slice(0, 140), x: Math.round(x), y: Math.round(y),
+      w: Math.round(r.width), h: Math.round(r.height), masked, submit, search,
+      label: String(labelText || attr('aria-label') || attr('placeholder') || by).trim().slice(0, 80),
+      context: head ? (head.innerText || '') : '',
+      form_action: form ? (form.getAttribute('action') || '') : '', in_form: !!form,
+      requires_approval: flagged(el),
+      role, blocked, in_view: inView, disabled: el.matches(':disabled') || attr('aria-disabled') === 'true'};
+    if (tag === 'input' && (typ === 'checkbox' || typ === 'radio')) item.checked = !!el.checked;
+    else if (['checkbox', 'radio', 'switch', 'menuitemcheckbox'].includes(role)) item.checked = attr('aria-checked') === 'true';
+    out.push(item);
+    id += 1;
+  }
+  return out;
+}
+"""
+
+# ids are per snapshot: drop old stamps in every frame, or a since-hidden element keeps a colliding id
+CLEAR_JS = "() => {" + _LIB + r"""
+  for (const old of all(document)) {
+    if (old.hasAttribute('data-agent-id')) for (const n of ['id', 'x', 'y', 'w', 'h']) old.removeAttribute('data-agent-' + n);
+  }
+}
+"""
+
+# Every secret field's box, listed or not: the screenshot must cover all of them.
+SECRETS_JS = "(opts) => {" + _LIB + r"""
+  return all(document).filter(secretField).map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0)
+    .map(r => ({masked: true, x: Math.round(r.x + opts.dx), y: Math.round(r.y + opts.dy), w: Math.round(r.width), h: Math.round(r.height)}));
+}
+"""
+
+HASH_JS = "() => {" + _LIB + r"""
+  const root = document.documentElement.cloneNode(true);
+  root.querySelectorAll('*').forEach(el => {
+    [...el.attributes].forEach(attr => {
+      if (attr.name.startsWith('data-agent-')) el.removeAttribute(attr.name);
+    });
+  });
+  const els = all(document);
+  const shadows = els.filter(el => el.shadowRoot).map(el => el.shadowRoot.innerHTML.replace(/ data-agent-[a-z]+="[^"]*"/g, ''));
+  const vals = els.filter(el => el.matches('input, textarea, select')).map(el => {
+    const shownValue = secretField(el) ? (el.value ? '*' : '') : (el.value || '');
+    return (el.id || el.name || '') + '=' + shownValue + (el.checked ? ':1' : ':0');
+  });
+  return [root.innerHTML, ...shadows, vals.join('|'), window.scrollY].join('\n');
+}
+"""
+
+STATE_JS = "() => {" + _LIB + r"""
+  const els = all(document);
+  const any = test => els.some(el => test(el) && shown(el));
+  const attr = (el, name) => el.getAttribute(name) || '';
+  const cls = el => attr(el, 'class');
+  const button = n => n.matches('button, [role="button"], input[type="button"], input[type="submit"], a[href], [onclick]')
+    || getComputedStyle(n).cursor === 'pointer';
+  return {
+    cookie_banner: any(el => ['fixed', 'sticky'].includes(getComputedStyle(el).position)
+      && /cookie|consent|privacy/i.test(el.innerText || '') && (el.innerText || '').length < 1500 && all(el).some(button)),
+    modal: any(el => el.matches('[role="dialog"][aria-modal="true"], dialog[open], [role="alertdialog"]')),
+    // a "new password" or "confirm password" box is a sign-up or change form, not a login wall
+    login: any(el => el.matches('input[type="password"]') && attr(el, 'autocomplete') !== 'new-password'
+      && !/new|confirm|repeat/i.test([attr(el, 'name'), attr(el, 'placeholder'), attr(el, 'aria-label')].join(' '))),
+    captcha: any(el => (el.tagName === 'IFRAME' && /captcha|turnstile/i.test(attr(el, 'src') + ' ' + attr(el, 'title')))
+      || /captcha/i.test(el.id + ' ' + cls(el))) || /i.?m not a robot/i.test(document.body ? document.body.innerText : ''),
+    loading: any(el => el.matches('[aria-busy="true"], [role="progressbar"]') || /(^|[\s_-])(spinner|loader|loading)([\s_-]|$)/i.test(cls(el))),
+    toast: any(el => (el.matches('[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])') || /toast|snackbar/i.test(cls(el)))
+      && !!(el.innerText || '').trim()),
+  };
+}
+"""
+
+# Headings, then the main content (else the body without its chrome); table rows as "cell | cell".
+SUMMARY_JS = "() => {" + _LIB + r"""
+  if (!document.body) return '';
+  const CHROME = 'nav, header, footer, aside, [role="navigation"], [role="banner"], [role="contentinfo"]';
+  const SKIP = 'script, style, noscript, template, textarea, select, [data-agent-secret="1"]';
+  const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
+  const heads = all(document).filter(el => el.matches('h1, h2, h3') && shown(el) && !closestUp(el, 'nav, footer, aside'))
+    .map(el => clean(el.innerText));
+  const main = document.querySelector('main, [role="main"]') || document.querySelector('article');
+  const parts = [];
+  let size = 0;
+  const walk = node => {
+    if (size > 4000) return;
+    if (node.nodeType === 3) { const t = clean(node.textContent); if (t) { parts.push(t); size += t.length; } return; }
+    if (node.nodeType !== 1 || node.matches(SKIP) || (!main && node.matches(CHROME)) || node.matches('h1, h2, h3')) return;
+    if (getComputedStyle(node).display !== 'contents' && !seen(node)) return;
+    if (node.tagName === 'TR') {
+      const row = [...node.cells].filter(seen).map(c => clean(c.innerText)).join(' | ');
+      parts.push(row); size += row.length; return;
+    }
+    for (const child of (node.shadowRoot || node).childNodes) walk(child);
+    if (node.tagName === 'SLOT') for (const child of node.assignedNodes()) walk(child);
+  };
+  walk(main || document.body);
+  return clean(heads.concat(parts).join(' ')).slice(0, 4000);
+}
+"""
+
+# Run on an iframe element: is it something a person can see, and where does its content start inside its box?
+FRAME_JS = "(f) => {" + _LIB + r"""
+  const s = getComputedStyle(f);
+  return {seen: seen(f), left: f.clientLeft + parseFloat(s.paddingLeft), top: f.clientTop + parseFloat(s.paddingTop)};
+}
+"""
+
+# Run on a top-level iframe element with points in the main viewport: is something of the main page over each one?
+COVERED_JS = r"""
+(f, points) => points.map(([x, y]) => { const hit = f.ownerDocument.elementFromPoint(x, y); return !!hit && hit !== f; })
+"""

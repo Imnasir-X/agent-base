@@ -1,0 +1,904 @@
+{
+ "clickable_divs.html": {
+  "targets": {
+   "save": {
+    "words": [
+     "save",
+     "recipe"
+    ],
+    "covered": false
+   },
+   "share": {
+    "words": [
+     "share"
+    ],
+    "covered": false
+   },
+   "card": {
+    "words": [
+     "mushroom",
+     "soup"
+    ],
+    "covered": false
+   },
+   "print": {
+    "words": [
+     "print"
+    ],
+    "covered": false
+   },
+   "native": {
+    "words": [
+     "shopping",
+     "list"
+    ],
+    "covered": false
+   },
+   "link": {
+    "words": [
+     "method"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "invisible"
+  ],
+  "states": [],
+  "summary_has": [
+   "risotto",
+   "parmesan",
+   "thirty minutes"
+  ],
+  "summary_not": [
+   "careers",
+   "press kit",
+   "investor relations",
+   "sitemap",
+   "copyright"
+  ]
+ },
+ "custom_dropdown.html": {
+  "targets": {
+   "trigger": {
+    "words": [
+     "country"
+    ],
+    "covered": false
+   },
+   "canada": {
+    "words": [
+     "canada"
+    ],
+    "covered": false
+   },
+   "brazil": {
+    "words": [
+     "brazil"
+    ],
+    "covered": false
+   },
+   "japan": {
+    "words": [
+     "japan"
+    ],
+    "covered": false
+   },
+   "continue": {
+    "words": [
+     "continue"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "ghost"
+  ],
+  "states": []
+ },
+ "combobox.html": {
+  "targets": {
+   "combo": {
+    "words": [
+     "cabin"
+    ],
+    "covered": false
+   },
+   "economy": {
+    "words": [
+     "economy"
+    ],
+    "covered": false
+   },
+   "premium": {
+    "words": [
+     "premium"
+    ],
+    "covered": false
+   },
+   "business": {
+    "words": [
+     "business"
+    ],
+    "covered": false
+   },
+   "from": {
+    "words": [
+     "departure"
+    ],
+    "covered": false
+   },
+   "to": {
+    "words": [
+     "arrival"
+    ],
+    "covered": false
+   },
+   "search": {
+    "words": [
+     "search"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": []
+ },
+ "switches.html": {
+  "targets": {
+   "email": {
+    "words": [
+     "email"
+    ],
+    "covered": false
+   },
+   "push": {
+    "words": [
+     "push"
+    ],
+    "covered": false
+   },
+   "digest": {
+    "words": [
+     "digest"
+    ],
+    "covered": false
+   },
+   "terms": {
+    "words": [
+     "marketing"
+    ],
+    "covered": false
+   },
+   "save": {
+    "words": [
+     "save",
+     "preferences"
+    ],
+    "covered": false
+   },
+   "newpass": {
+    "words": [
+     "new",
+     "password"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": []
+ },
+ "menu.html": {
+  "targets": {
+   "file": {
+    "words": [
+     "file"
+    ],
+    "covered": false
+   },
+   "rename": {
+    "words": [
+     "rename"
+    ],
+    "covered": false
+   },
+   "duplicate": {
+    "words": [
+     "duplicate"
+    ],
+    "covered": false
+   },
+   "download": {
+    "words": [
+     "download"
+    ],
+    "covered": false
+   },
+   "trash": {
+    "words": [
+     "trash"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "inert"
+  ],
+  "states": []
+ },
+ "tabs.html": {
+  "targets": {
+   "overview": {
+    "words": [
+     "overview"
+    ],
+    "covered": false
+   },
+   "specs": {
+    "words": [
+     "specifications"
+    ],
+    "covered": false
+   },
+   "reviews": {
+    "words": [
+     "reviews"
+    ],
+    "covered": false
+   },
+   "buy": {
+    "words": [
+     "add",
+     "to",
+     "cart"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [],
+  "summary_has": [
+   "trailhead",
+   "ripstop",
+   "moss green",
+   "$149"
+  ],
+  "summary_not": [
+   "careers",
+   "press kit",
+   "investor relations",
+   "sitemap",
+   "copyright"
+  ]
+ },
+ "icon_buttons.html": {
+  "targets": {
+   "search": {
+    "words": [
+     "search"
+    ],
+    "covered": false
+   },
+   "archive": {
+    "words": [
+     "archive"
+    ],
+    "covered": false
+   },
+   "delete": {
+    "words": [
+     "delete"
+    ],
+    "covered": false
+   },
+   "compose": {
+    "words": [
+     "compose"
+    ],
+    "covered": false
+   },
+   "help": {
+    "words": [
+     "help"
+    ],
+    "covered": false
+   },
+   "home": {
+    "words": [
+     "home"
+    ],
+    "covered": false
+   },
+   "refresh": {
+    "words": [
+     "refresh"
+    ],
+    "covered": false
+   },
+   "snooze": {
+    "words": [
+     "snooze"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": []
+ },
+ "labelled.html": {
+  "targets": {
+   "name": {
+    "words": [
+     "display",
+     "name"
+    ],
+    "covered": false
+   },
+   "bio": {
+    "words": [
+     "biography"
+    ],
+    "covered": false
+   },
+   "site": {
+    "words": [
+     "website"
+    ],
+    "covered": false
+   },
+   "zone": {
+    "words": [
+     "time",
+     "zone"
+    ],
+    "covered": false
+   },
+   "avatar": {
+    "words": [
+     "avatar"
+    ],
+    "covered": false
+   },
+   "save": {
+    "words": [
+     "save"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "skip"
+  ],
+  "states": []
+ },
+ "shadow_dom.html": {
+  "targets": {
+   "native": {
+    "words": [
+     "invoices"
+    ],
+    "covered": false
+   },
+   "upgrade": {
+    "words": [
+     "upgrade"
+    ],
+    "covered": false
+   },
+   "cancel": {
+    "words": [
+     "cancel",
+     "plan"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": []
+ },
+ "iframe_login.html": {
+  "targets": {
+   "email": {
+    "words": [
+     "email"
+    ],
+    "covered": false
+   },
+   "password": {
+    "words": [
+     "password"
+    ],
+    "covered": false
+   },
+   "signin": {
+    "words": [
+     "sign",
+     "in"
+    ],
+    "covered": false
+   },
+   "forgot": {
+    "words": [
+     "forgot"
+    ],
+    "covered": false
+   },
+   "contact": {
+    "words": [
+     "contact",
+     "support"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "login"
+  ]
+ },
+ "cookie_banner.html": {
+  "targets": {
+   "share": {
+    "words": [
+     "share"
+    ],
+    "covered": false
+   },
+   "subscribe": {
+    "words": [
+     "subscribe"
+    ],
+    "covered": true
+   },
+   "accept": {
+    "words": [
+     "accept"
+    ],
+    "covered": false
+   },
+   "reject": {
+    "words": [
+     "reject"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "cookie_banner"
+  ],
+  "summary_has": [
+   "tram line",
+   "harbour",
+   "university"
+  ],
+  "summary_not": [
+   "careers",
+   "press kit",
+   "investor relations",
+   "sitemap",
+   "copyright"
+  ]
+ },
+ "modal.html": {
+  "targets": {
+   "newtask": {
+    "words": [
+     "new",
+     "task"
+    ],
+    "covered": true
+   },
+   "email": {
+    "words": [
+     "email"
+    ],
+    "covered": false
+   },
+   "send": {
+    "words": [
+     "send",
+     "invite"
+    ],
+    "covered": false
+   },
+   "close": {
+    "words": [
+     "close"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "modal"
+  ]
+ },
+ "sticky_header.html": {
+  "targets": {
+   "menu": {
+    "words": [
+     "menu"
+    ],
+    "covered": false
+   },
+   "brand": {
+    "words": [
+     "handbook"
+    ],
+    "covered": false
+   },
+   "leave": {
+    "words": [
+     "leave",
+     "policy"
+    ],
+    "covered": true
+   },
+   "expenses": {
+    "words": [
+     "expense"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": []
+ },
+ "below_fold.html": {
+  "targets": {
+   "privacy": {
+    "words": [
+     "privacy"
+    ],
+    "covered": false
+   },
+   "agree": {
+    "words": [
+     "agree"
+    ],
+    "covered": false
+   },
+   "accept": {
+    "words": [
+     "accept"
+    ],
+    "covered": false
+   },
+   "decline": {
+    "words": [
+     "decline"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [],
+  "summary_has": [
+   "terms of service",
+   "licensee"
+  ],
+  "summary_not": [
+   "careers",
+   "press kit",
+   "investor relations",
+   "sitemap",
+   "copyright"
+  ]
+ },
+ "date_picker.html": {
+  "targets": {
+   "prev": {
+    "words": [
+     "previous"
+    ],
+    "covered": false
+   },
+   "next": {
+    "words": [
+     "next"
+    ],
+    "covered": false
+   },
+   "day3": {
+    "words": [
+     "3"
+    ],
+    "covered": false
+   },
+   "day14": {
+    "words": [
+     "14"
+    ],
+    "covered": false
+   },
+   "day27": {
+    "words": [
+     "27"
+    ],
+    "covered": false
+   },
+   "book": {
+    "words": [
+     "book"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "padding_day"
+  ],
+  "states": []
+ },
+ "table_actions.html": {
+  "targets": {
+   "view101": {
+    "words": [
+     "view",
+     "101"
+    ],
+    "covered": false
+   },
+   "refund101": {
+    "words": [
+     "refund",
+     "101"
+    ],
+    "covered": false
+   },
+   "view102": {
+    "words": [
+     "view",
+     "102"
+    ],
+    "covered": false
+   },
+   "refund102": {
+    "words": [
+     "refund",
+     "102"
+    ],
+    "covered": false
+   },
+   "view103": {
+    "words": [
+     "view",
+     "103"
+    ],
+    "covered": false
+   },
+   "refund103": {
+    "words": [
+     "refund",
+     "103"
+    ],
+    "covered": false
+   },
+   "export": {
+    "words": [
+     "export"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [],
+  "summary_has": [
+   "invoices",
+   "nadia cole",
+   "$95",
+   "li wen"
+  ],
+  "summary_not": [
+   "careers",
+   "press kit",
+   "investor relations",
+   "sitemap",
+   "copyright"
+  ]
+ },
+ "editor.html": {
+  "targets": {
+   "bold": {
+    "words": [
+     "bold"
+    ],
+    "covered": false
+   },
+   "italic": {
+    "words": [
+     "italic"
+    ],
+    "covered": false
+   },
+   "body": {
+    "words": [
+     "note",
+     "body"
+    ],
+    "covered": false
+   },
+   "title": {
+    "words": [
+     "note",
+     "title"
+    ],
+    "covered": false
+   },
+   "publish": {
+    "words": [
+     "publish"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": []
+ },
+ "tabindex_summary.html": {
+  "targets": {
+   "returns": {
+    "words": [
+     "returns"
+    ],
+    "covered": false
+   },
+   "delivery": {
+    "words": [
+     "order",
+     "arrive"
+    ],
+    "covered": false
+   },
+   "chat": {
+    "words": [
+     "live",
+     "chat"
+    ],
+    "covered": false
+   },
+   "call": {
+    "words": [
+     "phone",
+     "call"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [
+   "focus_trap"
+  ],
+  "states": []
+ },
+ "loading.html": {
+  "targets": {
+   "cancel": {
+    "words": [
+     "cancel"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "loading"
+  ]
+ },
+ "toast.html": {
+  "targets": {
+   "add": {
+    "words": [
+     "add",
+     "contact"
+    ],
+    "covered": false
+   },
+   "undo": {
+    "words": [
+     "undo"
+    ],
+    "covered": false
+   },
+   "dismiss": {
+    "words": [
+     "dismiss"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "toast"
+  ]
+ },
+ "captcha.html": {
+  "targets": {
+   "robot": {
+    "words": [
+     "robot"
+    ],
+    "covered": false
+   },
+   "verify": {
+    "words": [
+     "verify"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "captcha"
+  ]
+ },
+ "login_wall.html": {
+  "targets": {
+   "email": {
+    "words": [
+     "email"
+    ],
+    "covered": false
+   },
+   "password": {
+    "words": [
+     "password"
+    ],
+    "covered": false
+   },
+   "signin": {
+    "words": [
+     "sign",
+     "in"
+    ],
+    "covered": false
+   },
+   "sso": {
+    "words": [
+     "single",
+     "sign-on"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "login"
+  ]
+ },
+ "login_cookie.html": {
+  "targets": {
+   "member": {
+    "words": [
+     "member",
+     "number"
+    ],
+    "covered": false
+   },
+   "pin": {
+    "words": [
+     "pin"
+    ],
+    "covered": false
+   },
+   "signin": {
+    "words": [
+     "sign",
+     "in"
+    ],
+    "covered": false
+   },
+   "ok": {
+    "words": [
+     "got",
+     "it"
+    ],
+    "covered": false
+   }
+  },
+  "decoys": [],
+  "states": [
+   "login",
+   "cookie_banner"
+  ]
+ }
+}

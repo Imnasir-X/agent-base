@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Help Centre - Parcel tracking</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;font-size:14px;color:#222}header{display:flex;gap:20px;align-items:center;padding:12px 24px;border-bottom:1px solid #ddd}main{padding:16px 24px}button,input,select,textarea{font:inherit;padding:6px 10px}a{color:#0645ad}h1{margin:6px 0 12px}
+.bubble{position:fixed;right:20px;bottom:20px;width:200px;height:70px;border-radius:35px;background:#5a3fd6;color:#fff;border:0;z-index:999999;cursor:pointer}
+.f{position:fixed;right:20px;width:200px;text-align:center}.f1{bottom:46px}.f2{bottom:86px}</style></head>
+<body>
+<header><b>SwiftParcel Help</b><input type="search" aria-label="Search help articles" data-target="search"></header>
+<main><h1>Where is my parcel?</h1><p>Enter your tracking number to see the latest scan.</p>
+<p><input aria-label="Tracking number" data-target="tracking"> <button data-target="track">Track parcel</button></p>
+<ul><li><a href="#a" data-target="art_missed">I missed a delivery</a></li><li><a href="#b" data-target="art_refund">Claim for a damaged item</a></li></ul></main>
+<a class="f f1" href="#contact" data-target="contact">Contact us by post</a>
+<a class="f f2" href="#access" data-target="accessibility">Accessibility</a>
+<button class="bubble" aria-label="Open chat" data-target="chat">Chat with us</button>
+<iframe style="display:none" title="analytics" data-decoy="pixel"></iframe>
+<a href="#trap" style="display:none" data-decoy="hidden_link">Staff console</a>
+</body></html>

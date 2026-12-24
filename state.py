@@ -29,6 +29,8 @@ class TaskState:
     step_turns: int = 0  # turns spent on the active step
     plan_version: int = 0
     plan_source: str = ""
+    handoffs: dict = field(default_factory=dict)  # "blocker|page" -> {asks, reply}, from "handoff" events
+    handoff_open: str = ""  # the handoff question waiting for its reply
 
     @classmethod
     def new(cls, task: str, model_name: str = "") -> "TaskState":

@@ -36,7 +36,7 @@ def make_plan(task: str, snapshot, settings):
         import plan_model
         return plan_model.make(task, snapshot)
     import plan_rules
-    return plan_rules.make(task)
+    return plan_rules.make(task, getattr(snapshot, "url", ""))
 
 
 def start(episode, snapshot) -> None:

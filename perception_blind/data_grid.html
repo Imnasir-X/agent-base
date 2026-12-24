@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Invoices</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;font-size:14px;color:#222}header{display:flex;gap:20px;align-items:center;padding:12px 24px;border-bottom:1px solid #ddd}main{padding:16px 24px}button,input,select,textarea{font:inherit;padding:6px 10px}a{color:#0645ad}h1{margin:6px 0 12px}
+.r{display:grid;grid-template-columns:30px 140px 220px 120px 40px;align-items:center;padding:8px;border-bottom:1px solid #eee}
+.cb{width:16px;height:16px;border:2px solid #666;cursor:pointer}.bulk{visibility:hidden}.menu{display:none}</style></head>
+<body>
+<header><b>Ledgerly</b><input aria-label="Filter invoices" placeholder="Filter..." data-target="filter"><button data-target="new_invoice">New invoice</button></header>
+<main><h1>Invoices</h1><div class="bulk"><button data-decoy="bulk_delete">Delete selected</button></div>
+<div role="grid"><div class="r" role="row"><div role="checkbox" aria-checked="false" tabindex="0" class="cb" aria-label="Select all rows" data-target="check_all"></div>
+<b>Number</b><b>Client</b><b>Amount</b><span></span></div><div class="r" role="row"><div role="checkbox" aria-checked="false" tabindex="0" class="cb" aria-label="Select INV-1041" data-target="check_1"></div><span>INV-1041</span><span>Acme Ltd</span><span>&euro;310.00</span><button class="k" aria-label="More actions for INV-1041" aria-haspopup="menu" data-target="kebab_1">&#8942;</button></div><div class="r" role="row"><div role="checkbox" aria-checked="false" tabindex="0" class="cb" aria-label="Select INV-1042" data-target="check_2"></div><span>INV-1042</span><span>Birch & Sons</span><span>&euro;620.00</span><button class="k" aria-label="More actions for INV-1042" aria-haspopup="menu" data-target="kebab_2">&#8942;</button></div><div class="r" role="row"><div role="checkbox" aria-checked="false" tabindex="0" class="cb" aria-label="Select INV-1043" data-target="check_3"></div><span>INV-1043</span><span>Cobalt GmbH</span><span>&euro;930.00</span><button class="k" aria-label="More actions for INV-1043" aria-haspopup="menu" data-target="kebab_3">&#8942;</button></div></div>
+<ul class="menu" role="menu"><li role="menuitem" data-decoy="menu_void">Void invoice</li></ul></main>
+</body></html>

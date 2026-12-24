@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Book a stay</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;font-size:14px;color:#222}header{display:flex;gap:20px;align-items:center;padding:12px 24px;border-bottom:1px solid #ddd}main{padding:16px 24px}button,input,select,textarea{font:inherit;padding:6px 10px}a{color:#0645ad}h1{margin:6px 0 12px}
+date-field{display:inline-block;vertical-align:bottom}.bar{display:flex;gap:14px;align-items:flex-end}</style></head>
+<body>
+<header><b>Staywell</b><a href="#trips" data-target="trips">My trips</a><button data-target="currency">GBP</button></header>
+<main><h1>Find your next stay</h1><div class="bar">
+<label>Destination<br><input data-target="destination" placeholder="Where to?"></label>
+<date-field label="Check-in" key="in"></date-field><date-field label="Check-out" key="out"></date-field>
+<label>Guests<br><input type="number" value="2" min="1" data-target="guests"></label>
+<button data-target="search">Search stays</button></div></main>
+<script>
+customElements.define('date-field', class extends HTMLElement {
+  connectedCallback() {
+    const k = this.getAttribute('key'), l = this.getAttribute('label');
+    this.attachShadow({mode: 'open'}).innerHTML =
+      `<style>.h{display:none}input,button{font:inherit;padding:6px}</style><label for="d">${l}</label><br>` +
+      `<input id="d" placeholder="DD/MM/YYYY" data-target="date_${k}">` +
+      `<button aria-label="Open ${l} calendar" data-target="cal_${k}">&#128197;</button>` +
+      `<div class="h"><button data-decoy="prev_${k}">Previous month</button></div>`;
+  }
+});
+</script>
+</body></html>

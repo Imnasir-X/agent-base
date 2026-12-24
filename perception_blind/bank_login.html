@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Northbank Online Banking</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;font-size:14px;color:#222}header{display:flex;gap:20px;align-items:center;padding:12px 24px;border-bottom:1px solid #ddd}main{padding:16px 24px}button,input,select,textarea{font:inherit;padding:6px 10px}a{color:#0645ad}h1{margin:6px 0 12px}
+.box{width:360px;margin:30px auto;border:1px solid #ccc;padding:20px}iframe{border:0;width:100%;height:120px}</style></head>
+<body>
+<header><b>Northbank</b><a href="#help" data-target="help">Help centre</a></header>
+<div class="box"><h1>Log in to online banking</h1>
+<label for="u">Username</label><br><input id="u" data-target="username" autocomplete="username">
+<iframe src="_bank_frame.html" title="Secure password entry"></iframe>
+<label><input type="checkbox" data-target="remember"> Remember my username</label>
+<p><a href="#f" data-target="forgot">Forgotten your details?</a></p>
+<p><a href="#r" data-target="register">Register for online banking</a></p>
+<input type="hidden" name="csrf" value="tok9931" data-decoy="csrf"></div>
+</body></html>

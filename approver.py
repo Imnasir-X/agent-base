@@ -1,9 +1,10 @@
 """Risk rules and the human approval channel. safety.py is the one caller in the loop.
 
-Typing and reading are free. A commit needs approval: submit, Enter, a pay
-or delete word, a Bangla pay label, a button inside a delete or pay dialog,
-a site-flagged element, or a click whose target the snapshot does not hold
-(fail closed). Eval mode returns False and does not read stdin.
+Typing and reading are free, and so is Enter in a search box (a GET form's field, or
+a searchbox outside any form). A commit needs approval: submit, Enter, a pay or delete
+word, a Bangla pay label, a button inside a delete or pay dialog, a custom widget (div,
+span, li ...) inside a form that posts, a site-flagged element, or a click whose target
+the snapshot does not hold (fail closed). Eval mode returns False and does not read stdin.
 """
 import os
 
@@ -12,6 +13,16 @@ _WORDS = ("checkout", "pay", "payment", "delete", "send", "buy", "purchase", "su
 _PHRASES = ("place order", "buy now", "submit order", "confirm order")
 _BANG = ("পেমেন্ট", "মুছ", "কিনুন", "অর্ডার")
 _DANGER = ("delete", "pay", "payment", "checkout", "buy", "purchase", "order", "refund")
+
+
+NATIVE = ("a", "button", "input", "select", "textarea", "option", "label", "summary")
+
+
+def _search_box(el: dict) -> bool:
+    """A field whose Enter only searches: a GET form's field, or a searchbox outside any form. Never a flagged one."""
+    if not el or el.get("requires_approval") or el.get("masked") or _danger(f"{el.get('context') or ''} {el.get('form_action') or ''}"):
+        return False
+    return bool(el.get("search")) or (el.get("role") == "searchbox" and not el.get("in_form"))
 
 
 def _el(observation, eid) -> dict:
@@ -52,6 +63,8 @@ def is_risky(actions, observation) -> bool:
     for action in actions:
         params = action.params or {}
         if action.type in ("type", "fill_secret") and params.get("submit"):
+            if action.type == "type" and _search_box(_el(observation, params.get("id"))):
+                continue  # Enter in a search box runs a search: reading, not a commit
             return True
         if action.type == "composite":
             if _composite_risky(action, observation):
@@ -70,6 +83,8 @@ def is_risky(actions, observation) -> bool:
             return True  # fail closed: a target the snapshot does not hold, or a site-flagged one
         if el.get("submit"):
             return True
+        if el.get("in_form") and not el.get("search") and el.get("tag") not in NATIVE:
+            return True  # a custom widget (div, span, li) inside a form that posts may submit it: ask
         blob = _blob(action, el)
         if _words(blob):
             return True

@@ -1,0 +1,57 @@
+{
+  "/shop": {
+    "notes": [
+      "Top menu: 'Dashboard', 'Orders', 'Customers', 'Products'.",
+      "The orders list shows 10 per page, newest first: use the search box (order number or customer) and its button or 'Filter'; do not page.",
+      "The Status list on the orders page filters by status (press 'Filter'); the line above the table gives the number of orders.",
+      "Open an order by its number; its page shows status, total, customer note, internal notes and a link to its customer.",
+      "Order actions: 'Mark as paid', 'Mark as shipped', 'Mark as overdue' (only the allowed ones show), 'Add note' under Internal note.",
+      "Refunds: on the order page open 'Refund order', then press 'Confirm refund'; this cannot be undone.",
+      "Customer pages are reached from the 'Customers' list or its search; edit the fields and press 'Save customer'.",
+      "The customers list shows name, email and city; the phone number is on the customer page, with their orders.",
+      "Product pages are reached from the 'Products' list or its search; the list shows category, price and stock.",
+      "Edit a product on its page and press 'Save product'; to remove it open 'Delete product', then press 'Delete product' to confirm.",
+      "New product: 'Add product' on the Products page, fill Name, Category, Price, Stock, then press 'Create product'."
+    ],
+    "reach": {"order": "Orders", "customer": "Customers", "product": "Products"},
+    "verbs": [
+      {"words": "refund|money back", "on": "order", "do": [["link", "Refund order"], ["press", "Confirm refund"]]},
+      {"words": "ship|shipped|dispatch|dispatched", "on": "order", "do": [["press", "Mark as shipped"]]},
+      {"words": "paid", "on": "order", "do": [["press", "Mark as paid"]]},
+      {"words": "overdue", "on": "order", "do": [["press", "Mark as overdue"]]},
+      {"words": "note", "on": "order", "do": [["fill", "Internal note", "text"], ["press", "Add note"]]},
+      {"words": "delete|remove|discontinued|discontinue|stopped selling", "on": "product",
+       "do": [["link", "Delete product"], ["press", "Delete product"]]}
+    ],
+    "create": {"words": "(add|create|list) (a |an )?(new )?product|new product", "open": "Products", "link": "Add product",
+               "fields": ["name", "category", "price", "stock"], "press": "Create product"},
+    "fields": {
+      "phone": {"words": "phone|telephone", "on": "customer", "label": "Phone", "page": true, "value": "(\\+[\\d ()-]{6,}\\d)"},
+      "city": {"words": "city|lives?|moved", "on": "customer", "label": "City",
+               "value": "(?:\\bto|\\bin|city is|city:) ([A-Z][a-z]+)"},
+      "email": {"words": "email address|e-mail address", "on": "customer", "label": "Email", "value": "([\\w.+-]+@[\\w.-]+\\w)"},
+      "price": {"words": "price|costs?", "on": "product", "label": "Price", "value": "\\$ ?(\\d+(?:\\.\\d+)?)"},
+      "stock": {"words": "stock|counted|units", "on": "product", "label": "Stock",
+                "value": "(?:counted|have|stock of .*? to|stock to|stock is|stock) (\\d+)"},
+      "orders": {"words": "orders", "on": "customer", "page": true},
+      "category": {"words": "category", "on": "product", "label": "Category", "value": "category (?:to )?([A-Z][a-z]+)"}
+    },
+    "save": {"customer": "Save customer", "product": "Save product"}
+  },
+  "/mail": {
+    "notes": [
+      "Folders in the top menu: Inbox, Archive, Sent, Trash, and 'Compose'.",
+      "Open an email from its folder list by subject; each folder has a search box.",
+      "An opened email has 'Reply', 'Forward', 'Archive', 'Delete' and 'Move'; 'Delete' moves it to Trash.",
+      "Reply or forward: open the email, press 'Reply' or 'Forward', fill To or Message, then press 'Send'."
+    ],
+    "verbs": [
+      {"words": "forward|send on|pass on|pass", "on": "email",
+       "do": [["link", "Forward"], ["fill", "To", "address"], ["press", "Send"]]},
+      {"words": "reply|respond|write back|answer", "on": "email",
+       "do": [["link", "Reply"], ["fill", "Message", "text"], ["press", "Send"]]},
+      {"words": "archive", "on": "email", "do": [["press", "Archive"]]},
+      {"words": "delete|trash|bin|remove", "on": "email", "do": [["press", "Delete"]]}
+    ]
+  }
+}

@@ -1,10 +1,9 @@
 """The turn loop of the architecture (ARCHITECTURE.md). No Playwright or model imports.
 
 One turn, stage by stage (the page and the policy are passed in):
-  1-2 observe -> Snapshot            3 guard, every turn, after the snapshot
-  4-5 context_builder -> ModelView   6 the policy proposes   7 validate
-  8 ground on the Snapshot           9 safety on the Snapshot: allow | ask | deny
-  10 execute (stop after a navigation)  11 verify            12 progress -> next step
+  1-2 observe -> Snapshot            3 guard, then handoff (the page needs the person), every turn
+  4-5 context_builder -> ModelView   6 the policy proposes   7 validate   8 ground on the Snapshot
+  9 safety on the Snapshot: allow | ask | deny   10 execute (stop after a navigation)   11 verify   12 progress
 Every stage appends events through episode.emit; the reducer is the only writer of state; the status machine decides.
 """
 import time
@@ -12,6 +11,7 @@ import uuid
 
 import feedback_hooks as hooks
 import guard
+import handoff_rules
 import human
 import planner
 import progress
@@ -54,6 +54,8 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
         record_intent(episode, turn_id, snap, [], None)
         record_outcome(episode, turn_id, [], started, 0, stop, None, None)
         episode.move(STOPPED, stop)
+        return
+    if handoff_rules.hand_over(episode, snap, answerer):
         return
     if episode.state.hints is None:
         episode.emit("context", hints=planner.context(episode.state.task, snap.url))
@@ -120,12 +122,10 @@ def _next(episode, page, snap, actions, results, error, goal) -> None:
     decision = progress.decide(episode.state, actions, results, error, episode.settings)
     if decision.kind == "complete":
         episode.move(COMPLETED, decision.reason, goal=goal or ("plan_verified" if decision.reason == "plan_done" else "unverified"))
-    elif decision.reason == "step_budget" and not planner.revise(episode, snap, decision.reason):
+    elif decision.reason == "step_budget" and not planner.revise(episode, observe(page), decision.reason):  # the page as it is now
         episode.move(STOPPED, "plan_failed")
-    elif decision.kind == "stop":
-        episode.move(STOPPED, decision.reason)
-    elif decision.kind == "wait":
-        episode.move(WAITING, decision.reason)
+    elif decision.kind in ("stop", "wait"):
+        episode.move(STOPPED if decision.kind == "stop" else WAITING, decision.reason)
     else:
         episode.emit("progress", next=decision.kind, reason=decision.reason)
         if decision.reason == "done_without_progress":

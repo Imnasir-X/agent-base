@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Profile form</title>
+<style>body{font-family:sans-serif;margin:0;padding:16px;color:#222}
+.btn{display:inline-block;padding:8px 14px;border:1px solid #888;border-radius:6px;background:#f2f2f2;cursor:pointer;margin:4px}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0;max-width:640px}
+input,select,textarea,button{font-size:14px;padding:6px;margin:4px}
+.ico{width:36px;height:36px;padding:6px;margin:4px;border:1px solid #888;border-radius:6px;background:#fff}
+nav,footer{color:#666;font-size:13px;padding:6px 0}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 12px}
+</style></head>
+<body>
+
+<h2 id="t">Edit profile</h2>
+<p id="n">Display name</p><input aria-labelledby="n" data-target="name">
+<p id="b">Biography</p><textarea aria-labelledby="b" data-target="bio"></textarea>
+<p><input placeholder="Website address" data-target="site"></p>
+<p><label>Time zone <select data-target="zone"><option>UTC</option><option>CET</option></select></label></p>
+<span id="u1">Upload</span> <span id="u2">new avatar</span>
+<button class="ico" aria-labelledby="u1 u2" data-target="avatar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#444"/></svg></button>
+<button data-target="save">Save profile</button>
+<a href="#main" style="position:absolute;left:-9999px" data-decoy="skip">Skip to main content</a>
+
+</body></html>
