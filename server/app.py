@@ -6,13 +6,14 @@ that header or ?token=<token>. Without it anyone on the network could drive your
   GET  /health                        no token; {"ok": true, "mode": "real" | "fake" | "sandbox"}
   GET  /dev                           no token; the dev console (it asks for the token)
   GET  /presets                       ready-made tasks: [{"id", "app", "task", "start_url", "scripted", "note"}]
-  GET  /proactive                     {"enabled", "clock", "mail", "shop", "beliefs": [{"confidence", "text"}]}
+  GET  /proactive                     {"enabled", "clock", "mail", "shop", "beliefs": [{"id", "confidence", "text"}]}
+  GET  /watches                       [{"id", "task", "start_url", "every_hours", "status", "last_run", "created", "seen"}]
   GET  /tasks                         newest first
   POST /tasks       {"task", "start_url"?}  -> the task record (same as WebSocket start)
   GET  /tasks/{id}
   GET  /tasks/{id}/events?after=0     replay: every message after seq
   POST /tasks/{id}/stop
-  WS   /ws                            send start / approve / reject / answer / stop / resume; receive every task's messages
+  WS   /ws                            send any command of CONTRACT.md; receive every task's messages
 A start is answered {"type": "notice", "ok": true, "text": "started", "task_id", "client_ref"} before the task's
 first message; a refused command gets a notice with ok false (409 on REST) and never ends a task.
 """
@@ -35,7 +36,8 @@ class StartBody(BaseModel):
 CONSOLE = Path(__file__).resolve().parent / "static" / "dev.html"
 
 
-def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] | None = None, feed=None) -> FastAPI:
+def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] | None = None, feed=None,
+               watches=None) -> FastAPI:
     app = FastAPI(title="agent-base server", version="1")
 
     def check(authorization: str | None) -> None:
@@ -71,6 +73,11 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
     def proactive(authorization: str | None = Header(default=None)):
         check(authorization)
         return feed.info() if feed else {"enabled": False}
+
+    @app.get("/watches")
+    def watch_list(authorization: str | None = Header(default=None)):
+        check(authorization)
+        return watches.list() if watches else []
 
     @app.get("/tasks")
     def tasks(authorization: str | None = Header(default=None)):
@@ -114,7 +121,7 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
         sender = asyncio.create_task(pump(ws, outbox))
         try:
             while True:
-                await handle(await ws.receive_json(), outbox, hub, runner, feed)
+                await handle(await ws.receive_json(), outbox, hub, runner, feed, watches)
         except (WebSocketDisconnect, RuntimeError):
             pass
         finally:

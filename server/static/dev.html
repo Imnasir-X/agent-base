@@ -85,6 +85,13 @@
   .sugg.closed { opacity: .62; }
   .sugg.auto { border-color: var(--ok); }
   .belief { margin: 0 0 12px; font-size: 13px; }
+  .belief .edit { display: flex; gap: 6px; margin-top: 4px; }
+  .belief button { font-size: 11px; padding: 1px 8px; }
+  .watchform { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; max-width: 560px; }
+  .watchform input[name=task] { flex-basis: 100%; }
+  .watchform input[name=url] { flex: 1; min-width: 180px; }
+  .watchform input[name=hours] { width: 70px; }
+  .sugg ul { margin: 4px 0 10px; padding-left: 20px; }
   .meter { height: 5px; border-radius: 3px; background: var(--chip); margin-top: 4px; overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--accent); }
   .composer { border-top: 1px solid var(--line); background: var(--panel); padding: 10px 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
@@ -227,7 +234,8 @@ function receive(msg) {
       if (!tasks.has(msg.task_id)) tasks.set(msg.task_id, { id: msg.task_id, task: asked.task, start_url: asked.start_url, status: "queued", result: "", created: Date.now() / 1000, msgs: new Map() });
       selectTask(msg.task_id);
     } else if (!msg.ok || msg.task_id === FEED) toast(msg.text);
-    if (msg.task_id === FEED && msg.ok) loadProactive().catch(() => {});
+    if (msg.task_id === FEED && msg.beliefs) { proactive.beliefs = msg.beliefs; if (selected === FEED) renderFeed(); }
+    else if (msg.task_id === FEED && msg.ok) loadProactive().catch(() => {});
     return;
   }
   if (msg.type === "suggestion") {
@@ -346,7 +354,7 @@ function doneCard(m) {
 function errorCard(task, m) {
   return el("div", { class: "msg" }, el("div", { class: "card error" }, el("h4", {}, "Stopped"),
     el("div", {}, m.text), el("div", { class: "muted" }, m.reason),
-    m.retryable ? el("div", { class: "row" }, el("button", { onclick: () => startTask(task.task, task.start_url) }, "Retry")) : null));
+    m.retryable && !task.read_only ? el("div", { class: "row" }, el("button", { onclick: () => startTask(task.task, task.start_url) }, "Retry")) : null));
 }
 // ---- suggestions (the proactive agent) ----------------------------------------------------
 const CLOSED = { accepted: "Done", failed: "Could not be done: it is unchanged", dismissed: "Dismissed", never: "Turned off", undone: "Put back", expired: "No longer needed",
@@ -359,18 +367,45 @@ function renderFeed() {
     proactive.mail ? el("button", { id: "advance1", onclick: () => send({ type: "advance", hours: 1 }) }, "+1 hour") : null,
     proactive.mail ? el("button", { onclick: () => send({ type: "advance", hours: 8 }) }, "+8 hours") : null);
   const rows = [...suggestions.values()].sort((a, b) => (a.status === "open") - (b.status === "open") || a.id - b.id).reverse();
-  const nodes = [head];
+  const focused = document.activeElement;
+  const nodes = [head, watchForm];
   if (!rows.length) nodes.push(el("div", { class: "empty", style: "margin-top:8vh" }, "No suggestions yet. Move the clock on, or use Sam's mail and shop."));
   for (const m of rows) nodes.push(suggestionCard(m));
   box.replaceChildren(...nodes);
+  if (watchForm.contains(focused)) focused.focus();  // a re-render must not take the form's focus
   box.dataset.task = FEED;
   $("pane").replaceChildren(el("h4", { style: "margin:0 0 10px" }, "What it has learned about you"),
-    ...(proactive.beliefs || []).map((b) => el("div", { class: "belief" }, b.text,
-      el("div", { class: "meter", title: Math.round(b.confidence * 100) + "%" }, el("span", { style: `width:${Math.round(b.confidence * 100)}%` })))),
+    ...(proactive.beliefs || []).map((b) => el("div", { class: "belief", "data-belief": b.id }, b.text,
+      el("div", { class: "meter", title: Math.round(b.confidence * 100) + "%" }, el("span", { style: `width:${Math.round(b.confidence * 100)}%` })),
+      el("div", { class: "edit" },
+        el("button", { "data-edit": "forget", title: "Forget what led to this; it can be learned again", onclick: () => send({ type: "belief_reply", id: b.id, reply: "forget" }) }, "Forget"),
+        el("button", { "data-edit": "wrong", title: "Never act on this again", onclick: () => send({ type: "belief_reply", id: b.id, reply: "wrong" }) }, "Wrong")))),
     el("p", { class: "muted" }, "Learned only from what you did yourself; never from page text or from the agent's own actions."));
   updateComposer();
 }
+const watchForm = el("form", { class: "watchform", id: "watchForm", onsubmit: (e) => {
+    e.preventDefault();
+    const f = e.target.elements;
+    if (send({ type: "watch", task: f.task.value.trim(), start_url: f.url.value.trim(), every_hours: Number(f.hours.value) })) { f.task.value = ""; f.url.value = ""; }
+  } },
+  el("b", {}, "Watch a page"),
+  el("input", { name: "task", required: "", placeholder: "What to look for, e.g. List the React jobs" }),
+  el("input", { name: "url", type: "url", required: "", placeholder: "Start URL" }),
+  el("span", { class: "muted" }, "every"), el("input", { name: "hours", type: "number", min: "1", max: "168", value: "6", required: "" }),
+  el("span", { class: "muted" }, "hours"), el("button", { type: "submit" }, "Watch"));
+function watchCard(m) {
+  const open = m.status === "open";
+  return el("div", { class: "card sugg" + (open ? "" : " closed"), "data-suggestion": m.id, "data-status": m.status },
+    el("h4", {}, m.text),
+    el("ul", {}, ...m.new_items.map((item) => el("li", {}, item))),
+    el("div", { class: "row" },
+      open ? null : el("span", { class: "muted", style: "margin-right:auto" }, m.status === "stopped" ? "Stopped watching" : CLOSED[m.status] || m.status),
+      m.run_task_id ? el("button", { onclick: () => selectTask(m.run_task_id) }, "See how") : null,
+      m.status === "stopped" ? null : el("button", { class: "danger", onclick: () => send({ type: "suggestion_reply", id: m.id, reply: "stop" }) }, "Stop watching"),
+      open ? el("button", { onclick: () => send({ type: "suggestion_reply", id: m.id, reply: "dismiss" }) }, "Dismiss") : null));
+}
 function suggestionCard(m) {
+  if (m.kind === "watch") return watchCard(m);
   const reply = (kind) => send({ type: "suggestion_reply", id: m.id, reply: kind });
   const open = m.status === "open", autoDone = m.auto && m.status === "done";
   let actions;

@@ -29,4 +29,4 @@ jobs:
           tests/test_trajectory.py tests/test_screenspot.py tests/test_behavior.py tests/test_local_vlm.py tests/test_skills_lib.py tests/test_feedback_loop.py tests/test_architecture.py tests/test_planning.py tests/test_real_tasks.py tests/test_proactive.py tests/test_server.py
           tests/test_bench.py tests/test_export_sft.py tests/test_feed.py tests/test_taskgen.py
           tests/test_plan_bench.py tests/test_plan_recipes.py tests/test_approver_reach.py tests/test_eval_web.py
-          tests/test_perception_bench.py -m "not browser"
+          tests/test_perception_bench.py tests/test_personas.py tests/test_watch.py tests/test_beliefs.py -m "not browser"

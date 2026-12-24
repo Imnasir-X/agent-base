@@ -10,7 +10,8 @@ shop (in a normal browser tab) is evidence, the agent ticks when they act, and
 Each suggestion goes out as a "suggestion" message on the feed stream
 (task_id "suggestions"), and again whenever its status changes. The app
 answers with suggestion_reply: accept, dismiss, never, or undo (an automatic
-action is put back, as the person: the agent learns it was wrong). See CONTRACT.md.
+action is put back, as the person: the agent learns it was wrong), and edits
+what the agent believes with belief_reply: forget or wrong. See CONTRACT.md.
 
 Accept is carried out one of two ways:
   hands="gui"  the GUI agent does it in a real browser on Sam's world, as a task
@@ -112,8 +113,10 @@ class ProactiveFeed:
                 self.hub.publish(contract.message("suggestion", FEED, **card(self.agent, s, run)))
 
     def command(self, msg: dict) -> tuple[bool, str]:
-        """suggestion_reply or advance: (ok, text for the notice)."""
+        """suggestion_reply, belief_reply or advance: (ok, text for the notice)."""
         with self.lock:
+            if msg["type"] == "belief_reply":
+                return self._edit_belief(msg)
             if msg["type"] == "advance":
                 if self.day >= simulate.DAYS:
                     return False, "Sam's world has run out of days. Restart the server for a new one."
@@ -140,6 +143,17 @@ class ProactiveFeed:
             self._publish()
             return True, {"accept": "Done.", "dismiss": "Dismissed.", "never": "It will not suggest that again.",
                           "undo": "Put back."}[msg["reply"]]
+
+    def _edit_belief(self, msg: dict) -> tuple[bool, str]:
+        edit = self.agent.model.forget if msg["reply"] == "forget" else self.agent.model.wrong
+        key = edit(msg["id"])
+        if not key:
+            return False, "No such belief."
+        for s in self.agent.suggestions.values():
+            if s.prop == key and s.status == "open":
+                s.status = "expired"  # a card must not outlive the belief behind it
+        self._publish()
+        return True, "Forgotten." if msg["reply"] == "forget" else "Switched off."
 
     # the GUI agent as the hands -----------------------------------------------------
     def _start(self, s) -> tuple[bool, str]:
@@ -203,7 +217,7 @@ class ProactiveFeed:
         with self.lock:
             return {"enabled": True, "clock": self.store.clock, "mail": self.server.url("/mail"),
                     "shop": self.server.url("/shop"),
-                    "beliefs": [{"confidence": c, "text": t} for c, t in self.agent.model.beliefs(self.store.clock, 0.5)]}
+                    "beliefs": self.agent.model.beliefs(self.store.clock, 0.5, ids=True)}
 
     def close(self) -> None:
         self.stop_event.set()
@@ -225,9 +239,16 @@ class FakeFeed:
          "warning": ""},
     ]
 
+    BELIEFS = [
+        {"id": "fake-forward", "confidence": 0.86,
+         "text": "When an email from karim@supplier.example.com arrives, you forward it to finance@example.com."},
+        {"id": "fake-archive", "confidence": 0.95, "text": "When an email about 'newsletter' arrives, you archive it."},
+    ]
+
     def __init__(self, hub, submit=None):
         """submit: the fake runner's; then Do it plays a short fake task (status "running" with run_task_id) first."""
         self.hub, self.submit, self.runs = hub, submit, {}
+        self.beliefs = [dict(b) for b in self.BELIEFS]
         self.cards = {i + 1: {"id": i + 1, "clock": "2026-12-11 09:00", "run_task_id": "", **c} for i, c in enumerate(self.CARDS)}
         hub.open_feed()
         hub.observers.append(self._observe)
@@ -237,6 +258,12 @@ class FakeFeed:
     def command(self, msg: dict) -> tuple[bool, str]:
         if msg["type"] == "advance":
             return False, "The fake server has no world to advance. Use --apps."
+        if msg["type"] == "belief_reply":
+            kept = [b for b in self.beliefs if b["id"] != msg["id"]]
+            if len(kept) == len(self.beliefs):
+                return False, "No such belief."
+            self.beliefs = kept
+            return True, "Forgotten." if msg["reply"] == "forget" else "Switched off."
         c = self.cards.get(msg["id"])
         if not c:
             return False, "No such suggestion."
@@ -264,7 +291,7 @@ class FakeFeed:
 
     def info(self) -> dict:
         return {"enabled": True, "clock": "2026-12-11 09:00", "mail": "", "shop": "",
-                "beliefs": [{"confidence": c["confidence"], "text": c["why"]} for c in self.CARDS]}
+                "beliefs": [dict(b) for b in self.beliefs]}
 
     def close(self) -> None:
         pass

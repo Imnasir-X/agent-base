@@ -18,7 +18,6 @@ from PIL import Image, ImageDraw
 from server import contract
 from server.runner import jpeg
 
-
 PRESETS = [{"id": i, "app": "jobs", "task": t, "start_url": "", "scripted": True, "note": n} for i, t, n in (  # for the dev console
     ("fake_full", "Search React jobs on jobs.example.com", "a question, then an approval, then a result"),
     ("fake_quick", "quick search for Python jobs", "no question, no approval"),
@@ -49,6 +48,7 @@ class FakeRunner:
         self.hub = hub
         self.delay = float(os.environ.get("HARNESS_FAKE_DELAY", "0.8")) if delay is None else delay
         self.tasks: dict[str, dict] = {}
+        self.watch_runs: dict[str, int] = {}  # task text -> runs so far, so a watched list moves on
         self.lock = threading.Lock()
 
     def submit(self, record) -> None:
@@ -112,6 +112,10 @@ class FakeRunner:
                 return self._stop(tid)
             self._send(tid, "status", text=text)
             self._send(tid, "screenshot", image=frame(title, lines, step))
+        if record.read_only:  # a watch run: no question, no approval; the list moves on by one job each run
+            n = self.watch_runs[task] = self.watch_runs.get(task, 0) + 1
+            jobs = "\n".join(f"React Developer #{i} - Acme Ltd" for i in range(n, n + 3))
+            return self._send(tid, "done", result=jobs, verified=False) if self._pause(state) else self._stop(tid)
         city = "Dhaka"
         if "quick" not in words:
             self._send(tid, "question", id="q1", text="Which city should I search in?")
@@ -134,12 +138,11 @@ class FakeRunner:
             if msg["type"] == "reject":
                 return self._send(tid, "error", text="You rejected 'Search', so I stopped there.", reason="not_approved",
                                   retryable=True)
-        for text, lines in (("Reading results", ["React Developer - Acme Ltd", "Frontend Engineer - Beta Corp",
-                                                 "React Native Dev - Gamma"]),):
-            if not self._pause(state):
-                return self._stop(tid)
-            self._send(tid, "status", text=text)
-            self._send(tid, "screenshot", image=frame(f"3 jobs in {city}", lines, 0))
+        if not self._pause(state):
+            return self._stop(tid)
+        self._send(tid, "status", text="Reading results")
+        lines = ["React Developer - Acme Ltd", "Frontend Engineer - Beta Corp", "React Native Dev - Gamma"]
+        self._send(tid, "screenshot", image=frame(f"3 jobs in {city}", lines, 0))
         self._send(tid, "done", result=f"Found 3 jobs for '{topic}' in {city}: React Developer at Acme Ltd, "
                                        "Frontend Engineer at Beta Corp, React Native Dev at Gamma.", verified=False)
 

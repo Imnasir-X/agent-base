@@ -24,8 +24,10 @@ the person does with invoices.
 Counts decay with a half-life, so a changed habit (invoices now go to finance@)
 overtakes the old one within days. Dismissals lower a proposition for a week;
 "never" switches it off for good. Everything is plain JSON, so the person can
-read and edit what the agent believes about them.
+read and edit what the agent believes about them: forget drops a proposition's
+evidence (it can be learned again), wrong switches it off like "never".
 """
+import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -64,6 +66,11 @@ def cond_key(cond: dict) -> str:
 
 def action_key(verb: str, params: dict) -> str:
     return verb + "".join(f" {k}={v}" for k, v in sorted(params.items()))
+
+
+def belief_id(prop_key: str) -> str:
+    """A short id for a proposition, the same across restarts."""
+    return hashlib.sha256(prop_key.encode("utf-8")).hexdigest()[:12]
 
 
 @dataclass
@@ -186,14 +193,42 @@ class UserModel:
     def never(self, prop: Proposition) -> None:
         prop.disabled = True
 
-    def beliefs(self, now: str, floor: float = 0.3) -> list[tuple[float, str]]:
-        """What the agent believes, for the person to read: the most confident condition per action."""
-        best: dict[str, tuple[float, str]] = {}
+    def beliefs(self, now: str, floor: float = 0.3, ids: bool = False) -> list:
+        """What the agent believes, for the person to read: the most confident condition per action.
+
+        (confidence, text) pairs; with ids, {"id", "confidence", "text"} dicts, the id being what forget and wrong take."""
+        best: dict[str, tuple[float, str, str]] = {}
         for prop in self.props.values():
             c, act = self.confidence(prop, now), action_key(prop.verb, prop.params)
-            if c >= floor and c > best.get(act, (0.0, ""))[0]:
-                best[act] = (round(c, 2), prop.text())
-        return sorted(best.values(), reverse=True)
+            if c >= floor and c > best.get(act, (0.0,))[0]:
+                best[act] = (round(c, 2), prop.text(), belief_id(prop.key))
+        ordered = sorted(best.values(), reverse=True)
+        return [{"id": i, "confidence": c, "text": t} for c, t, i in ordered] if ids else [(c, t) for c, t, _ in ordered]
+
+    # editing (by the person) --------------------------------------------------
+    def _by_id(self, ident: str) -> Proposition | None:
+        return next((p for p in self.props.values() if belief_id(p.key) == ident), None)
+
+    def forget(self, ident: str) -> str | None:
+        """Drop a belief's evidence; returns its proposition key, or None for an unknown id.
+
+        The proposition stays, empty, because open suggestions refer to it. The condition's trial count goes too
+        unless another belief with the same condition still rests on it."""
+        prop = self._by_id(ident)
+        if not prop:
+            return None
+        prop.support, prop.seen, prop.updated, prop.dismissals = 0.0, 0, "", []
+        if not any(p.seen for p in self.props.values() if p.condition == prop.condition):
+            self.trials.pop(cond_key(prop.condition), None)
+        return prop.key
+
+    def wrong(self, ident: str) -> str | None:
+        """Switch a belief off for good, like "never"; returns its proposition key, or None for an unknown id."""
+        prop = self._by_id(ident)
+        if not prop:
+            return None
+        self.never(prop)
+        return prop.key
 
     # storage --------------------------------------------------------------
     def save(self, path: Path) -> None:

@@ -90,6 +90,7 @@ Examples:
 - `model_error`
 - `plan_failed`
 - `domain_blocked`: the start site is not allowed
+- `read_only`: a watch run needed a person
 - `crashed`
 - `server_restart`
 
@@ -144,7 +145,8 @@ The app answers with:
 
 | type | fields | when |
 |---|---|---|
-| `suggestion_reply` | `id`, `reply`: `accept` \| `dismiss` \| `never` \| `undo` | Do it, Not now, Never (stop suggesting this habit), Undo (only on an `auto` card that is `done`) |
+| `suggestion_reply` | `id`, `reply`: `accept` \| `dismiss` \| `never` \| `undo` \| `stop` | Do it, Not now, Never (stop suggesting this habit), Undo (only on an `auto` card that is `done`). `stop` is for watch cards only |
+| `belief_reply` | `id` (string, a belief's `id`), `reply`: `forget` \| `wrong` | "What it has learned": Forget drops the evidence behind it (it can be learned again), Wrong switches it off for good |
 | `advance` | `hours` (1 to 72) | sandbox only: move Sam's world's clock, so new mail and orders arrive |
 
 **Do it runs a task.** In `--apps` mode, Do it hands the action to the GUI agent, which does it in a real browser on
@@ -167,6 +169,52 @@ Each is answered by a `notice` with `task_id` `"suggestions"`: `ok: true` and a 
 {"type": "suggestion_reply", "id": 30, "reply": "accept"}
 ```
 
+A `belief_reply` notice also carries `beliefs`, the list as it is now (the same shape as in `GET /proactive`): replace
+yours with it. Open cards that rested on that belief become `expired`. A broader belief behind the same action (the
+sender, after the sender and a word) may then appear in its place. `--fake` has two made-up beliefs.
+
+## Watches ("tell me when something new appears")
+
+A watch looks at a page every few hours and reports what is new. The server has them in `--apps` and `--fake` mode.
+
+| type | fields | when |
+|---|---|---|
+| `watch` | `task` (up to 1900 characters), `start_url` (http or https), `every_hours` (1 to 168), `report_first`? (bool, default false) | start watching |
+| `watch_run` | `id` | look now |
+| `watch_stop` | `id` | stop watching |
+
+Each is answered by a `notice` with `task_id` `"suggestions"`; for `watch` it carries `watch_id`, for `watch_run`
+also `run_task_id`. The first look of a new watch starts within a minute.
+
+- **A run is an ordinary task** with the text "<task>. List every result, one per line." It appears in the task list
+  with `"read_only": true`, and streams its status and screenshots. Do not offer Retry on it: a `start` with the same
+  text would not be read-only.
+- **A run only reads.** Every risky step (send, pay, delete, submit) is refused at once, with a status line; no
+  `approval` and no `question` is ever sent. A run that needs a person (a login, a question) ends with an `error`
+  whose reason is `read_only`.
+- **What counts as new:** the answer's entries (a JSON list, or one per line, or split on "; ") that no earlier run had.
+  The first run only records what is there, unless `report_first` is true. A failed run changes nothing.
+
+When there is something new, a `suggestion` card arrives on the `"suggestions"` stream:
+
+```json
+{"type": "suggestion", "task_id": "suggestions", "seq": 5, "ts": 1797966286.74, "kind": "watch", "id": 1000001,
+ "watch_id": "3fa1c2d4", "text": "2 new results for: New React jobs", "new_items": ["React Developer - Acme Ltd",
+ "Frontend Engineer - Beta Corp"], "status": "open", "why": "You asked to be told about this.", "warning": "",
+ "auto": false, "run_task_id": "2e691de5d5"}
+```
+
+It has no `confidence`, `verb` or `item`. Reply with `suggestion_reply`: `dismiss` closes the card, `stop` stops the
+watch (its cards become `stopped`). `status` is `open | dismissed | stopped`.
+
+`GET /watches` lists them: `[{"id", "task", "start_url", "every_hours", "status": "active" | "stopped", "last_run",
+"created", "seen"}]` (`seen` counts the entries seen so far). Watches are kept on disk; their cards, like all
+suggestion cards, are not kept over a restart.
+
+In `--fake` mode a run answers a list of three made-up jobs that moves on by one each run: use `report_first` or
+`watch_run` twice to get a card. In `--apps` mode, reading a real page needs `--policy model`; the scripted policy has
+no script for a watch.
+
 ## REST (the Tasks screen)
 
 All REST endpoints except `/health` need `Authorization: Bearer <token>`.
@@ -174,10 +222,11 @@ All REST endpoints except `/health` need `Authorization: Bearer <token>`.
 - `GET /health` → `{"ok": true, "mode": "fake" | "sandbox" | "real"}` (no token): use it for the Settings "Test connection" button.
 - `GET /presets` → ready-made tasks: `[{"id", "app", "task", "start_url", "scripted", "note"}]`. Start one by
   sending its `task` and `start_url`. `scripted` presets run without a model; the list is empty in real mode.
-- `GET /proactive` → `{"enabled": false}`, or `{"enabled": true, "clock", "mail", "shop", "beliefs": [{"confidence",
-  "text"}]}`: what the agent has learned about you, for a "What it knows" screen. `mail` and `shop` link to Sam's
+- `GET /proactive` → `{"enabled": false}`, or `{"enabled": true, "clock", "mail", "shop", "beliefs": [{"id",
+  "confidence", "text"}]}`: what the agent has learned about you, for a "What it knows" screen. `mail` and `shop` link to Sam's
   world in sandbox mode.
-- `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq"}]`.
+- `GET /watches` → the watches (above).
+- `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq", "read_only"}]`.
   `status` is `queued | running | waiting | done | error`.
 - `GET /tasks/{id}` → one task.
 - `GET /tasks/{id}/events?after=0` → the task's messages, screenshots included, to replay a past chat.

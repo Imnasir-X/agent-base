@@ -29,6 +29,7 @@ class TaskRecord:
     status: str = "queued"  # queued | running | waiting | done | error
     result: str = ""
     seq: int = 0
+    read_only: bool = False  # a watch run: the runner refuses every risky step and never asks the app
 
     def summary(self) -> dict:
         return asdict(self)
@@ -46,9 +47,9 @@ class Hub:
         self._load()
 
     # tasks -----------------------------------------------------------------
-    def create(self, task: str, start_url: str = "") -> TaskRecord:
+    def create(self, task: str, start_url: str = "", read_only: bool = False) -> TaskRecord:
         with self.lock:
-            record = TaskRecord(uuid.uuid4().hex[:10], task, start_url or "")
+            record = TaskRecord(uuid.uuid4().hex[:10], task, start_url or "", read_only=read_only)
             self.tasks[record.id] = record
             self.events[record.id] = []
             self._write_index(record)

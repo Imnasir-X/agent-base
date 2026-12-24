@@ -1,4 +1,5 @@
 """The dev console (/dev) in Chromium against a live server with the fake runner: every card, stop, retry, reconnect."""
+import json
 import socket
 import threading
 import time
@@ -12,6 +13,7 @@ from server.app import create_app
 from server.fake import PRESETS, FakeRunner
 from server.feed import FakeFeed
 from server.hub import Hub
+from server.watches import WatchService
 
 pytestmark = pytest.mark.browser
 TOKEN = "console-token"
@@ -28,7 +30,9 @@ def site(tmp_path_factory):
     hub = Hub(tmp_path_factory.mktemp("console"))
     runner = FakeRunner(hub, delay=0.05)
     port = _free_port()
-    server = uvicorn.Server(uvicorn.Config(create_app(hub, runner, TOKEN, "fake", PRESETS, FakeFeed(hub, runner.submit)), host="127.0.0.1", port=port,
+    feed = FakeFeed(hub, runner.submit)
+    watches = WatchService(hub, runner.submit, hub.dir.parent / "watches.json", interval=0.1)
+    server = uvicorn.Server(uvicorn.Config(create_app(hub, runner, TOKEN, "fake", PRESETS, feed, watches), host="127.0.0.1", port=port,
                                            log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -36,7 +40,8 @@ def site(tmp_path_factory):
         if server.started:
             break
         time.sleep(0.05)
-    yield f"http://127.0.0.1:{port}", hub
+    yield f"http://127.0.0.1:{port}", hub, watches
+    watches.close()
     runner.close()
     server.should_exit = True
     thread.join(timeout=10)
@@ -136,7 +141,7 @@ def test_suggestion_cards(page):
     assert page.locator("[data-suggestion]").count() == 3
     assert "never sent this sender's mail" in page.inner_text("[data-suggestion='2']")
     assert "Why: When an email from karim@" in page.inner_text("[data-suggestion='1']")
-    assert "What it has learned" in page.inner_text("#pane") and page.locator(".belief").count() == 3
+    assert "What it has learned" in page.inner_text("#pane") and page.locator(".belief").count() == 2
     page.click("[data-suggestion='1'] button.primary")  # Do it: a task does it, and the card links to it
     page.wait_for_selector("[data-suggestion='1'][data-status=accepted]")
     page.click("[data-suggestion='1'] button:has-text('See how')")
@@ -154,3 +159,33 @@ def test_suggestion_cards(page):
     page.click("[data-feed]")
     page.wait_for_selector("[data-suggestion='2'][data-status=dismissed]")
     assert page.locator("button:has-text('+1 hour')").count() == 0  # the fake feed has no world to move
+
+
+def test_forget_a_belief_and_watch_a_page(page, site):
+    sent = []
+    page.on("websocket", lambda ws: ws.on("framesent", lambda frame: sent.append(frame)))
+    page.reload()  # a new socket, watched from the start
+    page.wait_for_selector("#dot.on")
+    page.click("[data-feed]")
+    page.wait_for_selector("[data-belief='fake-forward']")
+    page.click("[data-belief='fake-forward'] button:has-text('Forget')")
+    page.wait_for_selector("[data-belief='fake-forward']", state="detached")
+    assert page.locator(".belief").count() == 1
+    assert {"type": "belief_reply", "id": "fake-forward", "reply": "forget"} in [json.loads(frame) for frame in sent]
+    page.fill("#watchForm [name=task]", "New React jobs")
+    page.fill("#watchForm [name=url]", "https://jobs.example.com/")
+    page.click("#watchForm button")
+    watches = site[2]
+    end = time.monotonic() + 10
+    while not any(w["seen"] for w in watches.list()) and time.monotonic() < end:
+        time.sleep(0.05)  # the scheduler takes the first look: the baseline, no card
+    [watch] = watches.list()
+    assert watch["every_hours"] == 6 and watch["seen"] == 3 and not watches.runs
+    assert page.locator("[data-suggestion]:has-text('New React jobs')").count() == 0
+    assert watches.run(watch["id"])
+    card = page.locator("[data-suggestion]:has-text('1 new result for: New React jobs')")
+    card.wait_for()
+    assert card.locator("li").all_inner_texts() == ["React Developer #4 - Acme Ltd"]
+    card.locator("button:has-text('Stop watching')").click()
+    page.wait_for_selector("[data-suggestion][data-status=stopped]")
+    assert watches.list()[0]["status"] == "stopped"

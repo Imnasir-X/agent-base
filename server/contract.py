@@ -8,16 +8,16 @@ Server -> app (every message also carries task_id, seq and ts):
   done        {"result", "verified", "checks"?}          finished; verified says whether a check confirmed it
                                                          (sandbox presets: checks lists the failed checks)
   error       {"text", "reason", "retryable"}            stopped without finishing
-  suggestion  {"id", "text", "why", "confidence", "auto", "status", "warning", ...}   on task_id "suggestions" (proactive)
+  suggestion  {"id", "text", "why", "auto", "status", "warning", ...}   on task_id "suggestions" (proactive, watches)
 App -> server:
   start   {"task", "start_url"?, "client_ref"?}
   approve {"task_id", "approval_id"}     reject {"task_id", "approval_id"}
-  answer  {"task_id", "question_id", "text"}
-  stop    {"task_id"}
+  answer  {"task_id", "question_id", "text"}                 stop {"task_id"}
   resume  {"task_id", "after"}           optional: resend everything after seq (after a reconnect)
-  suggestion_reply {"id", "reply": accept | dismiss | never | undo}
-  advance {"hours"}                      sandbox only: move the proactive world's clock
-"""
+  suggestion_reply {"id", "reply": accept | dismiss | never | undo | stop (watch cards)}
+  belief_reply {"id", "reply": forget | wrong}
+  watch {"task", "start_url", "every_hours", "report_first"?}     watch_stop {"id"}     watch_run {"id"}
+  advance {"hours"}  (sandbox only: move the proactive world's clock)"""
 import time
 from typing import Literal
 from urllib.parse import urlparse
@@ -26,14 +26,12 @@ from pydantic import BaseModel, Field, TypeAdapter
 
 OUT_TYPES = ("status", "screenshot", "approval", "question", "done", "error", "suggestion")
 FEED = "suggestions"  # the task_id of the proactive suggestion stream
+WATCH_CARDS = 1_000_000  # watch cards' ids start here, apart from the proactive agent's suggestion ids
 STOP_TEXT = {
-    "user_stop": "Stopped.",
-    "budget_exhausted": "Ran out of steps before finishing.",
-    "step_limit": "Hit the step limit.",
-    "repeated_failure": "Kept failing at the same step.",
-    "domain_blocked": "The page left the allowed sites.",
-    "model_error": "The model failed to answer.",
-    "plan_failed": "Could not complete the plan.",
+    "user_stop": "Stopped.", "budget_exhausted": "Ran out of steps before finishing.", "step_limit": "Hit the step limit.",
+    "repeated_failure": "Kept failing at the same step.", "domain_blocked": "The page left the allowed sites.",
+    "model_error": "The model failed to answer.", "plan_failed": "Could not complete the plan.",
+    "read_only": "This page needs a person (a question or a login); a watch only reads.",
 }
 RETRYABLE = {"budget_exhausted", "step_limit", "repeated_failure", "model_error", "plan_failed", "user_stop", "crashed"}
 
@@ -72,7 +70,7 @@ class Resume(BaseModel):
 class SuggestionReply(BaseModel):
     type: Literal["suggestion_reply"]
     id: int
-    reply: Literal["accept", "dismiss", "never", "undo"]
+    reply: Literal["accept", "dismiss", "never", "undo", "stop"]
 
 
 class Advance(BaseModel):
@@ -80,10 +78,29 @@ class Advance(BaseModel):
     hours: int = Field(default=1, ge=1, le=72)
 
 
-INBOUND = TypeAdapter(Start | Decide | Answer | Stop | Resume | SuggestionReply | Advance)
+class BeliefReply(BaseModel):
+    type: Literal["belief_reply"]
+    id: str
+    reply: Literal["forget", "wrong"]
 
 
-def message(kind: str, task_id: str, **data) -> dict:
+class Watch(BaseModel):
+    type: Literal["watch"]
+    task: str = Field(min_length=1, max_length=1900)
+    start_url: str = Field(max_length=2000, pattern="^https?://")
+    every_hours: int = Field(ge=1, le=168)
+    report_first: bool = False
+
+
+class WatchId(BaseModel):
+    type: Literal["watch_stop", "watch_run"]
+    id: str
+
+
+INBOUND = TypeAdapter(Start | Decide | Answer | Stop | Resume | SuggestionReply | Advance | BeliefReply | Watch | WatchId)
+
+
+def message(kind: str, task_id: str, /, **data) -> dict:  # "kind" is also a card field
     """An outbound message without its seq; the hub numbers it."""
     assert kind in OUT_TYPES, kind
     return {"type": kind, "task_id": task_id, "ts": round(time.time(), 3), **data}
@@ -99,37 +116,26 @@ def _label(params: dict) -> str:
     return str(params.get("label") or params.get("text") or "").strip()[:60]
 
 
+PLAIN = {"click_xy": "Clicking on the page", "fill_secret": "Filling in a saved secret", "scroll": "Scrolling",
+         "wait": "Waiting for the page", "back": "Going back", "done": "Finishing up", "ask_user": "Asking you a question"}
+
 def describe(action: dict) -> str:
     """A short status line for one action, as the app shows it."""
     kind, params = action.get("type"), action.get("params") or {}
     label = _label(params)
     if kind == "click_element":
         return f"Clicking '{label}'" if label else "Clicking"
-    if kind == "click_xy":
-        return "Clicking on the page"
     if kind == "type":
         return f"Typing '{str(params.get('text', ''))[:40]}'"
-    if kind == "fill_secret":
-        return "Filling in a saved secret"
     if kind == "select":
         return f"Choosing '{params.get('option', '')}'"
     if kind == "goto":
         return f"Opening {urlparse(str(params.get('url', ''))).hostname or 'a page'}"
-    if kind == "scroll":
-        return "Scrolling"
     if kind == "key":
         return f"Pressing {params.get('key', 'a key')}"
-    if kind == "wait":
-        return "Waiting for the page"
-    if kind == "back":
-        return "Going back"
-    if kind == "done":
-        return "Finishing up"
-    if kind == "ask_user":
-        return "Asking you a question"
     if kind == "composite":
         return f"Running {params.get('name', 'a skill')}"
-    return "Working"
+    return PLAIN.get(kind, "Working")
 
 
 def approval_label(actions: list[dict]) -> str:

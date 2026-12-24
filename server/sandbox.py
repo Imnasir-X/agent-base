@@ -78,7 +78,8 @@ class Sandbox:
 
     def prepare(self, page, record) -> None:
         if (record.start_url or "").startswith(self.base):
-            self.server.reset()  # every sandbox task starts from the seed data, as in the eval
+            if not getattr(record, "read_only", False):  # a watch must see the changes since its last run
+                self.server.reset()  # every sandbox task starts from the seed data, as in the eval
             page.set_extra_http_headers({"X-Actor": "agent"})  # the audit log tells the agent from a person
 
     def script_for(self, task: str):

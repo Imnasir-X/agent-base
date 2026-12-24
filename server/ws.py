@@ -17,16 +17,25 @@ def notice(text: str, task_id: str | None, ok: bool = False, **extra) -> dict:
     return {"type": "notice", "ok": ok, "text": text, "task_id": task_id, **extra}
 
 
-async def handle(raw, outbox: asyncio.Queue, hub, runner, feed=None) -> None:
+async def handle(raw, outbox: asyncio.Queue, hub, runner, feed=None, watches=None) -> None:
     try:
         msg = contract.INBOUND.validate_python(raw).model_dump()
     except ValidationError as exc:
         return outbox.put_nowait(notice(f"Bad message: {exc.errors()[0]['msg']}", None))
-    if msg["type"] in ("suggestion_reply", "advance"):
+    watch_card = msg["type"] == "suggestion_reply" and msg["id"] >= contract.WATCH_CARDS
+    if msg["type"] in ("watch", "watch_stop", "watch_run") or watch_card:
+        if not watches:
+            return outbox.put_nowait(notice("Watches are off on this server. Start it with --apps or --fake.", contract.FEED))
+        ok, text, extra = await asyncio.to_thread(watches.command, msg)
+        return outbox.put_nowait(notice(text, contract.FEED, ok=ok, **extra))
+    if msg["type"] in ("suggestion_reply", "advance", "belief_reply"):
         if not feed:
             return outbox.put_nowait(notice("Suggestions are off on this server. Start it with --apps or --fake.", contract.FEED))
+        if msg.get("reply") == "stop":
+            return outbox.put_nowait(notice("Only a watch card can be stopped.", contract.FEED))
         ok, text = await asyncio.to_thread(feed.command, msg)
-        return outbox.put_nowait(notice(text, contract.FEED, ok=ok))
+        extra = {"beliefs": (await asyncio.to_thread(feed.info))["beliefs"]} if msg["type"] == "belief_reply" else {}
+        return outbox.put_nowait(notice(text, contract.FEED, ok=ok, **extra))
     if msg["type"] == "start":
         record = hub.create(msg["task"], msg.get("start_url") or "")
         outbox.put_nowait(notice("started", record.id, ok=True, client_ref=msg.get("client_ref")))

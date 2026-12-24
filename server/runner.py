@@ -80,6 +80,7 @@ class Translator:
         self.hub, self.task_id, self.page, self.pending = hub, task_id, page, pending
         self.answer, self.question, self.judge = None, "", judge  # judge(answer) -> (passed, failures) or None
         self.approved = False  # the next intent is the held step now running: its status line was already sent
+        self.read_only = hub.get(task_id).read_only
 
     def send(self, kind: str, **data) -> None:
         self.hub.publish(contract.message(kind, self.task_id, **data))
@@ -132,7 +133,7 @@ class Translator:
         elif reason.startswith("domain:"):
             self.send("status", text=f"Refused to open {reason.split(':', 1)[1]}: not an allowed site")
         elif reason == "not_approved":
-            self.send("status", text="Skipped the step you rejected")
+            self.send("status", text="Refused a risky step: a watch only reads" if self.read_only else "Skipped the step you rejected")
 
     def _approval_requested(self, data, seq) -> None:
         actions = data.get("actions") or []
@@ -148,7 +149,7 @@ class Translator:
 
     def _status(self, data, seq) -> None:
         status, reason = data.get("status"), data.get("reason")
-        if status == WAITING and reason == "waiting_user":
+        if status == WAITING and reason == "waiting_user" and not self.read_only:  # a watch never asks the app
             self.pending.update(kind="question", id=f"q{seq}")
             self.send("question", id=f"q{seq}", text=self.question or "I need more information to continue.")
         elif status == RUNNING:
@@ -286,11 +287,16 @@ class RealRunner:
             def approver(actions, snap):  # risky: ask the app, unless the person already approved this very step
                 if not is_risky(actions, snap):
                     return True
+                if record.read_only:  # a watch only reads: refused at once, no approval card, no preapproval
+                    return False
                 return True if any(getattr(site, "preapproved", None) and site.preapproved(record, actions, snap)
                                    for site in self.sites) else None
             while True:
                 runtime.run(episode, page, self._policy(), approver, None)
                 if episode.status != WAITING:
+                    break
+                if record.read_only:  # nobody is asked (a question, a login): the run ends instead of waiting
+                    episode.move(STOPPED, "read_only")
                     break
                 msg = inbox.get()
                 if msg["type"] == "stop":
