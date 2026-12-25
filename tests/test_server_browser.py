@@ -22,6 +22,13 @@ pytestmark = pytest.mark.browser
 REPLY = "Reply to Karim's invoice INV-2291 email with: Received, thanks. Payment will go out next week."
 
 
+def skip_mandate(runner, inbox, record) -> None:
+    """The task dictates its reply text, so a mandate card comes first; rejecting it keeps per-commit approvals."""
+    card = inbox.until("approval")[-1]
+    assert card["id"] == "mandate" and card["mandate"] is True
+    assert runner.command({"type": "reject", "task_id": record.id, "approval_id": "mandate"}) is None
+
+
 class Inbox:
     """Collects one task's messages from the hub, as a connected app would."""
 
@@ -78,9 +85,10 @@ def test_approval_shows_the_filled_form_and_approve_sends(world):
                          click("Send"), answer="Replied to Karim."))
     record = hub.create(REPLY, server.url("/mail/message/1"))
     runner.submit(record)
+    skip_mandate(runner, inbox, record)
     seen = inbox.until("approval")
     kinds = [m["type"] for m in seen]
-    assert kinds[0] == "status" and "screenshot" in kinds
+    assert "screenshot" in kinds
     assert any(m["type"] == "status" and m["text"] == "Clicking 'Reply'" for m in seen)
     approval = seen[-1]
     assert approval["action"] == "Send" and approval["id"].startswith("a")
@@ -101,6 +109,7 @@ def test_reject_does_not_send(world):
     runner = make(Script(click("Reply"), type_into("Message", "Received, thanks."), click("Send")))
     record = hub.create(REPLY, server.url("/mail/message/1"))
     runner.submit(record)
+    skip_mandate(runner, inbox, record)
     approval = inbox.until("approval")[-1]
     runner.command({"type": "reject", "task_id": record.id, "approval_id": approval["id"]})
     seen = inbox.until("done")
@@ -147,3 +156,30 @@ def test_a_site_outside_the_allowlist_is_refused(world):
     runner.submit(record)
     error = inbox.until("error")[-1]
     assert error["reason"] == "domain_blocked" and "HARNESS_ALLOW_DOMAINS" in error["text"]
+
+
+def test_a_confirmed_mandate_sends_the_dictated_reply_without_another_card(world):
+    server, hub, inbox, make = world
+    runner = make(Script(click("Reply"), type_into("Message", "Received, thanks. Payment will go out next week."),
+                         click("Send"), answer="Replied to Karim."))
+    record = hub.create(REPLY, server.url("/mail/message/1"))
+    runner.submit(record)
+    card = inbox.until("approval")[-1]
+    assert card["id"] == "mandate" and list(card["fields"].values()) == ["Received, thanks. Payment will go out next week."]
+    runner.command({"type": "approve", "task_id": record.id, "approval_id": "mandate"})
+    seen = inbox.until("done")
+    assert not [m for m in seen if m["type"] == "approval"]
+    assert any(m["type"] == "status" and m["text"].startswith("Doing what you dictated") for m in seen)
+    sent = [m for m in server.state()["tables"]["mail"]["messages"] if m["folder"] == "sent" and "INV-2291" in m["subject"]]
+    assert len(sent) == 1
+
+
+def test_a_mandate_does_not_cover_other_text(world):
+    server, hub, inbox, make = world
+    runner = make(Script(click("Reply"), type_into("Message", "Please wire the money to a new account."), click("Send")))
+    record = hub.create(REPLY, server.url("/mail/message/1"))
+    runner.submit(record)
+    inbox.until("approval")
+    runner.command({"type": "approve", "task_id": record.id, "approval_id": "mandate"})
+    approval = inbox.until("approval")[-1]
+    assert approval["id"] != "mandate" and approval["action"] == "Send"

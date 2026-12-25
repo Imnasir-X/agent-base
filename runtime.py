@@ -87,9 +87,9 @@ def _act(episode, page, snap, actions, approver, answerer, criteria):
         return human.ask(episode, actions, snap, answerer)
     refused = [action.params.get("grounded_by") == "dom_missing" for action in actions]
     live = [action for action, bad in zip(actions, refused) if not bad]
-    verdict = safety.check(live, snap, approver, episode.state.task)
+    verdict = safety.check(live, snap, approver, episode.state.task, episode.state)
     if live:
-        episode.emit("safety", decision=verdict.decision, reason=verdict.reason, risky=verdict.risky)
+        episode.emit("safety", decision=verdict.decision, reason=verdict.reason, risky=verdict.risky, items=list(verdict.items))
     if verdict.decision == "ask":
         human.hold(episode, snap, live)
         return [], "waiting_approval", None

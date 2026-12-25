@@ -18,12 +18,14 @@ import io
 import os
 import queue
 import threading
+from types import SimpleNamespace
 from urllib.parse import urlparse
 
 from PIL import Image
 
 import episode as episodes
 import guard
+import mandate
 import human
 import runtime
 from actions import locate
@@ -126,6 +128,8 @@ class Translator:
 
     def _safety(self, data, seq) -> None:
         reason = data.get("reason") or ""
+        if reason == "mandated":
+            self.send("status", text="Doing what you dictated (you approved it at the start)")
         if data.get("decision") != "deny":
             return
         if reason.startswith("out_of_scope:"):
@@ -259,6 +263,23 @@ class RealRunner:
             self.policy = load_decide()
         return self.policy
 
+    def _mandate(self, record, pending, inbox) -> list | None:
+        """What the person dictated (post 'X', reply 'Y' to Z), confirmed once on one approval card.
+
+        Approve: those commits run without new cards, bound to the exact text (mandate.py). Reject: every
+        commit asks as usual. Stop: None. HARNESS_TRUST_DICTATION=1 skips the card. A watch is never mandated."""
+        items = [] if record.read_only else mandate.parse(record.task)
+        if not items or os.environ.get("HARNESS_TRUST_DICTATION") == "1":
+            return items
+        rows = {f"{n}. {item['kind'].capitalize()}" + (f" to {item['target']}" if item["target"] else ""): item["content"]
+                for n, item in enumerate(items, 1)}
+        pending.update(kind="approval", id="mandate")
+        self.hub.publish(contract.message("approval", record.id, id="mandate", action="Do what you dictated, without asking again",
+                                          fields=rows, url="", mandate=True))
+        msg = inbox.get()
+        pending.clear()
+        return None if msg["type"] == "stop" else items if msg["type"] == "approve" else []
+
     def _run(self, context, record) -> None:
         start = record.start_url or os.environ.get("HARNESS_START_URL", "about:blank")
         host = (urlparse(start).hostname or "").lower()
@@ -281,7 +302,14 @@ class RealRunner:
                 return next((v for v in (site.judge(record, answer, events) for site in self.sites) if v is not None), None)
             log.subscribe(Translator(self.hub, record.id, page, pending, judge))
             steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
-            episode = episodes.start(TaskState.new(record.task, "server"), Settings.from_env(steps), log)
+            with self.lock:  # a stand-in episode, so Stop works while the mandate card waits
+                self.active = {"task_id": record.id, "episode": SimpleNamespace(stop_requested=False), "pending": pending,
+                               "inbox": inbox}
+            items = self._mandate(record, pending, inbox)
+            if items is None:
+                self.hub.publish(contract.stopped(record.id, "user_stop"))
+                return
+            episode = episodes.start(TaskState.new(record.task, "server"), Settings.from_env(steps), log, mandate=items)
             with self.lock:
                 self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
             def approver(actions, snap):  # risky: ask the app, unless the person already approved this very step

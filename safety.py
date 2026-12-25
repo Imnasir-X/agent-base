@@ -7,7 +7,7 @@ check(actions, snapshot, approver) returns a Verdict:
          or a risky action when no human channel exists (fail closed)
   ask    a person must decide now, but cannot answer yet: the approver
          returned None, so the episode pauses (WAITING_FOR_HUMAN)
-  allow  run it
+  allow  run it ("mandated": a dictated, confirmed commit covers it exactly; mandate.py)
 Risk rules live in approver.is_risky (commit words, Enter, submit, site-flagged
 or unknown targets, unsnapped points, risky skills). An approver, when given,
 sees every turn that would run: approver.approve allows safe turns itself and
@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 import guard
+import mandate as mandates
 import scope
 from approver import is_risky
 
@@ -26,6 +27,7 @@ class Verdict:
     decision: str  # allow | ask | deny
     reason: str = ""
     risky: bool = False
+    items: tuple = ()  # mandate items a "mandated" allow spends
 
 
 def _forbidden_goto(actions) -> str | None:
@@ -54,7 +56,8 @@ def _ask(approver, actions, snapshot):
         return approver(actions)
 
 
-def check(actions, snapshot, approver=None, task: str = "") -> Verdict:
+def check(actions, snapshot, approver=None, task: str = "", state=None) -> Verdict:
+    """state, when given, brings the confirmed mandate and what the episode typed (mandate.covers)."""
     if not actions:
         return Verdict("allow")
     host = _forbidden_goto(actions)
@@ -64,6 +67,10 @@ def check(actions, snapshot, approver=None, task: str = "") -> Verdict:
     extra = _out_of_scope(actions, snapshot, task) if risky and task else ""
     if extra:
         return Verdict("deny", f"out_of_scope:{extra}", True)
+    items = getattr(state, "mandate", None)
+    covered = mandates.covers(items, actions, snapshot, mandates.typed_texts(state.completed)) if risky and items else None
+    if covered is not None:
+        return Verdict("allow", "mandated", True, tuple(covered))
     if approver is None:
         return Verdict("deny", "no_approver", True) if risky else Verdict("allow")
     answer = _ask(approver, actions, snapshot)

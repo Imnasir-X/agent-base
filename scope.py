@@ -30,6 +30,9 @@ CONTROL = {
     "transfer": ("transfer", "withdraw", "wire"),
     "publish": ("publish", "schedule", "share"),  # not "post": a link to the posts page is no commit
 }
+# Bangla task words, matched inside words (Bangla verbs take endings: উত্তর দিন, পাঠান, মুছে ফেলুন)
+BANGLA = {"send": ("উত্তর", "জবাব", "পাঠা"), "publish": ("পোস্ট", "প্রকাশ", "শেয়ার"), "delete": ("মুছ",),
+          "pay": ("পেমেন্ট", "পরিশোধ"), "buy": ("কিনু", "কিনে")}
 _WORD = re.compile(r"[a-z]+")
 
 
@@ -48,7 +51,8 @@ def words(text: str) -> set[str]:
 def authorized(task: str) -> set[str]:
     """Commit kinds the task text asks for."""
     have = words(task)
-    return {kind for kind, verbs in COMMITS.items() if have & set(verbs)}
+    bangla = {kind for kind, stems in BANGLA.items() if any(stem in str(task or "") for stem in stems)}
+    return {kind for kind, verbs in COMMITS.items() if have & set(verbs)} | bangla
 
 
 def commits(text: str) -> set[str]:

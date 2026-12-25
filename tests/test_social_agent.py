@@ -336,3 +336,19 @@ def test_an_unhappy_customer_is_never_dropped():
     assert classify("শাড়িটা ছেঁড়া এসেছে") == "complaint"
     assert classify("Still not received my order") == "complaint"
     assert classify("Lovely colours!") == "praise"
+
+
+def test_approve_all_runs_only_the_drafts_on_screen_each_bound_to_its_text(tmp_path, server, reader):
+    agent, _ = make_agent(tmp_path, server, reader, budget=40)
+    drafts = [c for c in agent.tick(NOW) if c["kind"] == "reply_draft"]
+    assert len(drafts) >= 3
+    price = next(c for c in drafts if c["key"] == f"comment:{social_seed.PRICE_COMMENT}")
+    agent.feedback(price["id"], "edit", text="Rumana, 1,850 টাকা।")  # one draft edited: only that one changes
+    seen, later = drafts[:-1], drafts[-1]
+    results = agent.accept_all([c["id"] for c in seen], now=NOW)
+    assert [r["id"] for r in results] == [c["id"] for c in seen]
+    assert later["status"] == "open"  # not on screen: not approved
+    done = {e["changes"]["text"] for e in inserted(server, "comments")} | {e["changes"]["text"] for e in inserted(server, "messages")}
+    for card, result in zip(seen, results):
+        assert result["ok"] == (card["draft"] in done), card
+    assert price["draft"] in done

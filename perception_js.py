@@ -119,6 +119,8 @@ STAMP_JS = "(opts) => {" + _LIB + r"""
       form_action: form ? (form.getAttribute('action') || '') : '', in_form: !!form,
       requires_approval: flagged(el),
       role, blocked, in_view: inView, disabled: el.matches(':disabled') || attr('aria-disabled') === 'true'};
+    if (!masked && (tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'submit', 'button', 'hidden'].includes(typ)) || el.isContentEditable))
+      item.value = String(el.isContentEditable && tag !== 'input' && tag !== 'textarea' ? el.innerText || '' : el.value || '').slice(0, 2000);  // what a commit would publish (mandate.py)
     if (tag === 'input' && (typ === 'checkbox' || typ === 'radio')) item.checked = !!el.checked;
     else if (['checkbox', 'radio', 'switch', 'menuitemcheckbox'].includes(role)) item.checked = attr('aria-checked') === 'true';
     out.push(item);

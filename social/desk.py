@@ -66,6 +66,14 @@ class CardDesk:
             self.save()
             return {**result, "card": card}
 
+    def accept_all(self, card_ids: list[int], now: str | None = None) -> list[dict]:
+        """One "approve all" for the reply drafts the owner saw on one batch card: each runs bound to its own text.
+
+        Only the ids listed (what was on screen) are accepted; caps, the no-unsolicited rule and each draft's own
+        checks still apply one by one. Edit a draft first (feedback "edit") to change just that one."""
+        drafts = [i for i in card_ids if (self.cards.get(i) or {}).get("kind") == "reply_draft"]
+        return [{"id": i, **self.feedback(i, "accept", now=now)} for i in drafts]
+
     def _edit(self, card: dict, text: str | None, when: str | None) -> dict:
         if card["kind"] not in DRAFTS:
             return {"ok": False, "reason": "nothing to edit"}

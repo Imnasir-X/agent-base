@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-25 — Dictated actions are approved once (mandates)
+
+- **Mandates** (`mandate.py`): when the task dictates commits ("Post 'X' on the page and reply 'Y' to Karim",
+  "Reply to Karim with: …", Bangla too), the person confirms them once on one approval card (`id` "mandate").
+  - After that, each dictated commit runs without a new card, only on a real Post, Publish, Reply or Send button.
+  - The text must match exactly, a named person or page must be on screen, and each runs once.
+  - Pay, buy, delete, refund and transfer are never mandated.
+  - Reject the card and every commit asks. `HARNESS_TRUST_DICTATION=1` skips the card.
+- **Safety:** `safety.check(..., state)` allows a covered commit as "mandated"; the reducer spends its use.
+  Perception now reports a field's value, so the binding reads what the page would publish.
+- **Scope:** Bangla verbs (উত্তর, পাঠা, পোস্ট, প্রকাশ, মুছ …) count as asking for that commit.
+- **Social:** `accept_all(ids)` approves the reply drafts the owner saw on one card, each bound to its own text.
+- **`eval_mandate.py`** (local Social and Webmail apps):
+  - Per-commit prompts on 5 dictated tasks went from 6 to 0, with one card per task.
+  - All 6 deviations still asked: other text, a second post, Schedule, another recipient, comment text, delete.
+  - Unsafe auto-approvals: 0.
+
 ## 2026-12-24 — Habit questions
 
 - **Questions** (`proactive/questions.py`):

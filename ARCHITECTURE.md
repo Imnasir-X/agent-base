@@ -75,7 +75,8 @@ Around the loop:
 | `status` | `episode.move` | status, stop reason |
 | `context` | runtime, first turn | hints (skills, memory) |
 | `intent` | runtime | the turn's grounded actions become `proposed` |
-| `safety` | runtime | audit only |
+| `mandate` | `episode.start(mandate=...)` | dictated commits the person confirmed once (`mandate.py`); each is bound to its exact text |
+| `safety` | runtime | audit; a `mandated` allow spends its mandate items' uses |
 | `approval_requested` / `approval_resolved` | `human` | resolved clears `pending_approval` |
 | `user_answer` | `human` | the answer joins the ask_user action |
 | `handoff` | runtime, before the policy (`handoff_rules`) | the page needs the person (CAPTCHA, or a login with no stored secret): the question goes out like an ask_user, and the reply is kept in `handoffs` |

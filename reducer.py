@@ -19,6 +19,7 @@ Events (kind -> effect):
   step_done    the verifier accepted the active step: the next one becomes active
   step_failed  the active step ran out of turns (a replan follows)
   status       the lifecycle status (episode.py checks the transition first)
+  mandate      the person confirmed these dictated commits; a "mandated" safety event spends their uses
 Unknown kinds (targets, safety, verify, recovery, ...) are audit records.
 """
 from dataclasses import replace
@@ -55,6 +56,13 @@ def reduce(state, event):
         return _step(state, int(data["index"]), "done")
     if kind == "step_failed":
         return _step(state, int(data["index"]), "failed")
+    if kind == "mandate":
+        return replace(state, mandate=[dict(item, used=0) for item in data.get("items") or []])
+    if kind == "safety" and data.get("reason") == "mandated":
+        spent = [dict(item) for item in state.mandate]
+        for index in data.get("items") or []:
+            spent[index]["used"] += 1
+        return replace(state, mandate=spent)
     if kind == "status":
         return replace(state, status=data["status"], stop_reason=data.get("reason") or state.stop_reason)
     return state

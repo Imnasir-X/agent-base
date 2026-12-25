@@ -96,6 +96,25 @@ Examples:
 
 Only `domain_blocked` is not retryable.
 
+### Dictated commits: one confirmation card (`mandate`)
+
+When the task itself says what to publish or send ("Post 'We open at 9' on the page and reply 'Thanks!' to
+Karim", "Reply to Karim with: Received, thanks."), the server sends **one** `approval` card before the browser
+starts working, with `id` = `"mandate"`, `mandate` = `true`, `action` = "Do what you dictated, without asking
+again", and `fields` = one row per dictated commit (`"1. Post": "We open at 9"`, `"2. Reply to Karim": "Thanks!"`).
+It is an ordinary approval card, so the app needs no new widget:
+
+- **Approve:** those commits run without more cards. Each is bound to its exact text, its kind of button
+  (Post or Publish, Reply or Send ...) and its named person or page, and runs once. A status line says
+  "Doing what you dictated (you approved it at the start)".
+- **Reject:** the task runs, and every commit asks as before.
+- **Stop:** ends the task.
+
+Anything the person did not dictate still gets its own approval card: other text, a second post, another
+recipient, Schedule instead of Publish, or text taken from a web page. Pay, buy, delete, refund and transfer can
+never be dictated past their card. `HARNESS_TRUST_DICTATION=1` on the server skips the confirmation card. A watch
+is never mandated.
+
 ## App → server
 
 | type | fields | when |
