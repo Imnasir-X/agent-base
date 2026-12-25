@@ -1,0 +1,22 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{Introduction}
+Delivery times in Dhaka depend on distance and traffic, as Figure~\ref{fig:delivery} shows.
+\begin{figure}[h]
+  \centering
+  \fbox{delivery chart}
+  \caption{Average delivery time by area.}
+  \label{fig:deliveries}
+\end{figure}
+\section{Method}
+We fit the model
+\begin{equation}\label{eq:model}
+  t = a + b\,d + \varepsilon
+\end{equation}
+and report $R^2$ for Equation~\ref{eq:model}.
+\section{Results}
+The fit explains most of the variation.
+\section{Conclusion}
+Distance matters more than the time of day.
+\end{document}

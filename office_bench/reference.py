@@ -1,5 +1,5 @@
 """Scripted solutions: each task done with office/tools.py, to prove it can be done."""
-from office import tools as t
+from office import tex_tools as x, tools as t  # noqa: I001
 
 
 def _each(func, doc, items):
@@ -129,6 +129,18 @@ SOLUTIONS = {
     "p08": lambda p: t.fit_text(p, 2, "Offer"),
     "p09": p09,
     "p10": lambda p: t.set_text(p, 1, "title", "Eid Collection 2027"),
+    "t01": lambda d: x.edit_text(d, "m = \\frac{p - c}{p\n", "m = \\frac{p - c}{p}\n"),
+    "t02": lambda d: x.edit_text(d, "\\ref{fig:delivery}", "\\ref{fig:deliveries}"),
+    "t03": lambda d: x.edit_text(d, "closing.\n\\section{Contacts}", "closing.\n\\end{itemize}\n\\section{Contacts}"),
+    "t04": lambda d: x.edit_text(d, "recieve", "receive"),
+    "t05": lambda d: (x.add_section(d, "Limitations", "The data covers only three months. See Equation~\\ref{eq:speed}.",
+                                    level=2, after="Results"),
+                      x.add_equation(d, "v = d / t", after="as Figure~\\ref{fig:delivery} shows.", label="eq:speed")),
+    "m01": lambda d: x.edit_text(d, "\\left(p_i - c_i$$", "\\left(p_i - c_i\\right)$$"),
+    "m02": lambda d: x.add_section(d, "Quadratic formula", "$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$",
+                                   level=2, after="Linear equations"),
+    "m03": lambda d: x.add_table(d, [["Courier", "Rate"], ["Pathao", "60 taka"], ["RedX", "70 taka"],
+                                     ["Steadfast", "80 taka"]], after="Check the courier rates."),
 }
 
 

@@ -3,7 +3,7 @@
 `ctx` has: out (the newest version, or the original if none was written), original, digest, folder."""
 from pathlib import Path
 
-from office import textfit, verify
+from office import textfit, verify, verify_text
 from office.files import load, versions
 from office.text import all_text, notes_of, shape_texts
 from office.xlsx_tools import cells_of
@@ -102,6 +102,7 @@ def _min_font_size(ctx, c):
 
 
 CHECKS = {
+    **{name: (lambda f: lambda ctx, c: f(ctx["out"], c))(f) for name, f in verify_text.CHECKS.items()},
     "original_unchanged": _original_unchanged,
     "new_version": _new_version,
     "only_versions": _only_versions,

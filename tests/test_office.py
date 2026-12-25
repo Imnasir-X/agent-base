@@ -164,10 +164,10 @@ def test_render_makes_page_images(tmp_path, name):
 @needs_soffice
 def test_reference_passes_all_and_nothing_fails_all():
     tasks = bench.load_tasks()
-    assert len(tasks) == 30 and all((ROOT / "office_bench" / t["file"]).exists() for t in tasks)
+    assert len(tasks) == 38 and all((ROOT / "office_bench" / t["file"]).exists() for t in tasks)
     assert {c["type"] for t in tasks for c in t["checks"]} <= set(bench.checks.CHECKS)
     good = bench.run("reference")
-    assert good["totals"]["all"]["tasks_passed"] == 30, bench.report(good)
+    assert good["totals"]["all"]["tasks_passed"] == 38, bench.report(good)
     idle = bench.run("nothing")
     assert idle["totals"]["all"]["tasks_passed"] == 0
 

@@ -30,4 +30,4 @@ jobs:
           tests/test_bench.py tests/test_export_sft.py tests/test_feed.py tests/test_taskgen.py
           tests/test_plan_bench.py tests/test_plan_recipes.py tests/test_approver_reach.py tests/test_eval_web.py
           tests/test_perception_bench.py tests/test_personas.py tests/test_watch.py tests/test_beliefs.py tests/test_cards.py
-          tests/test_social_app.py tests/test_social_agent.py tests/test_office.py -m "not browser"
+          tests/test_social_app.py tests/test_social_agent.py tests/test_office.py tests/test_mandate.py tests/test_tex.py -m "not browser"

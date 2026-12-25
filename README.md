@@ -752,11 +752,31 @@ text model has written a draft yet.
   consistent.
 - **Safety:** the original is never overwritten, macros never run, and text inside a file is data.
 
-| policy | seen tasks (30) | blind tasks (20) |
+**LaTeX, KaTeX and Markdown** (`office/tex*.py`, `office/math_check.py`, `office/convert.py`):
+- **Edits:** fix a piece of text or a formula, add a section, a numbered equation with a label, a package or a table.
+  Each edit is a new version (`notes.v2.md`), like the Word and Excel tools.
+- **Build:** `latexmk` (TeX Live or MiKTeX) or `tectonic`, in a private temp folder, with no shell escape and no file
+  access outside the folder. It picks xelatex for Bangla or `fontspec`, and reports errors with their line,
+  undefined references and citations.
+- **Formulas:** every `$...$`, `$$...$$`, `\(...\)`, `\[...\]` and math environment is rendered by KaTeX, using the
+  document's own `\newcommand`s. Without node a structural check runs (braces, `\left`/`\right`, `\begin`/`\end`).
+- **Convert:** pandoc turns Markdown or LaTeX into Word with real Word equations, or into PDF or HTML.
+- **Safety:** a document with `\write18`, `\directlua`, `\catcode`, an `\input` outside its folder, or a package
+  that runs programs is never built or converted, and no edit may add one. Comments in a file are data.
+
+Setup for formula checks (optional; TeX and pandoc are found on the PATH):
+
+```bash
+npm install --prefix tools/katex
+```
+
+| policy | seen tasks (38: 10 docx, 10 xlsx, 10 pptx, 5 tex, 3 md) | blind tasks (20) |
 |---|---|---|
 | nothing | 0 | 0 |
-| reference solutions | 30 | 20 |
-| rules (no model) | 29 | 6 |
+| reference solutions | 38 | 20 |
+| rules (no model) | 29 (none of the LaTeX or Markdown) | 6 |
+
+The LaTeX and Markdown tasks are a seen set only. A blind set by a separate writer comes next.
 
 The agent loop for a text model is built but not yet measured:
 

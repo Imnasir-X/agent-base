@@ -1,7 +1,7 @@
 """Applying one validated call to the newest version of a file, and checking the result."""
 from pathlib import Path
 
-from office import guards, soffice, verify
+from office import guards, soffice, verify, verify_text
 from office.files import kind_of, versions
 from office.schema import check_args, functions
 
@@ -19,6 +19,8 @@ def problems_of(path) -> list[str]:
             return verify.heading_problems(path)
         if kind == "pptx":
             return verify.slide_problems(path)
+        if kind in ("tex", "md"):
+            return verify_text.text_problems(path)
         if not soffice.available():
             return ["not checked: LibreOffice is missing, formulas were not recalculated"]
         return [f"error {cell}" for cell in verify.error_cells(path)]

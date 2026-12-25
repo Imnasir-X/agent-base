@@ -1,0 +1,6 @@
+{
+  "name": "agent-base-katex",
+  "private": true,
+  "description": "KaTeX for office/math_check.py: npm install --prefix tools/katex",
+  "dependencies": {"katex": "^0.16.0"}
+}

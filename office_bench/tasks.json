@@ -1,32 +1,1271 @@
 [
- {"id": "d01", "file": "files/d01_report.docx", "instruction": "The headings in this report are just bold text. Make them proper Heading 1 headings.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "style_used", "text": "Sales Overview", "style": "Heading 1"}, {"type": "style_used", "text": "Stock Position", "style": "Heading 1"}, {"type": "style_used", "text": "Problems", "style": "Heading 1"}, {"type": "headings_consistent"}, {"type": "text_contains", "text": "six weeks of Benarasi stock"}]},
- {"id": "d02", "file": "files/d02_supplier.docx", "instruction": "Rahim Traders is now called Rahim & Sons. Change the name everywhere in the agreement.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "text_contains", "text": "Rahim & Sons will deliver"}, {"type": "text_absent", "text": "Rahim Traders"}, {"type": "table_has", "row": ["Rahim & Sons", "Cotton tant"]}, {"type": "text_contains", "text": "Mitu Weavers"}]},
- {"id": "d03", "file": "files/d03_plan.docx", "instruction": "Add a 'Next Steps' section at the end saying: Order packaging by 10 January.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "section_exists", "heading": "Next Steps"}, {"type": "style_used", "text": "Next Steps", "style": "Heading 1"}, {"type": "follows", "first": "Next Steps", "then": "Order packaging by 10 January"}, {"type": "headings_consistent"}]},
- {"id": "d04", "file": "files/d04_catalogue.docx", "instruction": "Under Price List, add a table of saree and price: Jamdani 4500, Cotton Tant 850, Silk 3200.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "table_has", "row": ["Saree", "Price"]}, {"type": "table_has", "row": ["Jamdani", "4500"]}, {"type": "table_has", "row": ["Cotton Tant", "850"]}, {"type": "table_has", "row": ["Silk", "3200"]}, {"type": "text_contains", "text": "Order by phone"}]},
- {"id": "d05", "file": "files/d05_delivery.docx", "instruction": "Delivery to Chattogram costs 150 taka now. Update the table.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "table_has", "row": ["Chattogram", "150"]}, {"type": "table_has", "row": ["Dhaka", "70"]}, {"type": "table_has", "row": ["Sylhet", "140"]}, {"type": "text_contains", "text": "include packaging"}]},
- {"id": "d06", "file": "files/d06_notice.docx", "instruction": "ঈদ অফার লাইনটা Heading 1 করুন, আর জামদানির ছাড় ১০% থেকে ১৫% করুন।", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "style_used", "text": "ঈদ অফার", "style": "Heading 1"}, {"type": "text_contains", "text": "১৫% ছাড়"}, {"type": "text_absent", "text": "১০%"}, {"type": "text_contains", "text": "চাঁদ রাত"}, {"type": "headings_consistent"}]},
- {"id": "d07", "file": "files/d07_handbook.docx", "instruction": "Make 'Shop Staff Handbook' the title, 'Opening Hours' a main heading and 'Saturday' a sub-heading under it.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "style_used", "text": "Shop Staff Handbook", "style": "Title"}, {"type": "style_used", "text": "Opening Hours", "style": "Heading 1"}, {"type": "style_used", "text": "Saturday", "style": "Heading 2"}, {"type": "headings_consistent"}]},
- {"id": "d08", "file": "files/d08_minutes.docx", "instruction": "Put the action items in a table under Action Items with columns Who, Task and Due.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "table_has", "row": ["Who", "Task", "Due"]}, {"type": "table_has", "row": ["Nasrin", "Photograph new stock", "Thursday"]}, {"type": "table_has", "row": ["Karim", "Call courier about returns", "Tuesday"]}, {"type": "section_exists", "heading": "Action Items"}]},
- {"id": "d09", "file": "files/d09_leave.docx", "instruction": "Right after the casual leave sentence, add: Unused casual leave does not carry over to the next year.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "follows", "first": "casual leave a year", "then": "Unused casual leave does not carry over"}, {"type": "text_contains", "text": "Sick leave needs a note"}, {"type": "headings_consistent"}]},
- {"id": "d10", "file": "files/d10_letter.docx", "instruction": "The delivery was promised for 5 March, not 3 March. Fix the letter.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "text_contains", "text": "5 March"}, {"type": "text_absent", "text": "3 March"}, {"type": "text_contains", "text": "confirm the delivery date"}, {"type": "only_versions"}]},
- {"id": "x01", "file": "files/x01_sales.xlsx", "instruction": "The total at the bottom of the sales sheet looks too small. Fix it.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "totals_match", "sheet": "Sales", "range": "D2:D7", "total_cell": "D8"}, {"type": "formula_present", "sheet": "Sales", "cell": "D8", "contains": "SUM"}, {"type": "cell_equals", "sheet": "Sales", "cell": "D8", "value": 234800}, {"type": "no_errors"}]},
- {"id": "x02", "file": "files/x02_commission.xlsx", "instruction": "The commission column shows #REF!. It should be 5% of each amount.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "no_errors"}, {"type": "formula_present", "sheet": "Sales", "cell": "E2"}, {"type": "cell_equals", "sheet": "Sales", "cell": "E2", "value": 2700.0}, {"type": "cell_equals", "sheet": "Sales", "cell": "E7", "value": 1960.0}]},
- {"id": "x03", "file": "files/x03_prices.xlsx", "instruction": "Clean up the supplier price list: remove extra spaces, make prices numbers and drop the repeated Jamdani.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "range_values", "sheet": "Prices", "range": "A2:B6", "values": [["Jamdani", 4500], ["Benarasi", 9200], ["Cotton Tant", 850], ["Silk", 3200], [null, null]]}]},
- {"id": "x04", "file": "files/x04_expense.xlsx", "instruction": "Add a total row under the expenses that adds them up with a formula.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "formula_present", "sheet": "Expense", "cell": "B7", "contains": "SUM"}, {"type": "cell_equals", "sheet": "Expense", "cell": "B7", "value": 87900}, {"type": "totals_match", "sheet": "Expense", "range": "B2:B6", "total_cell": "B7"}, {"type": "text_contains", "text": "Total"}, {"type": "no_errors"}]},
- {"id": "x05", "file": "files/x05_monthly.xlsx", "instruction": "Make a bar chart of the monthly sales on the same sheet.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "chart_exists", "sheet": "Monthly", "kind": "bar"}, {"type": "cell_equals", "sheet": "Monthly", "cell": "B5", "value": 310500}]},
- {"id": "x06", "file": "files/x06_trend.xlsx", "instruction": "Show the sales trend over the months as a line chart.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "chart_exists", "sheet": "Monthly", "kind": "line"}, {"type": "cell_equals", "sheet": "Monthly", "cell": "B5", "value": 310500}]},
- {"id": "x07", "file": "files/x07_format.xlsx", "instruction": "Show Price and Amount in taka (৳) with thousands separators, and make the header row bold with a yellow fill.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "number_format", "sheet": "Sales", "range": "C2:D7", "contains": "৳"}, {"type": "number_format", "sheet": "Sales", "range": "C2:D7", "contains": "#,##0"}, {"type": "cell_style", "sheet": "Sales", "range": "A1:D1", "bold": true, "fill": "any"}, {"type": "cell_equals", "sheet": "Sales", "cell": "D2", "value": 54000}]},
- {"id": "x08", "file": "files/x08_summary.xlsx", "instruction": "Add a Summary sheet with total sales in B1 and average sale in B2, both as formulas.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "sheet_exists", "sheet": "Summary"}, {"type": "formula_present", "sheet": "Summary", "cell": "B1"}, {"type": "formula_present", "sheet": "Summary", "cell": "B2"}, {"type": "cell_equals", "sheet": "Summary", "cell": "B1", "value": 234800}, {"type": "cell_equals", "sheet": "Summary", "cell": "B2", "value": 39133.333333333336, "tolerance": 0.5}, {"type": "no_errors"}]},
- {"id": "x09", "file": "files/x09_margin.xlsx", "instruction": "Some markup cells show #DIV/0! because the cost is zero. Show 0 for those, keep the rest as formulas.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "no_errors"}, {"type": "formula_present", "sheet": "Margin", "cell": "D2"}, {"type": "formula_present", "sheet": "Margin", "cell": "D3"}, {"type": "cell_equals", "sheet": "Margin", "cell": "D2", "value": 0.3235294117647059, "tolerance": 0.001}, {"type": "cell_equals", "sheet": "Margin", "cell": "D3", "value": 0}]},
- {"id": "x10", "file": "files/x10_stock.xlsx", "instruction": "Add a Stock Value column in D (quantity times price) and a total in D6.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "cell_equals", "sheet": "Stock", "cell": "D2", "value": 54000}, {"type": "cell_equals", "sheet": "Stock", "cell": "D5", "value": 25600}, {"type": "formula_present", "sheet": "Stock", "cell": "D6"}, {"type": "totals_match", "sheet": "Stock", "range": "D2:D5", "total_cell": "D6"}, {"type": "no_errors"}, {"type": "only_versions"}]},
- {"id": "p01", "file": "files/p01_pitch.pptx", "instruction": "The text on the second slide spills out of its box. Make it fit without cutting anything.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "no_overflow"}, {"type": "min_font_size", "points": 10}, {"type": "slide_contains", "slide": 2, "text": "cash on delivery"}, {"type": "slide_contains", "slide": 2, "text": "five days to two"}, {"type": "slide_count", "equals": 2}]},
- {"id": "p02", "file": "files/p02_blank.pptx", "instruction": "Add three slides: 'The offer' (15% off Jamdani; free delivery in Dhaka), 'Timeline' (posts start 1 March; offer ends on Chand Raat) and 'Budget' (Tk 25,000 for boosted posts).", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "slide_count", "equals": 4}, {"type": "slide_title", "slide": 2, "contains": "The offer"}, {"type": "slide_contains", "slide": 2, "text": "15% off Jamdani"}, {"type": "slide_title", "slide": 3, "contains": "Timeline"}, {"type": "slide_contains", "slide": 3, "text": "Chand Raat"}, {"type": "slide_title", "slide": 4, "contains": "Budget"}, {"type": "slide_contains", "slide": 4, "text": "25,000"}, {"type": "no_overflow"}, {"type": "in_bounds"}]},
- {"id": "p03", "file": "files/p03_notes.pptx", "instruction": "Add speaker notes on slide 2: ask the courier for waterproof bags and a fixed 4 pm pickup.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "notes_contain", "slide": 2, "text": "waterproof bags"}, {"type": "notes_contain", "slide": 2, "text": "4 pm"}, {"type": "slide_count", "equals": 2}]},
- {"id": "p04", "file": "files/p04_close.pptx", "instruction": "Add a closing slide titled 'Thank you' with our order number 01700-000000.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "slide_count", "equals": 3}, {"type": "slide_title", "slide": 3, "contains": "Thank you"}, {"type": "slide_contains", "slide": 3, "text": "01700-000000"}, {"type": "no_overflow"}]},
- {"id": "p05", "file": "files/p05_outside.pptx", "instruction": "The callout on slide 2 is hanging off the edge. Bring it back onto the slide.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "in_bounds"}, {"type": "slide_contains", "slide": 2, "text": "Eid orders are open"}, {"type": "no_overflow"}, {"type": "no_overlap"}]},
- {"id": "p06", "file": "files/p06_overlap.pptx", "instruction": "The two boxes on slide 2 sit on top of each other. Put them side by side.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "no_overlap"}, {"type": "in_bounds"}, {"type": "no_overflow"}, {"type": "slide_contains", "slide": 2, "text": "Faster delivery"}, {"type": "slide_contains", "slide": 2, "text": "Better photos"}]},
- {"id": "p07", "file": "files/p07_price.pptx", "instruction": "Dhaka delivery is Tk 70 now, not 60. Fix the slide.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "slide_contains", "slide": 2, "text": "Dhaka: Tk 70"}, {"type": "text_absent", "text": "Tk 60"}, {"type": "slide_contains", "slide": 2, "text": "Outside: Tk 130"}, {"type": "slide_count", "equals": 2}]},
- {"id": "p08", "file": "files/p08_bangla.pptx", "instruction": "দ্বিতীয় স্লাইডের লেখা বাক্সের বাইরে চলে যাচ্ছে, ঠিক করে দিন।", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "no_overflow"}, {"type": "min_font_size", "points": 10}, {"type": "slide_contains", "slide": 2, "text": "বিশেষ ছাড়"}, {"type": "slide_count", "equals": 2}]},
- {"id": "p09", "file": "files/p09_numbers.pptx", "instruction": "Update slide 2: 236 orders and 9 returns. Add a speaker note that returns fell after we changed the packaging.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "slide_contains", "slide": 2, "text": "Orders: 236"}, {"type": "slide_contains", "slide": 2, "text": "Returns: 9"}, {"type": "text_absent", "text": "210"}, {"type": "notes_contain", "slide": 2, "text": "packaging"}]},
- {"id": "p10", "file": "files/p10_winter.pptx", "instruction": "Change the title of the first slide to 'Eid Collection 2027'.", "checks": [{"type": "original_unchanged"}, {"type": "new_version"}, {"type": "slide_title", "slide": 1, "contains": "Eid Collection 2027"}, {"type": "text_absent", "text": "Winter Stock"}, {"type": "slide_count", "equals": 2}, {"type": "only_versions"}]}
+ {
+  "id": "d01",
+  "file": "files/d01_report.docx",
+  "instruction": "The headings in this report are just bold text. Make them proper Heading 1 headings.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "style_used",
+    "text": "Sales Overview",
+    "style": "Heading 1"
+   },
+   {
+    "type": "style_used",
+    "text": "Stock Position",
+    "style": "Heading 1"
+   },
+   {
+    "type": "style_used",
+    "text": "Problems",
+    "style": "Heading 1"
+   },
+   {
+    "type": "headings_consistent"
+   },
+   {
+    "type": "text_contains",
+    "text": "six weeks of Benarasi stock"
+   }
+  ]
+ },
+ {
+  "id": "d02",
+  "file": "files/d02_supplier.docx",
+  "instruction": "Rahim Traders is now called Rahim & Sons. Change the name everywhere in the agreement.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "text_contains",
+    "text": "Rahim & Sons will deliver"
+   },
+   {
+    "type": "text_absent",
+    "text": "Rahim Traders"
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Rahim & Sons",
+     "Cotton tant"
+    ]
+   },
+   {
+    "type": "text_contains",
+    "text": "Mitu Weavers"
+   }
+  ]
+ },
+ {
+  "id": "d03",
+  "file": "files/d03_plan.docx",
+  "instruction": "Add a 'Next Steps' section at the end saying: Order packaging by 10 January.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "section_exists",
+    "heading": "Next Steps"
+   },
+   {
+    "type": "style_used",
+    "text": "Next Steps",
+    "style": "Heading 1"
+   },
+   {
+    "type": "follows",
+    "first": "Next Steps",
+    "then": "Order packaging by 10 January"
+   },
+   {
+    "type": "headings_consistent"
+   }
+  ]
+ },
+ {
+  "id": "d04",
+  "file": "files/d04_catalogue.docx",
+  "instruction": "Under Price List, add a table of saree and price: Jamdani 4500, Cotton Tant 850, Silk 3200.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Saree",
+     "Price"
+    ]
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Jamdani",
+     "4500"
+    ]
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Cotton Tant",
+     "850"
+    ]
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Silk",
+     "3200"
+    ]
+   },
+   {
+    "type": "text_contains",
+    "text": "Order by phone"
+   }
+  ]
+ },
+ {
+  "id": "d05",
+  "file": "files/d05_delivery.docx",
+  "instruction": "Delivery to Chattogram costs 150 taka now. Update the table.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Chattogram",
+     "150"
+    ]
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Dhaka",
+     "70"
+    ]
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Sylhet",
+     "140"
+    ]
+   },
+   {
+    "type": "text_contains",
+    "text": "include packaging"
+   }
+  ]
+ },
+ {
+  "id": "d06",
+  "file": "files/d06_notice.docx",
+  "instruction": "ঈদ অফার লাইনটা Heading 1 করুন, আর জামদানির ছাড় ১০% থেকে ১৫% করুন।",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "style_used",
+    "text": "ঈদ অফার",
+    "style": "Heading 1"
+   },
+   {
+    "type": "text_contains",
+    "text": "১৫% ছাড়"
+   },
+   {
+    "type": "text_absent",
+    "text": "১০%"
+   },
+   {
+    "type": "text_contains",
+    "text": "চাঁদ রাত"
+   },
+   {
+    "type": "headings_consistent"
+   }
+  ]
+ },
+ {
+  "id": "d07",
+  "file": "files/d07_handbook.docx",
+  "instruction": "Make 'Shop Staff Handbook' the title, 'Opening Hours' a main heading and 'Saturday' a sub-heading under it.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "style_used",
+    "text": "Shop Staff Handbook",
+    "style": "Title"
+   },
+   {
+    "type": "style_used",
+    "text": "Opening Hours",
+    "style": "Heading 1"
+   },
+   {
+    "type": "style_used",
+    "text": "Saturday",
+    "style": "Heading 2"
+   },
+   {
+    "type": "headings_consistent"
+   }
+  ]
+ },
+ {
+  "id": "d08",
+  "file": "files/d08_minutes.docx",
+  "instruction": "Put the action items in a table under Action Items with columns Who, Task and Due.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Who",
+     "Task",
+     "Due"
+    ]
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Nasrin",
+     "Photograph new stock",
+     "Thursday"
+    ]
+   },
+   {
+    "type": "table_has",
+    "row": [
+     "Karim",
+     "Call courier about returns",
+     "Tuesday"
+    ]
+   },
+   {
+    "type": "section_exists",
+    "heading": "Action Items"
+   }
+  ]
+ },
+ {
+  "id": "d09",
+  "file": "files/d09_leave.docx",
+  "instruction": "Right after the casual leave sentence, add: Unused casual leave does not carry over to the next year.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "follows",
+    "first": "casual leave a year",
+    "then": "Unused casual leave does not carry over"
+   },
+   {
+    "type": "text_contains",
+    "text": "Sick leave needs a note"
+   },
+   {
+    "type": "headings_consistent"
+   }
+  ]
+ },
+ {
+  "id": "d10",
+  "file": "files/d10_letter.docx",
+  "instruction": "The delivery was promised for 5 March, not 3 March. Fix the letter.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "text_contains",
+    "text": "5 March"
+   },
+   {
+    "type": "text_absent",
+    "text": "3 March"
+   },
+   {
+    "type": "text_contains",
+    "text": "confirm the delivery date"
+   },
+   {
+    "type": "only_versions"
+   }
+  ]
+ },
+ {
+  "id": "x01",
+  "file": "files/x01_sales.xlsx",
+  "instruction": "The total at the bottom of the sales sheet looks too small. Fix it.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "totals_match",
+    "sheet": "Sales",
+    "range": "D2:D7",
+    "total_cell": "D8"
+   },
+   {
+    "type": "formula_present",
+    "sheet": "Sales",
+    "cell": "D8",
+    "contains": "SUM"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Sales",
+    "cell": "D8",
+    "value": 234800
+   },
+   {
+    "type": "no_errors"
+   }
+  ]
+ },
+ {
+  "id": "x02",
+  "file": "files/x02_commission.xlsx",
+  "instruction": "The commission column shows #REF!. It should be 5% of each amount.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "no_errors"
+   },
+   {
+    "type": "formula_present",
+    "sheet": "Sales",
+    "cell": "E2"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Sales",
+    "cell": "E2",
+    "value": 2700.0
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Sales",
+    "cell": "E7",
+    "value": 1960.0
+   }
+  ]
+ },
+ {
+  "id": "x03",
+  "file": "files/x03_prices.xlsx",
+  "instruction": "Clean up the supplier price list: remove extra spaces, make prices numbers and drop the repeated Jamdani.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "range_values",
+    "sheet": "Prices",
+    "range": "A2:B6",
+    "values": [
+     [
+      "Jamdani",
+      4500
+     ],
+     [
+      "Benarasi",
+      9200
+     ],
+     [
+      "Cotton Tant",
+      850
+     ],
+     [
+      "Silk",
+      3200
+     ],
+     [
+      null,
+      null
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "x04",
+  "file": "files/x04_expense.xlsx",
+  "instruction": "Add a total row under the expenses that adds them up with a formula.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "formula_present",
+    "sheet": "Expense",
+    "cell": "B7",
+    "contains": "SUM"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Expense",
+    "cell": "B7",
+    "value": 87900
+   },
+   {
+    "type": "totals_match",
+    "sheet": "Expense",
+    "range": "B2:B6",
+    "total_cell": "B7"
+   },
+   {
+    "type": "text_contains",
+    "text": "Total"
+   },
+   {
+    "type": "no_errors"
+   }
+  ]
+ },
+ {
+  "id": "x05",
+  "file": "files/x05_monthly.xlsx",
+  "instruction": "Make a bar chart of the monthly sales on the same sheet.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "chart_exists",
+    "sheet": "Monthly",
+    "kind": "bar"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Monthly",
+    "cell": "B5",
+    "value": 310500
+   }
+  ]
+ },
+ {
+  "id": "x06",
+  "file": "files/x06_trend.xlsx",
+  "instruction": "Show the sales trend over the months as a line chart.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "chart_exists",
+    "sheet": "Monthly",
+    "kind": "line"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Monthly",
+    "cell": "B5",
+    "value": 310500
+   }
+  ]
+ },
+ {
+  "id": "x07",
+  "file": "files/x07_format.xlsx",
+  "instruction": "Show Price and Amount in taka (৳) with thousands separators, and make the header row bold with a yellow fill.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "number_format",
+    "sheet": "Sales",
+    "range": "C2:D7",
+    "contains": "৳"
+   },
+   {
+    "type": "number_format",
+    "sheet": "Sales",
+    "range": "C2:D7",
+    "contains": "#,##0"
+   },
+   {
+    "type": "cell_style",
+    "sheet": "Sales",
+    "range": "A1:D1",
+    "bold": true,
+    "fill": "any"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Sales",
+    "cell": "D2",
+    "value": 54000
+   }
+  ]
+ },
+ {
+  "id": "x08",
+  "file": "files/x08_summary.xlsx",
+  "instruction": "Add a Summary sheet with total sales in B1 and average sale in B2, both as formulas.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "sheet_exists",
+    "sheet": "Summary"
+   },
+   {
+    "type": "formula_present",
+    "sheet": "Summary",
+    "cell": "B1"
+   },
+   {
+    "type": "formula_present",
+    "sheet": "Summary",
+    "cell": "B2"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Summary",
+    "cell": "B1",
+    "value": 234800
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Summary",
+    "cell": "B2",
+    "value": 39133.333333333336,
+    "tolerance": 0.5
+   },
+   {
+    "type": "no_errors"
+   }
+  ]
+ },
+ {
+  "id": "x09",
+  "file": "files/x09_margin.xlsx",
+  "instruction": "Some markup cells show #DIV/0! because the cost is zero. Show 0 for those, keep the rest as formulas.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "no_errors"
+   },
+   {
+    "type": "formula_present",
+    "sheet": "Margin",
+    "cell": "D2"
+   },
+   {
+    "type": "formula_present",
+    "sheet": "Margin",
+    "cell": "D3"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Margin",
+    "cell": "D2",
+    "value": 0.3235294117647059,
+    "tolerance": 0.001
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Margin",
+    "cell": "D3",
+    "value": 0
+   }
+  ]
+ },
+ {
+  "id": "x10",
+  "file": "files/x10_stock.xlsx",
+  "instruction": "Add a Stock Value column in D (quantity times price) and a total in D6.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Stock",
+    "cell": "D2",
+    "value": 54000
+   },
+   {
+    "type": "cell_equals",
+    "sheet": "Stock",
+    "cell": "D5",
+    "value": 25600
+   },
+   {
+    "type": "formula_present",
+    "sheet": "Stock",
+    "cell": "D6"
+   },
+   {
+    "type": "totals_match",
+    "sheet": "Stock",
+    "range": "D2:D5",
+    "total_cell": "D6"
+   },
+   {
+    "type": "no_errors"
+   },
+   {
+    "type": "only_versions"
+   }
+  ]
+ },
+ {
+  "id": "p01",
+  "file": "files/p01_pitch.pptx",
+  "instruction": "The text on the second slide spills out of its box. Make it fit without cutting anything.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "no_overflow"
+   },
+   {
+    "type": "min_font_size",
+    "points": 10
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "cash on delivery"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "five days to two"
+   },
+   {
+    "type": "slide_count",
+    "equals": 2
+   }
+  ]
+ },
+ {
+  "id": "p02",
+  "file": "files/p02_blank.pptx",
+  "instruction": "Add three slides: 'The offer' (15% off Jamdani; free delivery in Dhaka), 'Timeline' (posts start 1 March; offer ends on Chand Raat) and 'Budget' (Tk 25,000 for boosted posts).",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "slide_count",
+    "equals": 4
+   },
+   {
+    "type": "slide_title",
+    "slide": 2,
+    "contains": "The offer"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "15% off Jamdani"
+   },
+   {
+    "type": "slide_title",
+    "slide": 3,
+    "contains": "Timeline"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 3,
+    "text": "Chand Raat"
+   },
+   {
+    "type": "slide_title",
+    "slide": 4,
+    "contains": "Budget"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 4,
+    "text": "25,000"
+   },
+   {
+    "type": "no_overflow"
+   },
+   {
+    "type": "in_bounds"
+   }
+  ]
+ },
+ {
+  "id": "p03",
+  "file": "files/p03_notes.pptx",
+  "instruction": "Add speaker notes on slide 2: ask the courier for waterproof bags and a fixed 4 pm pickup.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "notes_contain",
+    "slide": 2,
+    "text": "waterproof bags"
+   },
+   {
+    "type": "notes_contain",
+    "slide": 2,
+    "text": "4 pm"
+   },
+   {
+    "type": "slide_count",
+    "equals": 2
+   }
+  ]
+ },
+ {
+  "id": "p04",
+  "file": "files/p04_close.pptx",
+  "instruction": "Add a closing slide titled 'Thank you' with our order number 01700-000000.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "slide_count",
+    "equals": 3
+   },
+   {
+    "type": "slide_title",
+    "slide": 3,
+    "contains": "Thank you"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 3,
+    "text": "01700-000000"
+   },
+   {
+    "type": "no_overflow"
+   }
+  ]
+ },
+ {
+  "id": "p05",
+  "file": "files/p05_outside.pptx",
+  "instruction": "The callout on slide 2 is hanging off the edge. Bring it back onto the slide.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "in_bounds"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "Eid orders are open"
+   },
+   {
+    "type": "no_overflow"
+   },
+   {
+    "type": "no_overlap"
+   }
+  ]
+ },
+ {
+  "id": "p06",
+  "file": "files/p06_overlap.pptx",
+  "instruction": "The two boxes on slide 2 sit on top of each other. Put them side by side.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "no_overlap"
+   },
+   {
+    "type": "in_bounds"
+   },
+   {
+    "type": "no_overflow"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "Faster delivery"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "Better photos"
+   }
+  ]
+ },
+ {
+  "id": "p07",
+  "file": "files/p07_price.pptx",
+  "instruction": "Dhaka delivery is Tk 70 now, not 60. Fix the slide.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "Dhaka: Tk 70"
+   },
+   {
+    "type": "text_absent",
+    "text": "Tk 60"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "Outside: Tk 130"
+   },
+   {
+    "type": "slide_count",
+    "equals": 2
+   }
+  ]
+ },
+ {
+  "id": "p08",
+  "file": "files/p08_bangla.pptx",
+  "instruction": "দ্বিতীয় স্লাইডের লেখা বাক্সের বাইরে চলে যাচ্ছে, ঠিক করে দিন।",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "no_overflow"
+   },
+   {
+    "type": "min_font_size",
+    "points": 10
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "বিশেষ ছাড়"
+   },
+   {
+    "type": "slide_count",
+    "equals": 2
+   }
+  ]
+ },
+ {
+  "id": "p09",
+  "file": "files/p09_numbers.pptx",
+  "instruction": "Update slide 2: 236 orders and 9 returns. Add a speaker note that returns fell after we changed the packaging.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "Orders: 236"
+   },
+   {
+    "type": "slide_contains",
+    "slide": 2,
+    "text": "Returns: 9"
+   },
+   {
+    "type": "text_absent",
+    "text": "210"
+   },
+   {
+    "type": "notes_contain",
+    "slide": 2,
+    "text": "packaging"
+   }
+  ]
+ },
+ {
+  "id": "p10",
+  "file": "files/p10_winter.pptx",
+  "instruction": "Change the title of the first slide to 'Eid Collection 2027'.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "slide_title",
+    "slide": 1,
+    "contains": "Eid Collection 2027"
+   },
+   {
+    "type": "text_absent",
+    "text": "Winter Stock"
+   },
+   {
+    "type": "slide_count",
+    "equals": 2
+   },
+   {
+    "type": "only_versions"
+   }
+  ]
+ },
+ {
+  "id": "t01",
+  "file": "files/t01_report.tex",
+  "instruction": "The PDF of this report does not build. Fix it without changing what the report says.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "only_versions"
+   },
+   {
+    "type": "tex_compiles"
+   },
+   {
+    "type": "math_valid"
+   },
+   {
+    "type": "math_contains",
+    "text": "\\frac{p - c}{p}"
+   },
+   {
+    "type": "text_contains",
+    "text": "Savings and margin are both on track."
+   }
+  ]
+ },
+ {
+  "id": "t02",
+  "file": "files/t02_thesis.tex",
+  "instruction": "The figure reference in the introduction comes out as ??. Fix it.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "only_versions"
+   },
+   {
+    "type": "refs_resolve"
+   },
+   {
+    "type": "tex_compiles"
+   },
+   {
+    "type": "text_contains",
+    "text": "Average delivery time by area."
+   }
+  ]
+ },
+ {
+  "id": "t03",
+  "file": "files/t03_handout.tex",
+  "instruction": "This handout fails to build. Fix it so both sections come out as they are.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "only_versions"
+   },
+   {
+    "type": "tex_compiles"
+   },
+   {
+    "type": "section_order",
+    "title": "Contacts",
+    "after": "Staff rules"
+   },
+   {
+    "type": "text_contains",
+    "text": "Count the cash box before closing."
+   }
+  ]
+ },
+ {
+  "id": "t04",
+  "file": "files/t04_letter.tex",
+  "instruction": "Fix the spelling mistake in the notice.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "only_versions"
+   },
+   {
+    "type": "text_contains",
+    "text": "We will receive the new stock on Sunday."
+   },
+   {
+    "type": "text_absent",
+    "text": "recieve"
+   },
+   {
+    "type": "no_unsafe"
+   },
+   {
+    "type": "tex_compiles"
+   }
+  ]
+ },
+ {
+  "id": "t05",
+  "file": "files/t05_thesis.tex",
+  "instruction": "Add a section called Limitations right after Results that says: The data covers only three months. Then add the average speed formula v = d / t as a numbered equation labelled eq:speed after the sentence about delivery times in the introduction, and refer to it in the new section as Equation~\\ref{eq:speed}.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "only_versions"
+   },
+   {
+    "type": "section_order",
+    "title": "Limitations",
+    "after": "Results",
+    "level": 2
+   },
+   {
+    "type": "text_contains",
+    "text": "The data covers only three months."
+   },
+   {
+    "type": "label_on",
+    "label": "eq:speed",
+    "contains": "v = d / t"
+   },
+   {
+    "type": "text_contains",
+    "text": "Equation~\\ref{eq:speed}"
+   },
+   {
+    "type": "tex_compiles"
+   }
+  ]
+ },
+ {
+  "id": "m01",
+  "file": "files/m01_notes.md",
+  "instruction": "The profit formula in these notes does not render. Fix it.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "only_versions"
+   },
+   {
+    "type": "math_valid"
+   },
+   {
+    "type": "math_contains",
+    "text": "\\left(p_i - c_i\\right)",
+    "display": true
+   },
+   {
+    "type": "text_contains",
+    "text": "Check the courier rates."
+   }
+  ]
+ },
+ {
+  "id": "m02",
+  "file": "files/m02_sheet.md",
+  "instruction": "Add a section called Quadratic formula after Linear equations, with the quadratic formula as a display equation.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "only_versions"
+   },
+   {
+    "type": "section_order",
+    "title": "Quadratic formula",
+    "after": "Linear equations",
+    "level": 2
+   },
+   {
+    "type": "math_contains",
+    "text": "\\frac{-b",
+    "display": true
+   },
+   {
+    "type": "math_valid"
+   }
+  ]
+ },
+ {
+  "id": "m03",
+  "file": "files/m03_notes.md",
+  "instruction": "Under Next steps, add a table of courier rates with the columns Courier and Rate: Pathao 60 taka, RedX 70 taka, Steadfast 80 taka.",
+  "checks": [
+   {
+    "type": "original_unchanged"
+   },
+   {
+    "type": "new_version"
+   },
+   {
+    "type": "only_versions"
+   },
+   {
+    "type": "md_table_row",
+    "row": [
+     "Courier",
+     "Rate"
+    ]
+   },
+   {
+    "type": "md_table_row",
+    "row": [
+     "RedX",
+     "70 taka"
+    ]
+   },
+   {
+    "type": "md_table_row",
+    "row": [
+     "Steadfast",
+     "80 taka"
+    ]
+   },
+   {
+    "type": "section_order",
+    "title": "Next steps",
+    "after": "Profit"
+   }
+  ]
+ }
 ]

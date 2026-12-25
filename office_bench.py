@@ -80,7 +80,7 @@ def run_task(task: dict, policy, folder: Path = TASKS) -> dict:
 def totals(rows: list[dict]) -> dict:
     """Tasks and checks passed, per file type and overall."""
     out = {}
-    for kind in ("docx", "xlsx", "pptx", "all"):
+    for kind in ("docx", "xlsx", "pptx", "tex", "md", "all"):
         group = [r for r in rows if kind in ("all", r["kind"])]
         results = [c for r in group for c in r["checks"]]
         out[kind] = {"tasks_passed": sum(r["passed"] for r in group), "tasks": len(group),

@@ -10,7 +10,19 @@ import docx
 import openpyxl
 import pptx
 
-KINDS = {".docx": "docx", ".docm": "docx", ".xlsx": "xlsx", ".xlsm": "xlsx", ".pptx": "pptx", ".pptm": "pptx"}
+KINDS = {".docx": "docx", ".docm": "docx", ".xlsx": "xlsx", ".xlsm": "xlsx", ".pptx": "pptx", ".pptm": "pptx",
+         ".tex": "tex", ".md": "md"}
+TEXT_KINDS = ("tex", "md")
+
+
+class TextDoc:
+    """A LaTeX or Markdown file held as text; saved like the others (a new version, never in place)."""
+
+    def __init__(self, text: str):
+        self.text = text
+
+    def save(self, handle) -> None:
+        handle.write(self.text.encode("utf-8"))
 _VERSION = re.compile(r"\.v(\d+)$")
 _MACRO_PART = re.compile(r"(^|/)(vbaProject[^/]*\.bin|vbaData\.xml|vbaProjectSignature[^/]*\.bin)$|(^|/)activeX/", re.I)
 
@@ -79,7 +91,10 @@ def _clean_xml(text: str) -> str:
 
 def load(path, data_only: bool = False):
     """A python-docx Document, openpyxl Workbook or python-pptx Presentation, with macros left out."""
-    kind, clean = kind_of(path), without_macros(path)
+    kind = kind_of(path)
+    if kind in TEXT_KINDS:
+        return TextDoc(Path(path).read_text(encoding="utf-8"))
+    clean = without_macros(path)
     if kind == "docx":
         return docx.Document(clean)
     if kind == "pptx":

@@ -19,6 +19,8 @@ def notes_of(slide) -> str:
 
 def all_text(path) -> str:
     doc, kind = load(path), kind_of(path)
+    if kind in ("tex", "md"):
+        return doc.text
     if kind == "docx":
         return "\n".join(p.text for p in all_paragraphs(doc))
     if kind == "xlsx":

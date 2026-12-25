@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-25 — LaTeX, KaTeX and Markdown in the office agent
+
+- **New file kinds:** `.tex` and `.md`, versioned like Word files (`report.v2.tex`); the original is never written.
+- **Tools** (`office/tex_tools.py`): `edit_text`, `insert_after`, `add_section`, `add_equation` (numbered, labelled),
+  `add_package`, `add_table`. An edit that would add a refused command is undone and refused.
+- **Build** (`office/tex_build.py`): latexmk or tectonic in a private temp folder with `-no-shell-escape` and
+  `openout_any`/`openin_any` = p. It picks xelatex for Bangla or `fontspec`, and reports errors with their line plus
+  undefined references and citations. `pdftoppm` draws the pages.
+- **Formulas** (`office/math_check.py`, `tools/katex/`): every formula is rendered by KaTeX with `trust: false`, using
+  the document's own macros. Without node, a structural check runs instead.
+- **Convert** (`office/convert.py`): pandoc with `--sandbox`. Word output keeps equations as real Word equations.
+  On pandoc before 3.1.4, which cannot write Word files in the sandbox, it runs without the sandbox only when no
+  image, include or link reads outside the folder or the web.
+- **Refused** (`office/tex.py`): `\write18`, `\immediate\write`, `\openout`, `\directlua`, `\catcode`, packages that
+  run programs (minted, shellesc, pythontex, ...), and includes outside the folder.
+- **Bench:** 8 seen tasks (5 LaTeX, 3 Markdown): a formula that breaks the build, a `??` reference, an unclosed list,
+  a typo next to a prompt injection, a new section plus a labelled equation, a KaTeX error, the quadratic formula,
+  and a table.
+  - The reference solves 38 of 38, and doing nothing solves 0.
+  - The rules policy declines all 8, so a text model has to do them.
+
 ## 2026-12-25 — Dictated actions are approved once (mandates)
 
 - **Mandates** (`mandate.py`): when the task dictates commits ("Post 'X' on the page and reply 'Y' to Karim",

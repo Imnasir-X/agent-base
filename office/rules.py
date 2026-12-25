@@ -22,6 +22,8 @@ def propose(instruction: str, path) -> list[tuple[str, dict]]:
     if _UNSURE.search(text):
         return []
     kind = kind_of(path)
+    if kind not in _PLAN:
+        return []  # no rules for LaTeX or Markdown yet: a model does those
     calls = _PLAN[kind](text, path)
     if kind != "xlsx":
         calls += replace_calls(text, kind, load(path))

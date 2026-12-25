@@ -11,6 +11,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent)]
 
 from seed_docx import DOCS  # noqa: E402
 from seed_pptx import DECKS  # noqa: E402
+from seed_text import TEXTS  # noqa: E402
 from seed_util import normalize  # noqa: E402
 from seed_xlsx import BOOKS  # noqa: E402
 
@@ -25,6 +26,9 @@ def main(argv=None) -> None:
         build().save(path)
         normalize(path)
         print(path.name)
+    for name, text in TEXTS.items():
+        (out / name).write_text(text, encoding="utf-8", newline="\n")
+        print(name)
 
 
 if __name__ == "__main__":
