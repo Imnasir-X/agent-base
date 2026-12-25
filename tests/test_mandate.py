@@ -35,6 +35,13 @@ def test_parse_english_bangla_and_never_money_or_delete():
     assert mandate.parse("Open Karim's email and reply 'Got it'")[0]["content"] == "Got it"
 
 
+def test_quotes_that_name_an_email_or_post_are_not_dictated_text():
+    assert mandate.parse("Forward the email 'Invoice INV-2291 for November' to finance@example.com.") == []
+    reply = mandate.parse("Reply to the post 'Sale today' with: Thanks!")
+    assert [(i["kind"], i["content"]) for i in reply] == [("reply", "Thanks!")]
+    assert mandate.parse("Archive the email titled 'Lunch'") == []
+
+
 def test_covers_only_the_exact_text_kind_button_and_count():
     items = mandate.parse(f"Post '{BREAD}' on the page")
     assert mandate.covers(items, click(), snap(), []) == [0]

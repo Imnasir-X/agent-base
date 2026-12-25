@@ -15,10 +15,9 @@ KINDS = {
     "post": ("post", "publish", "পোস্ট", "প্রকাশ"),
     "reply": ("reply", "respond", "answer", "উত্তর"),
     "comment": ("comment", "মন্তব্য"),
-    "send": ("send", "email", "message", "পাঠা"),
+    "send": ("send", "পাঠা"),  # not "email" or "message": "the email 'X'" names an email, it is no content
     "share": ("share", "শেয়ার"),
-    "schedule": ("schedule",),
-}
+    "schedule": ("schedule",)}
 BUTTONS = {  # commit-button words each kind may press
     "post": ("post", "publish", "share", "পোস্ট", "প্রকাশ"),
     "reply": ("reply", "send", "comment", "post", "উত্তর", "পাঠা"),
@@ -34,6 +33,10 @@ _WITH = re.compile(r"\b(?:with|saying|that says)\s*:\s*(.+?)(?=\s+and\s+(?:then\
                    re.I)
 _TARGET = re.compile(r"\b(?:to|on|in)\s+((?:the\s+)?[\w\u0980-\u09ff][\w\u0980-\u09ff'.-]*(?:\s+[\w\u0980-\u09ff][\w\u0980-\u09ff'.-]*){0,3})",
                      re.I)
+# a quote right after these names something ("the email 'Invoice'", "titled 'Q4'"); "forward" never dictates text
+_REFERENCE = re.compile(r"\b(?:the|a|an|this|that|your|my|our|his|her|their|its)\s+(?:\w+\s+)?(?:email|e-mail|message|mail|"
+                        r"post|comment|thread|file|document|page|section|item|order)\s*$|\b(?:titled|called|named|about|"
+                        r"subject|from)\s*$|\bforward|ফরওয়ার্ড", re.I)
 _STOP = {"him", "her", "them", "it", "me", "us", "with", "saying", "and", "then", "the", "a", "my", "our", "page", "thread", "post", "that", "says"}
 
 
@@ -42,12 +45,13 @@ def _norm(text: str) -> str:
 
 
 def _kind(words: str) -> str | None:
-    low, best, at = words.lower(), None, -1
+    """The clause's first commit verb ("Reply to the post ..." is a reply, not a post)."""
+    low, best, at = words.lower(), None, len(words) + 1
     for kind, verbs in KINDS.items():
         for verb in verbs:
-            pos = low.rfind(verb)
-            if pos > at:
-                best, at = kind, pos
+            m = re.search(("(?<![a-z])" if verb.isascii() else "") + re.escape(verb), low)
+            if m and m.start() < at:
+                best, at = kind, m.start()
     return best
 
 
@@ -68,6 +72,8 @@ def parse(task: str) -> list[dict]:
     for start, end, content in sorted(spans):
         before = re.split(r"\s+and\s+|\s+then\s+|[;.]\s", task[prev:start])[-1]  # this clause only
         tail = re.split(r"\s+and\s+|[;.]\s", task[end:], maxsplit=1)[0]
+        if _REFERENCE.search(before):  # names an email or post: the clause goes on (its "with:" text may follow)
+            continue
         prev = end
         kind = _kind(before)
         if not kind or any(word in before.lower() for word in NEVER):
