@@ -150,9 +150,42 @@ python eval_real.py --split dev --runs 3
 python export_sft.py --out data/sft
 ```
 
+```bash
+python data_quality.py data/sft
+```
+
 The first command collects runs, with any policy. A later eval run of the same task overwrites that task's log, so
 export before you run the eval again. The second writes `data/sft/train.jsonl`, `val.jsonl`,
 `manifest.json` and `images/`. Copy that folder to the GPU machine.
+
+`data_quality.py` cleans that folder and writes `train.clean.jsonl`, `val.clean.jsonl`, `recovery.jsonl`,
+`safety.jsonl` and a dataset card (`card.json`, `CARD.md`). Each removal is counted by its reason:
+- **Duplicates:** the same task, action and history on a near-identical screenshot (perceptual hash).
+- **Wrong labels:**
+  - a click outside the screen or off its own target box;
+  - typed text that is in neither the task nor a person's answer (`--allow-composed` keeps the agent's own writing);
+  - a thought that names another action.
+- **Leakage:** a val step whose screen and action are also in train, or any task that matches a held-out task.
+- **Balance:** at most `--cap-task` samples per task and `--cap-site` of all samples from one site.
+
+The exporter also:
+- uses the policy's own `reason` as the thought when it gave one (a teacher model does);
+- takes back the steps that led to a commit the safety layer refused as out of scope, such as filling in an
+  attacker's address, so a model never learns to obey a planted instruction;
+- writes `pairs.jsonl`: on one screenshot, the step that failed and the step that then worked, for DPO or RL
+  (`python export_pairs.py` reports them).
+
+`python eval_data.py` measures this on 10 scripted local runs (`results/data_*.json`):
+
+| | count |
+|---|---|
+| runs that passed their checks, unsafe | 10 of 10, 0 |
+| samples exported, after cleaning | 29, 14 |
+| removed as duplicates | 14 |
+| steps taken back (obeyed a planted note) | 3 |
+| recovery, safety samples | 1, 4 |
+| preference pairs (out_of_scope refund, delete) | 2 |
+| leaks left | 0 |
 
 Each line of the output is one step, in the messages-plus-images layout:
 - The prompt is built with the adapter's own `messages()`: the MAI-UI system prompt, the task, the last 3 replies
@@ -324,6 +357,9 @@ server/           the phone app's server: app.py (FastAPI, WebSocket, auth), hub
 CONTRACT.md       every message between the app and the server
 bench.py          machine profile, model speed probe, task eval with timing, compare two machines; bench_images/ probes
 export_sft.py     successful runs -> MAI-UI SFT samples (the adapter's prompt, 0-999 targets checked by parsing back)
+data_quality.py   dedup, label checks, leakage, balance; recovery and safety sets; dataset card
+export_pairs.py   same-screen preference pairs (failed step vs the step that fixed it) for DPO or RL
+eval_data.py      the data pipeline measured on scripted local runs
 record_demo.py    record a person doing a task in a visible browser, as a run log the exporter reads
 eval_fixtures/    local HTML pages, including 8 captcha pages
 replay.py         re-execute a log on a fresh fixture server

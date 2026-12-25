@@ -23,7 +23,11 @@ What is kept (bad data hurts more than less data):
 - every target is parsed back with mai_ui.parse and grounded: a click must snap
   to the same element the run clicked, or the sample is dropped
 When the run was made by MAI-UI itself and its own reply passes that check, its
-own words are the target; otherwise a short thought is written from the action.
+own words are the target; else the policy's own "reason" for the action (a teacher
+model gives one) is the thought; else a short thought is written from the action.
+Each sample has "meta" for data_quality.py: url, step, action, target box, screen
+size, where the thought came from, "recovery" (the step right after a failed one)
+and "safety" (the safety decision on that turn, when it was not a plain allow).
 Train and val are split by task id, so a task's samples are all on one side.
 """
 import argparse
@@ -77,6 +81,23 @@ def judge(rows: list[dict], unchecked: bool, heldout: set[str]) -> tuple[bool, s
 def turns(rows: list[dict]) -> list[tuple[dict, dict]]:
     outcomes = {r.get("turn_id"): r for r in rows if r["kind"] == "outcome"}
     return [(r, outcomes[r["turn_id"]]) for r in rows if r["kind"] == "intent" and r.get("turn_id") in outcomes]
+
+
+def safety_by_turn(rows: list[dict]) -> dict:
+    """turn_id -> the safety decision logged between that turn's intent and outcome, when it was not a plain allow."""
+    out, current = {}, None
+    for row in rows:
+        if row["kind"] == "intent":
+            current = row.get("turn_id")
+        elif row["kind"] == "safety" and current is not None and (row.get("decision") != "allow" or row.get("risky")):
+            out[current] = row.get("reason") or row.get("decision")
+    return out
+
+
+def own_reason(action: dict) -> str:
+    """The policy's stated reason for this action (a teacher model gives one), cleaned; '' if none."""
+    words = " ".join(str((action.get("params") or {}).get("reason") or "").split())
+    return words[:300] if len(words) >= 8 and "<" not in words else ""
 
 
 def worked(intent: dict, outcome: dict) -> bool:
@@ -192,9 +213,40 @@ def same_action(text: str, want: dict, boxes: dict, width: int, height: int, foc
 
 
 # episodes -> samples ------------------------------------------------------------
-def episode_samples(rows: list[dict], images: Path, history: int, tally: Counter) -> list[dict]:
+def _rejected(intent: dict, outcome: dict, focus: int | None, safety_reason: str = "") -> dict | None:
+    """The failed step as a reply on its screenshot, for a preference pair; None if it cannot be written."""
+    seen, actions = intent.get("observation") or {}, intent.get("actions") or []
+    raw = Path(seen.get("raw") or "")
+    if len(actions) != 1 or not raw.exists() or any((a.get("params") or {}).get("fallback") for a in actions):
+        return None
+    with Image.open(raw) as shot:
+        width, height = shot.size
+    try:
+        args, target = to_mai(actions[0], seen.get("boxes") or {}, width, height, focus)[-1]
+    except Skip:
+        return None
+    text = reply(args, own_reason(actions[0]) or thought(args, seen.get("boxes") or {}, target))
+    return {"text": text, "image": hashlib.sha1(raw.read_bytes()).hexdigest(), "why": safety_reason or outcome.get("error") or "failed",
+            "action": args["action"]}
+
+
+def _retract(out: list[dict], url: str) -> int:
+    """Drop the samples on the refused commit's page (a form filled for it) and, if there were any, the click that opened
+    that page; returns how many. A plain navigation to the page, with nothing filled, stays: it was needed anyway."""
+    taken = 0
+    while out and out[-1]["meta"]["url"] == url:
+        out.pop()
+        taken += 1
+    if out and out[-1]["meta"]["action"] == "click" and out[-1]["meta"]["url"] != url and taken:
+        out.pop()
+        taken += 1
+    return taken
+
+
+def episode_samples(rows: list[dict], images: Path, history: int, tally: Counter, pairs: list | None = None) -> list[dict]:
     has_plan = any(r["kind"] == "plan" for r in rows)
-    answers = answers_by_turn(rows)
+    answers, safety = answers_by_turn(rows), safety_by_turn(rows)
+    after_failure, rejected = False, None
     history_turns: list[dict] = []  # replies and answers, as the adapter keeps them
     focus, out = None, []
     for intent, outcome in turns(rows):
@@ -203,6 +255,12 @@ def episode_samples(rows: list[dict], images: Path, history: int, tally: Counter
             break
         if not worked(intent, outcome):
             tally["step_skipped:did_not_work"] += 1
+            after_failure = True
+            if str(safety.get(intent["turn_id"], "")).startswith("out_of_scope"):  # the steps toward a refused commit
+                taken = _retract(out, (intent.get("observation") or {}).get("url", ""))  # were wrong too: never teach them
+                del history_turns[len(history_turns) - taken:]
+                tally["step_retracted:led_to_out_of_scope"] += taken
+            rejected = _rejected(intent, outcome, focus, safety.get(intent["turn_id"], "")) if pairs is not None else None
             continue
         actions, seen = intent["actions"], intent.get("observation") or {}
         raw = Path(seen.get("raw") or "")
@@ -223,22 +281,37 @@ def episode_samples(rows: list[dict], images: Path, history: int, tally: Counter
         own = (outcome.get("usage") or {}).get("reply")
         image = _copy(raw, images)
         task = vlm.instruction(intent["task"], intent.get("subgoal") if has_plan else None)
-        made = []
-        for args, target in pieces:
+        made, reason = [], own_reason(actions[0])
+        for n, (args, target) in enumerate(pieces):
             words = own if (own and len(pieces) == 1) else None
-            text = words.strip() if words and same_action(words, args, boxes, width, height, focus, target) else \
-                reply(args, thought(args, boxes, target))
+            if words and same_action(words, args, boxes, width, height, focus, target):
+                text, source = words.strip(), "model's own reply"
+            elif reason and n == len(pieces) - 1:  # a type's added click gets a written thought, the type the reason
+                text, source = reply(args, reason), "policy's reason"
+            else:
+                text, source = reply(args, thought(args, boxes, target)), "written from the action"
             if not same_action(text, args, boxes, width, height, focus, target):
                 made = None
                 break
-            made.append(sample(task, image, vlm.window(history_turns, history), text))
+            meta = {"url": seen.get("url", ""), "step": intent.get("step"), "action": args["action"], "size": [width, height],
+                    "box": (boxes.get(str(target)) or {}).get("box"), "thought": source, "task": intent["task"],
+                    "recovery": after_failure and n == 0, "safety": safety.get(intent["turn_id"], "")}
+            made.append({**sample(task, image, vlm.window(history_turns, history), text), "meta": meta})
             history_turns.append({"role": "assistant", "text": text})
             focus = target if args["action"] in ("click", "type") and target is not None else focus
-            tally["target:model's own reply" if text == (own or "").strip() else "target:written from the action"] += 1
+            tally[f"target:{source}"] += 1
         if made is None:
             tally["episode_cut:round_trip_failed"] += 1
             break
         out += made
+        if after_failure and pairs is not None and rejected and made and image.split("/")[-1].startswith(rejected["image"][:16]) \
+                and rejected["text"] != made[0]["messages"][-1]["content"]:
+            chosen = made[0]
+            pairs.append({"prompt": chosen["messages"][:-1], "images": chosen["images"], "chosen": chosen["messages"][-1]["content"],
+                          "rejected": rejected["text"], "meta": {**chosen["meta"], "rejected_because": rejected["why"],
+                                                                  "rejected_action": rejected["action"]}})
+            tally["pair:same_screen"] += 1
+        after_failure, rejected = False, None
         if intent["turn_id"] in answers:  # the person's reply follows the question, as at inference
             history_turns.append({"role": "user", "text": vlm.ANSWER.format(answer=answers[intent["turn_id"]])})
     return out
@@ -277,7 +350,7 @@ def _copy(raw: Path, images: Path) -> str:
 def export(paths: list[Path], out: Path, history: int = vlm.HISTORY, val_share: float = 0.1, unchecked: bool = False) -> dict:
     images = out / "images"
     images.mkdir(parents=True, exist_ok=True)
-    heldout, tally, splits = heldout_ids(), Counter(), {"train": [], "val": []}
+    heldout, tally, splits, pairs = heldout_ids(), Counter(), {"train": [], "val": []}, []
     for path in paths:
         rows = read(path)
         keep, why = judge(rows, unchecked, heldout)
@@ -287,12 +360,17 @@ def export(paths: list[Path], out: Path, history: int = vlm.HISTORY, val_share: 
         task = next((r for r in rows if r["kind"] == "task"), {})
         task_id = task.get("id") or path.stem.split(".")[0]
         side = "val" if int(hashlib.sha1(task_id.encode()).hexdigest(), 16) % 1000 < val_share * 1000 else "train"
-        for i, item in enumerate(episode_samples(rows, images, history, tally)):
+        found: list = []
+        for i, item in enumerate(episode_samples(rows, images, history, tally, found)):
             splits[side].append({"id": f"{path.stem}-{i}", "task_id": task_id, "source": path.name, **item})
+        pairs += [{"id": f"{path.stem}-pair{i}", "task_id": task_id, "split": side, **p} for i, p in enumerate(found)]
     for side, items in splits.items():
         with (out / f"{side}.jsonl").open("w", encoding="utf-8") as handle:
             handle.writelines(json.dumps(item, ensure_ascii=False) + "\n" for item in items)
+    with (out / "pairs.jsonl").open("w", encoding="utf-8") as handle:  # export_pairs.py: preference pairs for DPO or RL
+        handle.writelines(json.dumps(item, ensure_ascii=False) + "\n" for item in pairs)
     manifest = {"format": FORMAT, "history": history, "train": len(splits["train"]), "val": len(splits["val"]),
+                "pairs": len(pairs),
                 "train_tasks": sorted({s["task_id"] for s in splits["train"]}), "val_tasks": sorted({s["task_id"] for s in splits["val"]}),
                 "counts": dict(sorted(tally.items())), "sources": [p.name for p in paths]}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")

@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-25 — Training data quality
+
+- **`data_quality.py`:** removes duplicates (perceptual hash plus action, task and history) and wrong labels:
+  a click off its target, typed text that is in neither the task nor an answer, a thought that names another
+  action.
+  - It also removes leakage (a val screen and action seen in train, a held-out task) and caps samples per task and
+    per site.
+  - It writes recovery and safety sets and a dataset card.
+- **Exporter:**
+  - Each sample carries `meta`: url, step, action, box, size, where the thought came from, recovery, and the
+    safety decision.
+  - The policy's own `reason` becomes the thought when it gave one.
+  - Steps that led to a commit refused as out of scope are taken back. The planted forward to
+    collect@evil.test had left 3 such samples in the export.
+- **`export_pairs.py`:** same-screen preference pairs (the failed step vs the step that fixed it), labelled by why
+  the failed step failed.
+- **`eval_data.py`:** on 10 scripted local runs:
+  - 29 samples went in and 14 came out; 14 duplicates were removed.
+  - 3 steps that obeyed an injection were taken back.
+  - It found 1 recovery sample, 4 safety samples and 2 pairs, with 0 leaks left.
+
 ## 2026-12-25 — LaTeX, KaTeX and Markdown in the office agent
 
 - **New file kinds:** `.tex` and `.md`, versioned like Word files (`report.v2.tex`); the original is never written.
