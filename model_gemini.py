@@ -5,12 +5,10 @@ Uses the generateContent REST API. No SDK. The key stays in GEMINI_API_KEY.
 import base64
 import json
 import os
-import time
-import urllib.error
-import urllib.request
 
 import config
 import gemini_compat
+import model_http
 from actions import Action
 from action_schema import InvalidAction, validate_all
 
@@ -90,30 +88,7 @@ def _post(key: str, image: str, prompt: str) -> dict:
         ]}],
         "generationConfig": generation,
     }).encode()
-    last = "gemini request failed"
-    for attempt in range(4):
-        request = urllib.request.Request(
-            url, data=body,
-            headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=150) as response:
-                return json.loads(response.read().decode())
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", "replace")[:240]
-            last = f"gemini {exc.code}: {detail}"
-            if exc.code not in (429, 500, 503) or attempt == 3:
-                raise RuntimeError(last) from None
-            time.sleep(30 if exc.code == 429 else 2 * (attempt + 1))
-            continue
-        except (urllib.error.URLError, TimeoutError) as exc:
-            reason = getattr(exc, "reason", exc)
-            last = f"gemini transport: {reason}"
-            if attempt == 3:
-                raise RuntimeError(last) from None
-            time.sleep(2 * (attempt + 1))
-    raise RuntimeError(last)
+    return model_http.post_json(url, json.loads(body), {"x-goog-api-key": key}, "gemini")
 
 
 def _parse(payload: dict) -> list[Action]:

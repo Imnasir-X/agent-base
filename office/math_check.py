@@ -61,7 +61,8 @@ def _for_katex(span: dict) -> str:
 
 def _katex(spans: list[dict], defined: dict) -> list[dict]:
     payload = json.dumps([{"tex": _for_katex(s), "display": s["display"], "macros": defined} for s in spans])
-    run = subprocess.run(["node", str(SCRIPT)], input=payload, capture_output=True, text=True, timeout=60, check=False)
+    run = subprocess.run(["node", str(SCRIPT)], input=payload, capture_output=True, text=True, encoding="utf-8",
+                         errors="replace", timeout=60, check=False)  # not the Windows code page: math is Unicode
     if run.returncode != 0:
         raise RuntimeError(run.stderr.strip()[:300] or "katex check failed")
     return json.loads(run.stdout)

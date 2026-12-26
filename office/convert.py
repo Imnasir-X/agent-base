@@ -82,8 +82,8 @@ def convert(source, to: str, out_dir=None, timeout: int = 120) -> dict:
 
 
 def _pandoc(command, source: Path, timeout: int):
-    return subprocess.run([*command, str(source)], capture_output=True, text=True, timeout=timeout,
-                          stdin=subprocess.DEVNULL, cwd=source.parent)
+    return subprocess.run([*command, str(source)], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          timeout=timeout, stdin=subprocess.DEVNULL, cwd=source.parent)
 
 
 def docx_equations(path) -> int:

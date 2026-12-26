@@ -41,6 +41,8 @@ def decide(state, actions, results, error, settings) -> Next:
     """state is the state after the turn's outcome event."""
     if error in ("waiting_user", "waiting_approval"):
         return Next("wait", error)
+    if (error or "").startswith("model:unavailable"):
+        return Next("stop", "model_unavailable")  # the API was busy or over its limit (model_http.py): not the agent
     if (error or "").startswith("model:"):
         return Next("stop", "model_error")
     if error in GUARD_STOPS:

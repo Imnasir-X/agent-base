@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-26 — Ready for a first real run
+
+- **Passwords in the OS store.** `vault_store.py` keeps each secret in Windows Credential Manager (macOS Keychain,
+  Linux Secret Service) with the hosts it may be typed on; the value is asked with a hidden prompt, never taken on
+  the command line. The vault reads it before the plain-text `secrets.json`, which now prints a warning;
+  `python -m vault_store import` moves the file in and deletes it once every value reads back. `keyring` is a
+  dependency.
+- **The server listens on this computer only** (`127.0.0.1`). `--lan` opens it to the Wi-Fi with a warning and refuses
+  a token shorter than 32 characters (generated tokens are now 32 bytes); `--tls CERT KEY` serves https and wss.
+- **A busy model API waits instead of failing.** `model_http.py` retries 429, 500, 502, 503, 504 and dropped
+  connections at the pace the API asks (Retry-After, Google's retryDelay), within `HARNESS_MODEL_WAIT` (180 s). A
+  used-up daily quota stops at once as the new reason `model_unavailable` ("nothing was done; try again later",
+  retryable), not as the agent failing. `eval_real.py` and `eval_runner.py` stop at the first such episode, leave
+  it out of the score and do not save a cut-short run.
+- **Run history is deleted after 14 days** (`retention.py`, `HARNESS_KEEP_DAYS`): per-turn screenshots, turn logs and
+  finished server tasks, at server start and daily. Live tasks, scores, logins, the social record and what the
+  proactive agent learned are kept.
+- **Windows.** LibreOffice is found in Program Files; pandoc and the KaTeX check read and write UTF-8 instead of the
+  Windows code page; files still open are skipped by the cleanup instead of crashing it. `python -m doctor` checks
+  Python, packages, the browser, the model key (never shown), the password store, the port, disk, the office tools
+  and the console encoding, each with its fix. `start.ps1` sets UTF-8, runs the doctor and starts the server.
+  `docs/WINDOWS.md` is the setup guide. It has not been run on Windows itself yet.
+
 ## 2026-12-26 — Weekly social review
 
 - `social/review.py`: the last 7 days from the account's own record (posts, replies, days past the line, advice and

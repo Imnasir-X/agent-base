@@ -7,9 +7,8 @@ Server -> app (every message also carries task_id, seq and ts):
   suggestion  {"id", "text", "why", "auto", "status", "warning", ...}  on task_id "suggestions"; kind "question": "options", "belief"
   handoff {"specialist", "label", "leg", "legs", "task", "why", "files"?, "note"?}: a specialist takes over part of the task
 App -> server:
-  start {"task", "start_url"?, "client_ref"?}
-  approve | reject {"task_id", "approval_id"}   answer {"task_id", "question_id", "text"}   stop {"task_id"}
-  resume  {"task_id", "after"}   optional: resend everything after seq (after a reconnect)
+  start {"task", "start_url"?, "client_ref"?}    approve | reject {"task_id", "approval_id"}    stop {"task_id"}
+  answer {"task_id", "question_id", "text"}    resume {"task_id", "after"}: resend everything after seq (a reconnect)
   suggestion_reply {"id", "reply": accept | dismiss | never | undo | stop (watch cards), "count"?: items seen}
   belief_reply {"id", "reply": forget | wrong}    question_reply {"id", "option"}    advance {"hours"}  (sandbox: move the proactive world's clock)
   watch {"task", "start_url", "every_hours", "report_first"?}     watch_stop | watch_run {"id"}"""
@@ -26,8 +25,9 @@ STOP_TEXT = {
     "user_stop": "Stopped.", "budget_exhausted": "Ran out of steps before finishing.", "step_limit": "Hit the step limit.",
     "repeated_failure": "Kept failing at the same step.", "domain_blocked": "The page left the allowed sites.",
     "model_error": "The model failed to answer.", "plan_failed": "Could not complete the plan.",
+    "model_unavailable": "The model's API is busy or its limit is reached. Nothing was done; try again later.",
     "read_only": "This page needs a person (a question or a login); a watch only reads."}
-RETRYABLE = {"budget_exhausted", "step_limit", "repeated_failure", "model_error", "plan_failed", "user_stop", "crashed"}
+RETRYABLE = (set(STOP_TEXT) - {"domain_blocked", "read_only"}) | {"crashed"}
 
 
 class Start(BaseModel):

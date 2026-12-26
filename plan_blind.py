@@ -46,7 +46,7 @@ def summary(rows: list[dict]) -> dict:
 
 
 def main() -> None:
-    items = json.loads((ROOT / "plan_blind.json").read_text())
+    items = json.loads((ROOT / "plan_blind.json").read_text(encoding="utf-8"))
     rows = [run(item) for item in items]
     groups = {g: summary([r for r in rows if r["group"] == g]) for g in ("edit", "question", "dont")}
     groups["all"] = summary(rows)
@@ -57,7 +57,7 @@ def main() -> None:
             print(f"\nFAIL [{row['group']}] {row['task']}\n  missed: {row['missed']} {row['error']}\n  goals: {row['goals']}")
     if "--save" in sys.argv:
         path = ROOT / "results" / f"plan_blind_{date.today().isoformat()}.json"
-        path.write_text(json.dumps({"groups": groups, "items": rows}, indent=1) + "\n")
+        path.write_text(json.dumps({"groups": groups, "items": rows}, indent=1) + "\n", encoding="utf-8")
         print("saved", path)
 
 

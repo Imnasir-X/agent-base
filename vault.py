@@ -2,14 +2,18 @@
 
 Each secret has an allowed host list. A page on any other host gets nothing,
 and neither does an iframe from another host inside an allowed page.
+Values come from VAULT_<NAME> environment variables, then the OS store (vault_store.py: Windows Credential
+Manager), then secrets.json, which is plain text and warned about.
 The value is remembered only so logs can be scrubbed. It is never returned
 in an error string.
 """
 import json
 import os
+import sys
 from urllib.parse import urlparse
 
 import config
+import vault_store
 from logger import remember
 
 
@@ -30,18 +34,34 @@ def _load(name: str):
     if env:
         domains = os.environ.get(f"VAULT_{name}_DOMAINS", "")
         return env, [item.strip() for item in domains.split(",") if item.strip()]
+    stored = vault_store.get(name)  # the OS store (Windows Credential Manager)
+    if stored:
+        return stored
     path = config.ROOT / "secrets.json"
     if path.exists():
+        _plain_warning()
         data = json.loads(path.read_text(encoding="utf-8"))
         if name in data and data[name]:
             return _parse(data[name])
     raise KeyError(name)
 
 
+_warned = False
+
+
+def _plain_warning() -> None:
+    global _warned
+    if not _warned:
+        _warned = True
+        print("Warning: secrets.json is plain text. Move it into the secure store: python -m vault_store import",
+              file=sys.stderr)
+
+
 def has_login(host: str) -> bool:
     """True when some stored secret (environment or secrets.json) may be used on this host."""
     names = {key[len("VAULT_"):-len("_DOMAINS")] for key in os.environ
              if key.startswith("VAULT_") and key.endswith("_DOMAINS")}
+    names |= set(vault_store.names())
     path = config.ROOT / "secrets.json"
     if path.exists():
         names |= set(json.loads(path.read_text(encoding="utf-8")))

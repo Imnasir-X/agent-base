@@ -1,4 +1,4 @@
-"""python -m server [--fake | --apps] [--policy model|scripted] [--host 0.0.0.0] [--port 8765] [--headed]
+"""python -m server [--fake | --apps] [--policy model|scripted] [--lan] [--tls CERT KEY] [--port 8765] [--headed]
 
 --fake  plays made-up tasks (no browser, no model), for building the app.
 --apps  sandbox: starts the local Shop admin and Webmail apps, offers their tasks as
@@ -12,11 +12,17 @@ in real mode a watched site must be in HARNESS_ALLOW_DOMAINS.
 --apps runs the suggestions over Sam's world, a second copy of the apps with weeks of history.
 Open the printed dev console address in a browser to try it all without the phone app.
 The token comes from HARNESS_SERVER_TOKEN, or a new one is printed at start.
+
+Network: by default the server listens on this computer only (127.0.0.1); nothing else on the Wi-Fi can reach it.
+--lan opens it to the local network so a phone can connect. Then the token is the only lock, so it must be long
+(32+ characters; a short HARNESS_SERVER_TOKEN is refused), and --tls CERT KEY is recommended so the token does not
+cross the Wi-Fi in plain text.
 """
 import argparse
 import os
 import secrets
 import socket
+import time
 from pathlib import Path
 
 
@@ -29,10 +35,44 @@ def lan_address() -> str:
         return "127.0.0.1"
 
 
+MIN_LAN_TOKEN = 32
+LOCAL = ("127.0.0.1", "localhost", "::1")
+
+
+def network(args, env) -> tuple[str, str, list[str]]:
+    """(host to listen on, token, warnings to print). Raises SystemExit for an unsafe setup."""
+    lan = args.lan or args.host not in LOCAL
+    host = ("0.0.0.0" if args.host in LOCAL else args.host) if lan else args.host
+    token = env.get("HARNESS_SERVER_TOKEN") or secrets.token_urlsafe(32)
+    if lan and len(token) < MIN_LAN_TOKEN:
+        raise SystemExit(f"--lan needs a token of {MIN_LAN_TOKEN}+ characters: unset HARNESS_SERVER_TOKEN for a new one, "
+                         "or set a longer one.")
+    warnings = []
+    if lan:
+        warnings.append("Open to the local network: anyone on this Wi-Fi with the token can drive this browser.")
+        if not args.tls:
+            warnings.append("No --tls: the token crosses the Wi-Fi in plain text. Use only on a network you trust.")
+    return host, token, warnings
+
+
+def _daily_prune(hub, data) -> None:
+    import threading
+
+    import retention
+
+    def loop():
+        while True:
+            time.sleep(24 * 3600)
+            retention.forget(hub, retention.prune(data)["task_ids"])
+    threading.Thread(target=loop, daemon=True, name="prune").start()
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="python -m server")
     parser.add_argument("--fake", action="store_true", help="made-up tasks: no browser, no model")
-    parser.add_argument("--host", default="0.0.0.0", help="0.0.0.0 lets a phone on the same Wi-Fi connect")
+    parser.add_argument("--host", default="127.0.0.1", help="where to listen (default: this computer only)")
+    parser.add_argument("--lan", action="store_true", help="open to the local network so a phone can connect")
+    parser.add_argument("--tls", nargs=2, metavar=("CERT", "KEY"), help="serve https/wss with this certificate and key")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data", default="runs/server")
     parser.add_argument("--headed", action="store_true", help="show the browser window")
@@ -50,8 +90,10 @@ def main(argv=None) -> None:
 
     from server.app import create_app
     from server.hub import Hub
-    token = os.environ.get("HARNESS_SERVER_TOKEN") or secrets.token_urlsafe(16)
+    host, token, warnings = network(args, os.environ)
     data = Path(args.data)
+    import retention
+    pruned = retention.prune(data)  # old screenshots, logs and finished tasks (HARNESS_KEEP_DAYS, default 14)
     hub = Hub(data)
     sandbox, presets, feed = None, [], None
     if args.fake:
@@ -87,10 +129,16 @@ def main(argv=None) -> None:
     if not feed:
         hub.open_feed()  # no suggestion cards in real mode, but watch cards need the stream
     watches = WatchService(hub, runner.submit, data / "watches.json")
-    shown = lan_address() if args.host == "0.0.0.0" else args.host
-    print(f"agent-base server ({mode}) on http://{shown}:{args.port}")
-    print(f"  Dev console: http://{shown}:{args.port}/dev#token={token}")
-    print(f"  WebSocket: ws://{shown}:{args.port}/ws?token={token}")
+    shown, web, ws = lan_address() if host == "0.0.0.0" else host, "https" if args.tls else "http", "wss" if args.tls else "ws"
+    print(f"agent-base server ({mode}) on {web}://{shown}:{args.port}")
+    print(f"  Dev console: {web}://{shown}:{args.port}/dev#token={token}")
+    print(f"  WebSocket: {ws}://{shown}:{args.port}/ws?token={token}")
+    for line in warnings:
+        print(f"  Warning: {line}")
+    days = retention.keep_days()
+    removed = f"; removed {pruned['tasks']} old tasks and {pruned['screenshots']} screenshots" if any(pruned.values()) else ""
+    print(f"  History: kept {days} days{removed} (HARNESS_KEEP_DAYS)" if days else "  History: kept forever (HARNESS_KEEP_DAYS=0)")
+    _daily_prune(hub, data)
     if mode != "fake":
         print(f"  Office files: {runner.files_dir} (the office specialist opens only files in this folder)")
     if sandbox:
@@ -99,7 +147,9 @@ def main(argv=None) -> None:
     if "HARNESS_SERVER_TOKEN" not in os.environ:
         print("  (new token each start; set HARNESS_SERVER_TOKEN to keep one)")
     try:
-        uvicorn.run(create_app(hub, runner, token, mode, presets, feed, watches), host=args.host, port=args.port, log_level="warning")
+        tls = {"ssl_certfile": args.tls[0], "ssl_keyfile": args.tls[1]} if args.tls else {}
+        uvicorn.run(create_app(hub, runner, token, mode, presets, feed, watches), host=host, port=args.port, log_level="warning",
+                    **tls)
     finally:
         watches.close()
         runner.close()

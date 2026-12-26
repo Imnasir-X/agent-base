@@ -12,6 +12,7 @@ import urllib.request
 
 import config
 import gemini_compat
+import model_http
 
 MAX_TOKENS = 2000
 TIMEOUT = 120
@@ -24,10 +25,7 @@ class NotConfigured(RuntimeError):
 def _post(url: str, body: dict, headers: dict) -> dict:
     local = urllib.parse.urlparse(url).hostname in ("127.0.0.1", "localhost")
     opener = urllib.request.build_opener(*([urllib.request.ProxyHandler({})] if local else []))
-    request = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", **headers},
-                                     method="POST")
-    with opener.open(request, timeout=TIMEOUT) as response:
-        return json.loads(response.read().decode())
+    return model_http.post_json(url, body, headers, "office model", timeout=TIMEOUT, opener=opener)
 
 
 class GeminiText:

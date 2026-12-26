@@ -1,6 +1,7 @@
 // Read [{tex, display, macros}] as JSON on stdin; print [{ok, error}] as JSON. Rendering only, nothing is run.
 const katex = require('katex');
 let input = '';
+process.stdin.setEncoding('utf8');  // whole characters, not bytes split across chunks
 process.stdin.on('data', d => { input += d; });
 process.stdin.on('end', () => {
   const out = JSON.parse(input).map(s => {

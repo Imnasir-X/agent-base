@@ -12,6 +12,7 @@ dependencies = [
     "playwright==1.65.3",
     "pillow==13.0.0",
     "pydantic==2.14.4",
+    "keyring==25.7.0",
 ]
 
 [project.optional-dependencies]
@@ -38,6 +39,7 @@ dev = [
 py-modules = [
     "eval_social",
     "office_bench",
+    "vault_store", "model_http", "retention", "doctor",
     "action_schema", "actions", "agent", "agent_memory", "approver", "ask_user", "behavior",
     "config", "eval_checks", "eval_runner", "grounding", "guard", "hurdle", "logger", "login_once",
     "mai_ui", "main", "model_gemini", "model_local_vlm", "model_stub", "models", "perception", "planner", "replay", "replay_html",

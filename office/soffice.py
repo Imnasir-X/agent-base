@@ -19,8 +19,17 @@ _SETTINGS = [
 ]
 
 
+# LibreOffice's installer does not put soffice on PATH on Windows or macOS: look where it installs too
+_PLACES = (r"C:\Program Files\LibreOffice\program\soffice.exe", r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
+           "/Applications/LibreOffice.app/Contents/MacOS/soffice")
+
+
+def binary() -> str | None:
+    return shutil.which("soffice") or next((place for place in _PLACES if Path(place).is_file()), None)
+
+
 def available() -> bool:
-    return shutil.which("soffice") is not None
+    return binary() is not None
 
 
 def _convert(path, target: str, work: Path) -> Path:
@@ -36,7 +45,7 @@ def _convert(path, target: str, work: Path) -> Path:
     source = work / f"input.{kind_of(path)}"
     source.write_bytes(without_macros(path).getvalue())
     out = work / "out"
-    subprocess.run(["soffice", f"-env:UserInstallation={(work / 'profile').as_uri()}", "--headless", "--norestore",
+    subprocess.run([binary(), f"-env:UserInstallation={(work / 'profile').as_uri()}", "--headless", "--norestore",
                     "--convert-to", target, "--outdir", str(out), str(source)],
                    check=True, capture_output=True, timeout=TIMEOUT)
     result = out / f"input.{target}"

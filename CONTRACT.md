@@ -30,17 +30,21 @@ There are three modes:
 The server prints its address and token, for example:
 
 ```
-agent-base server (fake) on http://192.168.1.20:8765
-  Dev console: http://192.168.1.20:8765/dev#token=Qe3...
-  WebSocket: ws://192.168.1.20:8765/ws?token=Qe3...
+agent-base server (fake) on http://127.0.0.1:8765
+  Dev console: http://127.0.0.1:8765/dev#token=Qe3...
+  WebSocket: ws://127.0.0.1:8765/ws?token=Qe3...
 ```
+
+By default it listens on this computer only. For a phone, add `--lan` (the address becomes the laptop's Wi-Fi address,
+such as `192.168.1.20`); the token must then be 32+ characters, and `--tls CERT KEY` serves `https`/`wss` so the token
+does not cross the Wi-Fi in plain text. Without `--tls` the server prints a warning.
 
 The **dev console** at `/dev` is a working web client for this whole contract. It has the chat, the live browser,
 approval and question cards, result and error cards, Stop, Retry, the task list and presets. Open it in a laptop
 browser to test without the phone app. Its source (`server/static/dev.html`, plain JavaScript) is a reference for
 every message.
 
-The phone and the laptop must be on the same network. Set `HARNESS_SERVER_TOKEN` to keep one
+With `--lan`, the phone and the laptop must be on the same network. Set `HARNESS_SERVER_TOKEN` to keep one
 token between restarts; the app stores the address and token in Settings.
 
 In fake mode, words in the task pick the ending: `quick` skips the question and approval, and `fail` ends with an
@@ -89,6 +93,8 @@ Examples:
 - `budget_exhausted` / `step_limit`: ran out of steps
 - `repeated_failure`
 - `model_error`
+- `model_unavailable`: the model's API stayed busy or its daily limit is used up. Nothing was done; show the text and
+  a Retry button for later
 - `plan_failed`
 - `domain_blocked`: the start site is not allowed
 - `file_missing`: a file the task names is not in the office files folder, or was named with a folder

@@ -14,6 +14,20 @@ A GUI agent is only as good as the number you can measure it with. agent-base ke
 
 ## Quickstart
 
+**On Windows, follow [docs/WINDOWS.md](docs/WINDOWS.md)**: setup, the model key, passwords in Credential Manager,
+`python -m doctor`, then `.\start.ps1 --apps`.
+
+**Before real use** (`python -m doctor` checks these):
+- Passwords live in the OS store (`python -m vault_store add NAME --hosts site.com`: Windows Credential Manager), not
+  in the plain-text `secrets.json`; `python -m vault_store import` moves an old file in and deletes it.
+- The server listens on this computer only. `--lan` opens it to the Wi-Fi with a 32+ character token, and
+  `--tls CERT KEY` keeps the token off the air in plain text.
+- A busy model API is waited out at the pace it asks (`model_http.py`, at most `HARNESS_MODEL_WAIT` seconds, default
+  180). A used-up daily quota stops the task as `model_unavailable` ("nothing was done, try later"), and an eval stops
+  there and saves no score rather than failing every task after it.
+- Run history (screenshots of the pages the agent saw, logs, finished server tasks) is deleted after
+  `HARNESS_KEEP_DAYS` (default 14; `0` keeps everything), at server start and daily (`retention.py`).
+
 ```bash
 pip install -e ".[dev]"            # or: pip install -r requirements.txt (pinned)
 python -m playwright install chromium
@@ -324,6 +338,10 @@ plan_model.py     model planner (Gemini or a local server) with fallback to the 
 guard.py          step ceiling, repeat-failure stop, domain allowlist
 approver.py       risk rules and the approval prompt (safety.py calls it)
 vault.py          host-scoped secrets, scrubbed from logs
+vault_store.py    secrets in the OS store (Windows Credential Manager), with the hosts each may be typed on
+model_http.py     model API calls that wait out a busy API and stop clearly on a used-up quota
+retention.py      deletes run history after HARNESS_KEEP_DAYS
+doctor.py         python -m doctor: is this computer ready? one line per check, with the fix
 hurdle.py         post-run count of blocked attempts
 reward.py         scalar episode reward (+1 success, small turn and latency costs)
 models.py         model adapter interface (stub, gemini, local) with latency/token usage
@@ -624,7 +642,8 @@ python -m server --apps
 - The bdjobs command runs real tasks on real sites with the configured policy.
 - `--apps` is the local test kit, described below.
 
-Each one prints its address, a token and a dev console link. Risky steps wait for Approve and are re-checked against
+Each one prints its address, a token and a dev console link. The server listens on this computer only; add `--lan`
+(and preferably `--tls CERT KEY`) to let a phone on the same Wi-Fi connect. Risky steps wait for Approve and are re-checked against
 the page before they run. History is kept in `runs/server/`.
 
 **Local test kit (`--apps`, `/dev`).** Open the printed `http://…/dev#token=…` in a browser. It has the chat, the live

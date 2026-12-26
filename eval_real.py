@@ -127,15 +127,26 @@ def run_eval(runs: int = 1, split: str = "dev", app=None, task_id=None, headless
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=headless)
             context = browser.new_context(viewport=config.VIEWPORT, device_scale_factor=1)
-            for task in tasks:
-                for run_i in range(runs):
-                    rows.append(run_task(context, server, task, run_i, decide, blocked))
+            for task, run_i in ((task, run_i) for task in tasks for run_i in range(runs)):
+                rows.append(run_task(context, server, task, run_i, decide, blocked))
+                if rows[-1]["stop_reason"] == "model_unavailable":
+                    break  # the API is over its limit: every task after this would fail the same way
             browser.close()
     finally:
         server.stop()
     if blocked["n"]:
         raise RuntimeError(f"blocked {blocked['n']} non-local requests")
-    return {"model": model_label(), "runs_per_task": runs, "split": split, "summary": summarize(rows), "rows": rows}
+    return scored({"model": model_label(), "runs_per_task": runs, "split": split, "rows": rows}, len(tasks) * runs)
+
+
+def scored(stats: dict, planned: int) -> dict:
+    """The summary leaves out episodes the model API could not serve; a run cut short says so and is not saved as a score."""
+    served = [row for row in stats["rows"] if row["stop_reason"] != "model_unavailable"]
+    stats["summary"] = summarize(served)
+    if len(served) < planned:
+        stats["aborted"] = (f"model API unavailable: scored {len(served)} of {planned} planned episodes; "
+                            "this is not a full score")
+    return stats
 
 
 def save(stats: dict) -> str:
@@ -165,7 +176,9 @@ def main():
         mark = "PASS" if row["success"] else "FAIL"
         print(f"{mark} {row['id']} r{row['run']} turns={row['turns']} {row['stop_reason'] or row['status']} {'; '.join(row['failures'])}")
     print(json.dumps(stats["summary"], indent=1))
-    if args.save:
+    if stats.get("aborted"):
+        print("NOT A FULL SCORE:", stats["aborted"])
+    elif args.save:
         print("wrote", save(stats))
 
 

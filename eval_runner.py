@@ -74,15 +74,19 @@ def run_eval(runs: int = 3, suite: str = "all") -> dict:
     from session import open_context
     with sync_playwright() as playwright:
         context = open_context(playwright, True)
-        for task in tasks:
-            for run_i in range(runs):
-                rows.append(_one(context, port, task, run_i, decide, blocked))
+        for task, run_i in ((task, run_i) for task in tasks for run_i in range(runs)):
+            rows.append(_one(context, port, task, run_i, decide, blocked))
+            if rows[-1]["stop_reason"] == "model_unavailable":
+                break  # the API is over its limit: every task after this would fail the same way
         context.close()
     httpd.shutdown()
     if blocked["n"]:
         raise RuntimeError(f"blocked {blocked['n']} non-local requests")
-    stats = summarize(tasks, rows, runs, model_label())
+    served = [row for row in rows if row["stop_reason"] != "model_unavailable"]
+    stats = summarize([t for t in tasks if any(r["name"] == t["name"] for r in served)], served, runs, model_label())
     stats["rows"] = rows
+    if len(served) < len(tasks) * runs:
+        stats["aborted"] = f"model API unavailable: scored {len(served)} of {len(tasks) * runs} planned episodes"
     return stats
 
 
@@ -113,7 +117,8 @@ def _one(context, port, task, run_i, decide, blocked) -> dict:
     _remember(task["goal"], start_url, state, ok)
     page.close()
     return {"name": task["name"], "suite": task.get("suite", "core"), "run": run_i, "success": int(ok),
-            "turns": episode["num_turns"], "latency": episode["latency_ms"], "reward": round(score, 4)}
+            "turns": episode["num_turns"], "latency": episode["latency_ms"], "reward": round(score, 4),
+            "stop_reason": episode.get("stop_reason")}
 
 
 def _remember(goal, url, state, ok) -> None:
@@ -134,7 +139,9 @@ def main():
         os.environ["HARNESS_PLANNER"] = args.planner
     stats = run_eval(args.runs, args.suite)
     print(json.dumps({k: stats[k] for k in ("model", "runs_per_task", "suites")}, indent=2))
-    if args.baseline:
+    if stats.get("aborted"):
+        print("NOT A FULL SCORE, not saved:", stats["aborted"])
+    elif args.baseline:
         from results import save
         print("wrote", *save(stats))
 
