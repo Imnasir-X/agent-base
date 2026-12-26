@@ -94,6 +94,11 @@
   .x:hover { background: var(--s2); color: var(--text); }
   .ttl { margin: 8px 0 0; font-size: 16px; line-height: 1.42; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
   .ttl b { font-weight: 650; }
+  .review .lines { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .review .lines p { margin: 0 0 4px; font-size: 14px; }
+  .review .finding { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
+  .review .finding.none { color: var(--text-3); }
+  .review .nudge { margin-top: 12px; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--s2); font-size: 14px; font-weight: 600; }
   .detail { margin-top: 2px; font-size: 14px; color: var(--text); opacity: .78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .why { margin-top: 6px; font-size: 13px; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .warn { margin-top: 8px; font-size: 13px; color: var(--warn); display: flex; gap: 6px; align-items: flex-start; }
@@ -338,7 +343,7 @@ const tasks = new Map(), refs = new Map(), suggestions = new Map();
 const sentAnswers = JSON.parse(store.getItem("ab.answers") || "{}");
 const decisions = JSON.parse(store.getItem("ab.decisions") || "{}");
 const FEED = "suggestions";
-let ws = null, retryMs = 1000, presets = [], proactive = { enabled: false }, feedSeq = 0, tab = "home", mode = "", focusTask = null, project = null;
+let ws = null, retryMs = 1000, presets = [], review = {}, proactive = { enabled: false }, feedSeq = 0, tab = "home", mode = "", focusTask = null, project = null;
 
 // ---- icons: one stroke family on a 24px grid ----------------------------------------------------
 const PATHS = {
@@ -385,7 +390,7 @@ function connect() {
   ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws?token=${encodeURIComponent(token)}`);
   ws.onopen = async () => {
     retryMs = 1000; $("dot").classList.add("on"); $("dot").title = "connected";
-    await Promise.all([loadTasks(), loadPresets(), loadProactive()]).catch(() => {});
+    await Promise.all([loadTasks(), loadPresets(), loadProactive(), loadReview()]).catch(() => {});
     if (proactive.enabled) ws.send(JSON.stringify({ type: "resume", task_id: FEED, after: feedSeq }));
   };
   ws.onclose = (e) => { $("dot").classList.remove("on"); $("dot").title = "disconnected"; if (e.code === 4401) { openSettings("The token was refused."); return; }
@@ -400,6 +405,7 @@ async function loadTasks() {
 }
 async function loadPresets() { presets = await api("/presets"); render(); }
 async function loadProactive() { proactive = await api("/proactive"); render(); }
+async function loadReview() { review = await api("/social/review").catch(() => ({})); render(); }
 
 function receive(msg, quiet) {
   if (msg.type === "notice") {
@@ -418,7 +424,7 @@ function receive(msg, quiet) {
   if (t.msgs.has(msg.seq)) return;
   t.msgs.set(msg.seq, msg);
   if (msg.type === "approval" || msg.type === "question") { t.status = "waiting"; if (!quiet) toast(msg.type === "approval" ? "Action required" : "A question for you"); }
-  else if (msg.type === "done" || msg.type === "error") t.status = msg.type;
+  else if (msg.type === "done" || msg.type === "error") { t.status = msg.type; if (!quiet) loadReview().catch(() => {}); }
   else if (msg.type === "status" && msg.text !== "Queued" && ["queued", "waiting"].includes(t.status) && !pendingCard(t)) t.status = "running";
   if (!quiet) render();
 }
@@ -484,6 +490,18 @@ function watchCard(m) {
     el("div", { class: "acts" }, m.status === "open" ? el("button", { class: "btn", onclick: () => reply("dismiss") }, "Seen") : null,
       el("span", { class: "grow" }), el("button", { class: "btn quiet", onclick: () => reply("stop") }, "Stop watching")));
 }
+// the social specialist's honest look-back: counts from the account's own record, and a finding only when its data can carry one
+function reviewCard(r) {
+  return el("div", { class: "card glass review", "data-review": r.week },
+    el("div", { class: "meta" }, el("span", { class: "ic" }, icon("user")), "Social specialist", el("span", { class: "sep" }, "·"), r.week),
+    el("div", { class: "stats", style: "margin-top:12px" },
+      el("div", {}, el("b", {}, r.posts), el("span", {}, "Posts")),
+      el("div", { class: r.days_past_line.length ? "hot" : "" }, el("b", {}, r.days_past_line.length), el("span", {}, "Days past " + r.line)),
+      el("div", {}, el("b", {}, r.advice.anyway), el("span", {}, "Went past advice"))),
+    el("div", { class: "lines" }, ...r.lines.map((l) => el("p", {}, l))),
+    el("p", { class: "finding" + (r.reach ? "" : " none") }, r.finding),
+    r.nudge ? el("div", { class: "nudge" }, icon("spark", "s"), r.nudge) : null);
+}
 function runCard(t) {
   const shots = shotsOf(t), card = activeCard(t), who = ordered(t).filter((m) => m.type === "handoff").pop();
   const state = card && card.type === "approval" ? el("div", { class: "s need-you" }, icon("tri", "s"), "Needs your OK")
@@ -517,6 +535,7 @@ function renderHome() {
     proactive.enabled && proactive.mail ? el("div", { class: "foot", style: "margin-top:12px;padding-top:10px;border-top:1px solid var(--line)" }, el("span", { class: "grow" }, "Practice world · " + (proactive.clock || "")),
       el("button", { class: "link", onclick: () => send({ type: "advance", hours: 1 }) }, "+1 hour"),
       el("button", { class: "link", onclick: () => send({ type: "advance", hours: 8 }) }, "+8 hours")) : null));
+  if (review && review.week) nodes.push(section("Your week on social"), reviewCard(review));
   if (watches.length) nodes.push(section("Watching"), ...watches.map(watchCard));
   if (proactive.enabled && (proactive.beliefs || []).length) nodes.push(section("What I've learned about you"), el("div", { class: "card glass" },
     ...proactive.beliefs.slice(0, 4).map((b) => el("div", { class: "belief" }, b.text,

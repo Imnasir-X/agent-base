@@ -134,3 +134,23 @@ def test_the_social_specialists_advice_comes_before_the_buttons(browser, site): 
             tab.screenshot(path=f"docs/ui/{name}.jpg", quality=82, type="jpeg")
         context.close()
         assert errors == []
+
+
+def test_the_weekly_social_review_is_a_card_on_home(browser, site):  # noqa: F811
+    import json
+    import os
+    from social.review import SAMPLE_WEEK as week
+    for width, height, name in ((412, 880, "phone_12_week"), (1280, 820, "wide_12_week")):
+        context, tab, errors = _open(browser, site, width, height)
+        tab.route("**/social/review", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(week)))
+        tab.reload()
+        card = tab.locator("[data-review]")
+        card.wait_for()
+        text = card.inner_text()
+        assert "9 posts on 4 days, 14 replies." in text and "610 people" in text and "keep to 3 a day" in text
+        if os.environ.get("SAVE_UI_SHOTS"):
+            tab.evaluate("document.querySelector('[data-review]').scrollIntoView({block: 'center'})")
+            tab.wait_for_timeout(300)
+            tab.screenshot(path=f"docs/ui/{name}.jpg", quality=82, type="jpeg")
+        context.close()
+        assert errors == []

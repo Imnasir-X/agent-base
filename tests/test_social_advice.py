@@ -147,6 +147,8 @@ def test_past_the_line_the_card_carries_advice_and_post_anyway_is_logged(world):
     assert len(published(sandbox)) == 1  # the person pushed: it was done
     log = [json.loads(line) for line in (data / "social_overrides.jsonl").read_text().splitlines()]
     assert log[-1]["choice"] == "anyway"
+    week = runner.social_review()  # the weekly look-back sees this real post, the line crossed and the choice
+    assert week["posts"] == 4 and week["days_past_line"] == ["2026-12-26"] and week["advice"]["anyway"] == 1
 
 
 @pytest.mark.browser

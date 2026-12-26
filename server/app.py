@@ -26,6 +26,7 @@ from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconne
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from social.review import SAMPLE_WEEK
 from server.ws import handle, pump
 
 
@@ -79,6 +80,11 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
     def proactive(authorization: str | None = Header(default=None)):
         check(authorization)
         return feed.info() if feed else {"enabled": False}
+
+    @app.get("/social/review")
+    def social_review(authorization: str | None = Header(default=None)):
+        check(authorization)
+        return runner.social_review() if hasattr(runner, "social_review") else (SAMPLE_WEEK if mode == "fake" else {})
 
     @app.get("/watches")
     def watch_list(authorization: str | None = Header(default=None)):

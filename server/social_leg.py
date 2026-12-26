@@ -19,6 +19,7 @@ from approver import _el
 from mandate import _published, typed_texts
 from social.advice import Advice, load_rules, log_override, review
 from social.limits import Action, Limits
+from social.review import weekly
 
 _KINDS = (("schedule", "schedule"), ("publish", "publish"), ("post", "publish"), ("share", "publish"),
           ("reply", "reply_comment"), ("comment", "reply_comment"), ("send", "reply_thread"))
@@ -98,6 +99,10 @@ class SocialGuard:
     def count(self, kind: str, text: str, page: str = "") -> None:
         now = self.clock()
         self.limits.record(Action(kind, text, now, when=now, target=f"gui:{now}", person=page or "gui"))
+
+    def week(self, posts=()) -> dict:
+        """The weekly look-back (social/review.py); {} when nothing happened this week."""
+        return weekly(self.limits, self.overrides, load_rules(self.rules_path), self.clock(), posts)
 
     def mandate(self, items: list[dict], shown: bool = True) -> tuple[list[dict], dict]:
         """(the items still mandated, warning rows for the card). Refused items leave the mandate. shown: the card

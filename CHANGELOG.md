@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — Weekly social review
+
+- `social/review.py`: the last 7 days from the account's own record (posts, replies, days past the line, advice and
+  what was chosen) and, with at least 2 measured posts on each side over 4 weeks, busy-day reach against other days.
+  A "Next week" nudge only when the line was crossed and reach really dropped.
+- `GET /social/review` (`{}` when the week was quiet); the app shows it as a card on Home and refreshes it when a task
+  ends. Tests for the counts, the reach rule, the route and the card; a real post through the runner shows up in it.
+
 ## 2026-12-26 — Short card titles
 
 - Each suggestion card now carries `title` (the action and where it goes: "Forward to accounts@example.com") and

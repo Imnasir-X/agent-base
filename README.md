@@ -652,6 +652,11 @@ account's own record as evidence, or "general guidance") and a better option, an
 `DATA/company_rules.json` (quiet hours, words only the owner may post) and hard lines (the same text to several people)
 refuse without a card. Every "Do it anyway" is logged. See CONTRACT.md, "Advice before a social commit".
 
+**The weekly social review (`social/review.py`, `GET /social/review`).** Once a week's worth of record exists, Home
+shows a look-back: posts and replies sent, days past the line, the advice given and what was chosen, and, only when the
+account's own measured posts allow it, what busy days did to reach. Counts only; a comparison the data cannot carry
+says so instead of guessing.
+
 **Specialists and handoff (`specialists/`, `server/legs.py`).** Every task is done by specialists: the browser
 specialist (the GUI harness on websites), the office specialist (Word, Excel, PowerPoint, LaTeX and Markdown files)
 and the social specialist (a social page). `specialists/router.py` splits a task into legs from the person's own

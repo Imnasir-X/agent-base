@@ -134,6 +134,21 @@ Every "Do it anyway" and "Take advice" is logged in `DATA/social_overrides.jsonl
 is reviewed before the card is shown: advice is a "Before you confirm" row, and an item a rule refuses is a "Not
 covered" row and leaves the mandate.
 
+
+### The weekly social review
+
+`GET /social/review` is a look-back over the last 7 days, from the account's own record: what the agent sent, the days
+that went past the posting line, and the advice given with what the person chose. Show it as one card on Home when it
+is not `{}`; refresh it after a task ends. In `--fake` mode it is always a full sample week, to build the card against.
+
+`{"week": "2026-12-20 to 2026-12-26", "posts", "replies", "line", "days_past_line": ["2026-12-22"],
+"advice": {"anyway", "took advice", "shown on the mandate card"}, "reach": null | {"calm", "busy", "calm_posts",
+"busy_posts"}, "lines": ["9 posts on 4 days, 14 replies.", ...], "finding": "...", "nudge": "" | "Next week: ..."}`
+
+Show `lines` as written, then `finding` in a quieter style, then `nudge` if it is not empty. `reach` compares the
+account's measured posts on busy days (past the line) with the other days over the last 4 weeks, only when there are
+at least 2 on each side; otherwise it is `null` and `finding` says there is not enough data yet. Nothing is praised or
+blamed, and no number comes from outside the account.
 ## Specialists and handoff (`handoff`)
 
 Each task is done by specialists, and every part of a task starts with a `handoff` message naming who takes over:
@@ -343,6 +358,8 @@ All REST endpoints except `/health` need `Authorization: Bearer <token>`.
   "confidence", "text"}]}`: what the agent has learned about you, for a "What it knows" screen. `mail` and `shop` link to Sam's
   world in sandbox mode.
 - `GET /watches` → the watches (above).
+- `GET /social/review` → the social specialist's week, or `{}` when nothing happened this week (see "The weekly
+  social review").
 - `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq", "read_only"}]`.
   `status` is `queued | running | waiting | done | error`.
 - `GET /tasks/{id}` → one task.

@@ -249,6 +249,14 @@ class RealRunner:
         active["inbox"].put(msg)
         return None
 
+    def social_review(self) -> dict:
+        """The social specialist's week; the practice Social app's posts give it measured reach when it runs."""
+        try:
+            posts = self.sandbox.server.state()["tables"].get("social", {}).get("posts", []) if self.sandbox else []
+        except Exception:  # noqa: BLE001  (no reach is said rather than a wrong one)
+            posts = []
+        return self.social.week(posts)
+
     def close(self) -> None:
         self.queue.put(None)
 
