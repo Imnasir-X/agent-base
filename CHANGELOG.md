@@ -4,7 +4,7 @@
 
 - **Cards:** every Home card has one shape: a meta line ("Suggested · 89% sure"), the title with its verb in bold,
   one line of why, then one main button (the verb), "Not now" and "Never". Batch items are small tags.
-- **Approval card:** dark glass marked in soft periwinkle instead of a bright white card; rows are label over value, so a long
+- **Approval card:** dark glass with no coloured border instead of a bright white card; rows are label over value, so a long
   message reads well; the site name instead of the raw address; the two buttons share the width.
 - **Text:** one scale (title 17, body 15, caption 13, label 12.5) with one weight each; section labels on Home
   ("In progress", "For you", "Today"); the Today numbers in one row; content fades under the top bar.
