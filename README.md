@@ -659,10 +659,12 @@ phone app will have, so the backend can be tested before the app exists.
 contract, so it doubles as the reference for the Flutter app:
 
 - **Phone size:** Home, Chat and Projects tabs.
-  - Home has the tap-to-do suggestion cards (the verb is the button), running tasks, a Today card, what it learned
+  - Home opens with one line, "1 needs you · 2 running · 3 done today", then the tasks that need you, those running,
+    and two-line suggestion cards (the verb is the button; tap for why, swipe left for not now), what it learned
     about you, and Create a new panel.
   - Chat shows each task as one conversation: the specialist it was handed to, the live browser with a status pill,
-    questions, a white Action Required card and the result.
+    a timeline of its steps (tap one to see that moment; "Step 2 of 4" when there is a plan), questions, an outlined
+    approval card, and a receipt at the end: what it did and when, the proof, and the page before and after.
   - The orange button beside the composer jumps to an approval that is waiting.
 - **Wide window (960 px and up):** Home stays as the left column beside the chat. Projects lists every task on
   the left and shows the chosen one in the middle. The profile opens as a centred sheet.

@@ -93,6 +93,7 @@ class Translator:
         self.approved = False  # the next intent is the held step now running: its status line was already sent
         self.read_only = hub.get(task_id).read_only
         self.login = ""  # the host of a login wall the vault has nothing for: the next question is a login card
+        self.steps: list[dict] = []  # the planner's steps (HARNESS_PLANNER), for the app's "step 2 of 4"
 
     def send(self, kind: str, **data) -> None:
         self.hub.publish(contract.message(kind, self.task_id, **data))
@@ -140,6 +141,29 @@ class Translator:
             self.send("screenshot", image=jpeg(raw))
         self.question = data["question"]
         self.login = data.get("host", "") if data.get("blocker") == "login" else ""
+
+    def _plan(self, data, seq) -> None:
+        self.steps = [{"goal": step["goal"], "status": step.get("status", "todo")} for step in data.get("steps") or []]
+        self._send_plan()
+
+    def _step_done(self, data, seq) -> None:
+        self._mark(int(data["index"]), "done")
+
+    def _step_failed(self, data, seq) -> None:
+        self._mark(int(data["index"]), "failed")
+
+    def _mark(self, index: int, status: str) -> None:
+        if 0 <= index < len(self.steps):
+            self.steps[index]["status"] = status
+            self._send_plan()
+
+    def _send_plan(self) -> None:
+        """The whole plan each time, the first unfinished step active. One step is the task itself: nothing to show."""
+        if len(self.steps) < 2:
+            return
+        active = next((i for i, step in enumerate(self.steps) if step["status"] in ("todo", "active")), None)
+        self.send("plan", steps=[{"goal": step["goal"], "status": "active" if i == active else
+                                  "todo" if step["status"] == "active" else step["status"]} for i, step in enumerate(self.steps)])
 
     def _safety(self, data, seq) -> None:
         reason = data.get("reason") or ""

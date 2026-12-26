@@ -232,3 +232,83 @@ def test_a_login_page_shows_a_login_card_in_the_chat(browser, site):  # noqa: F8
             assert "You logged in" in tab.locator("[data-login]").last.inner_text()
         context.close()
         assert errors == []
+
+
+def test_the_timeline_shows_each_step_and_the_receipt_shows_the_proof(browser, site):  # noqa: F811
+    import os
+    from server import contract
+    from server.fake_screens import frame
+    hub = site[1]
+    for width, height, name in ((412, 880, "phone_15"), (1280, 820, "wide_15")):
+        record = hub.create("Reply to Karim's invoice email")
+        say = lambda kind, **data: hub.publish(contract.message(kind, record.id, **data))  # noqa: E731
+        shot = lambda n: say("screenshot", image=frame("Inbox", [f"Invoice INV-2291 ({n})", "Reply", "Send"], n % 3))  # noqa: E731
+        goals = ["Open the email", "Write the reply", "Send it"]
+        say("plan", steps=[{"goal": g, "status": s} for g, s in zip(goals, ("done", "active", "todo"))])
+        shot(0)
+        for n, text in enumerate(("Opening the inbox", "Clicking 'Invoice INV-2291'", "Typing the reply"), 1):
+            say("status", text=text)
+            shot(n)
+        say("approval", id="a1", action="Send", url="http://127.0.0.1/mail/compose",
+            fields={"To": "karim@supplier.example.com", "Subject": "Re: Invoice INV-2291"})
+        hub.set_status(record.id, "waiting")
+        context, tab, errors = _open(browser, site, width, height)
+        assert tab.locator(".pulse .pc.hot").count() == 1 and "needs you" in tab.inner_text(".pulse")  # Home first
+        tab.click("[data-tab=chat]") if width < 900 else tab.locator(".pulse .pc.hot").click()
+        turn = tab.locator("#t-" + record.id)
+        turn.locator(".need .go").wait_for()
+        assert "Step 2 of 3" in turn.locator(".planbar").inner_text() and "Write the reply" in turn.locator(".planbar").inner_text()
+        steps = turn.locator(".trail .st")
+        assert steps.count() == 3 and "wait" in steps.last.get_attribute("class")  # the step that waits on you
+        assert turn.locator(".need .hold").inner_text() == "Nothing happens until you approve."
+        if os.environ.get("SAVE_UI_SHOTS"):
+            turn.locator(".planbar").scroll_into_view_if_needed()
+            tab.wait_for_timeout(400)  # the tab pill's transition
+            tab.screenshot(path=f"docs/ui/{name}_timeline.jpg", quality=82, type="jpeg")
+        turn.locator(".need .go").click()
+        turn.locator("[data-approval=a1] .decided").wait_for()
+        assert "Approved" in turn.locator("[data-approval=a1]").inner_text()
+        say("status", text="Clicking 'Send'")
+        shot(4)
+        say("plan", steps=[{"goal": g, "status": "done"} for g in goals])
+        say("done", result="Replied to Karim: payment goes out on Monday.", verified=True)
+        receipt = turn.locator("[data-receipt]")
+        receipt.wait_for()
+        text = receipt.inner_text()
+        assert "Checked on the page" in text and "Send" in text and "karim@supplier.example.com" in text
+        assert receipt.locator("figure").all_inner_texts()[0].startswith("Before") and receipt.locator("figure").count() == 2
+        assert turn.locator(".trail").count() == 0 and "4 steps" in receipt.locator(".rfoot").inner_text()  # finished: folded
+        receipt.get_by_role("button", name="See the steps").click()
+        assert receipt.locator(".trail .st").count() == 4
+        if os.environ.get("SAVE_UI_SHOTS"):
+            receipt.scroll_into_view_if_needed()
+            tab.wait_for_timeout(3300)  # the toast ("not running": this test has no runner) goes
+            tab.screenshot(path=f"docs/ui/{name}_receipt.jpg", quality=82, type="jpeg")
+        receipt.locator(".trail .st").nth(1).click()  # that moment, not the live page
+        tab.locator("#viewer.on").wait_for()
+        assert "Clicking 'Invoice INV-2291'" in tab.inner_text("#viewerBar")
+        tab.click("#closeViewer")
+        context.close()
+        assert errors == []
+
+
+def test_a_suggestion_is_two_lines_and_a_swipe_left_is_not_now(browser, site):  # noqa: F811
+    context, tab, errors = _open(browser, site, 412, 880)
+    if tab.locator("[data-tab=home]").is_visible():
+        tab.click("[data-tab=home]")
+    tab.locator(".sugwrap").first.wait_for()
+    first = tab.locator(".sugwrap").first
+    ident = first.get_attribute("data-suggestion")
+    assert first.locator(".why").count() == 0  # the why waits behind a tap
+    first.locator(".ttl").click()
+    assert first.locator(".sug.open .why").count() == 1
+    box = first.locator(".sug").bounding_box()
+    x, y = box["x"] + box["width"] - 60, box["y"] + 20
+    tab.mouse.move(x, y)
+    tab.mouse.down()
+    for i in range(1, 9):
+        tab.mouse.move(x - i * 20, y)
+    tab.mouse.up()
+    tab.wait_for_function(f"!document.querySelector('[data-suggestion=\"{ident}\"]')")
+    context.close()
+    assert errors == []

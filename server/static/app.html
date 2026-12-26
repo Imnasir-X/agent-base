@@ -84,7 +84,38 @@
   .section:first-child { margin-top: 2px; }
   .section .label { font-size: 13px; color: var(--text-2); }
 
-  /* Home: suggestion, question and watch cards share one shape: meta line, title, why, actions */
+  /* Home: the pulse line answers "what's happening?" first */
+  .pulse { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
+  .pc { height: 32px; padding: 0 11px; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--text-2);
+    background: var(--s1); border: 1px solid var(--line); }
+  .pc b { color: var(--text); font-weight: 650; font-size: 14.5px; margin-right: -3px; }
+  .pc svg { width: 14px; height: 14px; }
+  .pc.hot { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 40%, transparent); color: var(--warn); font-weight: 600; }
+  .pc.hot b { color: var(--warn); } .pc.ok svg { color: var(--ok); }
+  button.pc:hover { border-color: var(--line-2); }
+  .world { margin: 2px 4px 0; }
+  /* a suggestion: two lines. Swipe left or × for not now; accepting is always a tap, because accepting is the approval */
+  .sugwrap { position: relative; border-radius: var(--r-card); margin-bottom: 10px; }
+  .sugwrap .under { opacity: 0; position: absolute; inset: 1px; border-radius: var(--r-card); display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+    padding-right: 18px; font-size: 13.5px; font-weight: 600; color: var(--text-3); background: var(--s2); }
+  .sugwrap.moving .under { opacity: 1; }
+  .sugwrap.going .under { color: var(--text); background: var(--s3); }
+  .sug { position: relative; padding: 11px 8px 11px 12px; border-radius: var(--r-card); touch-action: pan-y; transition: transform .2s, opacity .2s; cursor: pointer;
+    user-select: none; -webkit-user-select: none; }
+  .sug.drag { transition: none; }
+  .sug .line { display: flex; align-items: center; gap: 10px; }
+  .sug .ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--s3); flex: none; }
+  .sug .ic svg { width: 14px; height: 14px; }
+  .sug .ttl { flex: 1; min-width: 0; margin: 0; font-size: 14.5px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sug .line.two { margin: 2px 0 0 36px; }
+  .sug .detail { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--text-2); opacity: 1; -webkit-line-clamp: 1; }
+  .sug.open .ttl { white-space: normal; } .sug.open .detail { -webkit-line-clamp: 3; }
+  .sug .verb { height: 34px; padding: 0 14px; font-size: 13.5px; flex: none; }
+  .sug .x { margin: 0; }
+  .sug .warn, .sug .items, .sug .more { margin-left: 36px; }
+  .sug .more { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .sug .more .why { -webkit-line-clamp: 4; }
+  /* Home: question and watch cards: meta line, title, why, actions */
   .meta { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--text-3); }
   .meta .ic { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: var(--s3); color: var(--text); }
   .meta .ic svg { width: 13px; height: 13px; }
@@ -206,12 +237,77 @@
   .need .advice .ev { color: var(--text-2); font-size: 13px; }
   .need .advice .try { margin-top: 8px; }
   .need .advice .try em { font-style: normal; font-weight: 600; color: var(--warn); margin-right: 4px; }
+  .need.approve:not(.done) { border: 1.5px solid color-mix(in srgb, var(--warn) 55%, transparent); box-shadow: var(--shadow), 0 0 0 4px var(--warn-soft);
+    background: color-mix(in srgb, var(--warn) 6%, var(--bg-b)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .need.approve h4 { font-size: 20px; margin-top: 4px; }
+  .need.approve .hold { margin-top: 12px; font-size: 12.5px; color: var(--text-3); display: flex; align-items: center; gap: 6px; }
+  .need.small { padding: 11px 16px; border-radius: 16px; }
+  .need.small .decided { margin: 0; color: var(--text-2); }
+  .need.small .what { font-weight: 500; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .need.lcard { padding: 14px 16px; }
+  .lhead { display: flex; align-items: center; gap: 12px; }
+  .lhead .lock { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--warn-soft); color: var(--warn); }
+  .lhead h4 { margin: 0; font-size: 16px; } .lhead .sub { font-size: 12.5px; }
+  .need.lcard.done .lock { background: var(--s2); color: var(--text-3); }
+  .agent.ask { border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 8%, var(--s1)); }
+  .agent.ask .hint { display: block; margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--warn); }
   .need .decided { margin-top: 12px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; color: var(--text-3); }
   .need.done { border-color: var(--line); box-shadow: none; }
   .need.done .kicker { color: var(--text-3); }
   .empty { text-align: center; color: var(--text-2); margin: 22vh auto 0; padding: 0 28px; max-width: 380px; font-size: 14.5px; }
   .empty h3 { color: var(--text); font-size: 22px; font-weight: 600; letter-spacing: -.015em; margin: 0 0 8px; }
   .empty .mark { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; margin: 0 auto 16px; background: var(--s3); color: var(--text); }
+
+  /* the timeline: each thing the agent did, with the page right after it; tap one to see that moment */
+  .planbar { align-self: stretch; padding: 12px 14px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); }
+  .planbar .segs { display: flex; gap: 4px; }
+  .planbar .segs i { flex: 1; height: 4px; border-radius: 4px; background: var(--s3); }
+  .planbar .segs i.done { background: var(--ok); } .planbar .segs i.failed { background: var(--bad); }
+  .planbar .segs i.active { background: #7aa7ff; animation: pulse 1.4s infinite; }
+  .planbar .pl { margin-top: 8px; font-size: 13.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .planbar .pl b { color: var(--text); font-weight: 600; }
+  .trail { align-self: stretch; margin: 0 2px; }
+  .trail ol { list-style: none; margin: 0; padding: 0; position: relative; }
+  .trail ol::before { content: ""; position: absolute; left: 10px; top: 20px; bottom: 20px; width: 2px; border-radius: 2px; background: var(--line-2); }
+  .trail .st { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0; }
+  .trail .st.has { cursor: zoom-in; }
+  .trail .mk { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--bg-b); color: var(--text-2); z-index: 1;
+    border: 2px solid var(--line-2); }
+  .trail .mk svg { width: 12px; height: 12px; stroke-width: 2.6; }
+  .trail .done .mk { border-color: color-mix(in srgb, var(--ok) 55%, transparent); color: var(--ok); }
+  .trail .now .mk { border-color: #7aa7ff; background: #7aa7ff; animation: ring 1.6s infinite; }
+  .trail .wait .mk { border-color: var(--warn); color: var(--warn); }
+  .trail .bad .mk { border-color: color-mix(in srgb, var(--bad) 60%, transparent); color: var(--bad); }
+  .trail .tx { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trail .done .tx { color: var(--text-2); } .trail .now .tx, .trail .wait .tx { font-weight: 600; }
+  .trail .tm { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; flex: none; }
+  .trail .th { width: 46px; height: 30px; border-radius: 7px; object-fit: cover; object-position: top; border: 1px solid var(--line-2); flex: none; background: #fff; }
+  .trail .more { font-size: 13px; font-weight: 600; color: var(--text-2); padding: 2px 0 6px 32px; }
+  .trail .more:hover { color: var(--text); }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(122, 167, 255, .55); } 100% { box-shadow: 0 0 0 9px rgba(122, 167, 255, 0); } }
+
+  /* the receipt: what was done, when, and the proof; never just "Done." */
+  .receipt { align-self: stretch; border-radius: 22px; padding: 16px; background: var(--s1); border: 1px solid var(--line); }
+  .receipt .rhead { display: flex; align-items: center; gap: 10px; }
+  .receipt .rhead b { flex: 1; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  .seal { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--s3); color: var(--text-2); }
+  .seal svg { stroke-width: 2.4; }
+  .seal.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+  .seal.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+  .receipt .tm { font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; flex: none; }
+  .receipt .rtext { margin: 10px 0 0; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .receipt .rrow { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--s2); font-size: 13.5px; }
+  .receipt .rrow svg { color: var(--ok); }
+  .receipt .rrow .tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+  .receipt .rrow b { color: var(--text); font-weight: 600; }
+  .proof { display: flex; gap: 6px; align-items: flex-start; margin-top: 10px; font-size: 13px; font-weight: 600; }
+  .proof svg { margin-top: 1px; } .proof.ok { color: var(--ok); } .proof.no { color: var(--text-3); } .proof.bad { color: var(--bad); }
+  .receipt .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .receipt figure { margin: 0; cursor: zoom-in; }
+  .receipt figure img { display: block; width: 100%; height: 96px; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .receipt figcaption { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+  .receipt .rfoot { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: 12.5px; color: var(--text-3); }
+  .receipt .rfoot .grow { flex: 1; }
 
   /* Projects */
   .group { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 18px 4px 8px; }
@@ -360,7 +456,7 @@ const PATHS = {
   shield: "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z", gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2.5v3M12 18.5v3M4.2 6.5l2.6 1.5M17.2 16l2.6 1.5M4.2 17.5l2.6-1.5M17.2 8l2.6-1.5",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01", out: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10",
   eye: "M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
-  vault: "M4 5h16v14H4zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 19v2M16 19v2",
+  vault: "M4 5h16v14H4zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 19v2M16 19v2", lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2",
 };
 function icon(name, cls = "") { const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i " + cls);
   const p = document.createElementNS(ns, "path"); p.setAttribute("d", PATHS[name]); s.append(p); return s; }
@@ -466,20 +562,42 @@ function split(text) {
   if (r && !/^(Delete|Forward|Archive|Mark|Reply|Send|Remind|Set|Move|Pay|Refund)\b/.test(t)) return ["Remind", "them: " + r[1].charAt(0).toLowerCase() + r[1].slice(1)];
   const m = /^(\S+)\s+([\s\S]*)$/.exec(t); return m ? [m[1], m[2]] : [t, ""];
 }
+const swipe = { on: false }, openSugs = new Set();  // a card mid-swipe: Home waits to redraw; cards opened to show why
+// drag left past 90px, or ×: not now. Accepting is always a tap on the verb, never a swipe: for a delete or a send it is the approval
+function swipeable(id, card, notNow) {
+  let x0 = null, dx = 0;
+  const stop = () => { x0 = null; swipe.on = false; card.classList.remove("drag"); card.parentNode && card.parentNode.classList.remove("going", "moving"); };
+  card.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; x0 = e.clientX; dx = 0; swipe.on = true; });
+  card.addEventListener("pointermove", (e) => {
+    if (x0 === null) return; dx = Math.min(0, e.clientX - x0); if (dx > -6) return;
+    if (!card.classList.contains("drag")) { card.classList.add("drag"); card.parentNode.classList.add("moving"); try { card.setPointerCapture(e.pointerId); } catch (err) { /* released */ } }
+    card.style.transform = `translateX(${Math.max(dx, -160)}px)`; card.parentNode.classList.toggle("going", dx < -90);
+  });
+  card.addEventListener("pointerup", () => {
+    if (x0 === null) return; const moved = dx; stop();
+    if (moved < -90) { card.style.transform = "translateX(-110%)"; card.style.opacity = "0"; return notNow(); }
+    card.style.transform = "";
+    if (moved > -6) { if (openSugs.has(id)) openSugs.delete(id); else openSugs.add(id); }
+    render();
+  });
+  card.addEventListener("pointercancel", () => { if (x0 === null) return; stop(); card.style.transform = ""; render(); });  // the page scrolled instead
+  return el("div", { class: "sugwrap", "data-suggestion": id }, el("div", { class: "under" }, icon("close", "s"), "Not now"), card);
+}
 function actionCard(m) {
   const reply = (kind) => send({ type: "suggestion_reply", id: m.id, reply: kind, count: m.count || 0 });
-  const [verb, rest] = split(m.title || m.text), sure = m.confidence === undefined ? null : Math.round(m.confidence * 100) + "% sure";
-  return el("div", { class: "card glass", "data-suggestion": m.id },
-    el("div", { class: "meta" }, el("span", { class: "ic" }, icon("spark")), "Suggested", sure ? [el("span", { class: "sep" }, "·"), sure] : null,
+  const [verb, rest] = split(m.title || m.text), open = openSugs.has(m.id);
+  const card = el("div", { class: "sug glass" + (open ? " open" : ""), title: open ? null : "Tap for why. Swipe left for not now." },
+    el("div", { class: "line" }, el("span", { class: "ic" }, icon("spark")), el("p", { class: "ttl" }, el("b", {}, verb), " " + rest),
       el("button", { class: "x", title: "Not now", "aria-label": "Not now", onclick: () => reply("dismiss") }, icon("close", "s"))),
-    el("p", { class: "ttl" }, el("b", {}, verb), " " + rest),
-    m.detail ? el("div", { class: "detail" }, m.detail) : null,
-    m.count > 1 ? el("ul", { class: "items" }, ...m.items.map((i) => el("li", {}, i))) : null,
+    el("div", { class: "line two" }, el("div", { class: "detail" }, m.detail || ""),
+      el("button", { class: "btn primary verb", onclick: () => reply("accept") }, verb)),
     m.warning ? el("div", { class: "warn" }, icon("tri", "s"), m.warning) : null,
-    m.why ? el("div", { class: "why", title: m.why }, m.why) : null,
-    el("div", { class: "acts" }, el("button", { class: "btn primary verb", onclick: () => reply("accept") }, verb),
-      el("button", { class: "btn", onclick: () => reply("dismiss") }, "Not now"), el("span", { class: "grow" }),
-      el("button", { class: "btn quiet", title: "Don't suggest this again", onclick: () => reply("never") }, "Never")));
+    open ? el("div", { class: "more" },
+      m.count > 1 ? el("ul", { class: "items" }, ...m.items.map((i) => el("li", {}, i))) : null,
+      m.why ? el("div", { class: "why" }, m.why) : null,
+      el("div", { class: "foot" }, el("span", { class: "grow" }, m.confidence === undefined ? "" : Math.round(m.confidence * 100) + "% sure"),
+        el("button", { class: "link", title: "Don't suggest this again", onclick: () => reply("never") }, "Never suggest this"))) : null);
+  return swipeable(m.id, card, () => reply("dismiss"));
 }
 function questionCard(m) {
   return el("div", { class: "card glass", "data-suggestion": m.id },
@@ -508,39 +626,43 @@ function reviewCard(r) {
     el("p", { class: "finding" + (r.reach ? "" : " none") }, r.finding),
     r.nudge ? el("div", { class: "nudge" }, icon("spark", "s"), r.nudge) : null);
 }
+const planOf = (msgs) => msgs.filter((m) => m.type === "plan").pop();
 function runCard(t) {
-  const shots = shotsOf(t), card = activeCard(t), who = ordered(t).filter((m) => m.type === "handoff").pop();
+  const shots = shotsOf(t), card = activeCard(t), who = ordered(t).filter((m) => m.type === "handoff").pop(), plan = planOf(ordered(t));
+  const at = plan ? plan.steps.findIndex((s) => s.status === "active") : -1;
   const state = card && card.type === "approval" ? el("div", { class: "s need-you" }, icon("tri", "s"), "Needs your OK")
-    : card ? el("div", { class: "s need-you" }, icon("info", "s"), "Waiting for your answer")
+    : card ? el("div", { class: "s need-you" }, icon("info", "s"), card.login ? "Needs your login" : "Waiting for your answer")
     : el("div", { class: "s" }, el("span", { class: "live-dot" }), lastStatus(t) || "Starting…");
+  const where = [who ? who.label + (who.legs > 1 ? " · " + who.leg + " of " + who.legs : "") : "", at >= 0 ? `Step ${at + 1} of ${plan.steps.length}` : ""].filter(Boolean);
   return el("div", { class: "card glass run", onclick: () => openTask(t.id) },
     shots.length ? el("img", { src: img(shots[shots.length - 1].image), alt: "" }) : el("div", { class: "ph" }),
     el("div", { style: "min-width:0;flex:1" }, el("div", { class: "t" }, clean(t.task)), state,
-      who ? el("div", { class: "who2" }, who.label + (who.legs > 1 ? " · " + who.leg + " of " + who.legs : "")) : null),
+      where.length ? el("div", { class: "who2" }, where.join(" · ")) : null),
     el("span", { class: "c", style: "color:var(--text-3)" }, icon("chev", "s")));
 }
 function renderHome() {
+  if (swipe.on) return;  // redrawn when the swipe ends
   const all = [...suggestions.values()];
   const acts = all.filter((m) => m.status === "open" && (!m.kind || m.kind === "suggestion"));
   const qs = all.filter((m) => m.status === "open" && m.kind === "question");
   const watches = all.filter((m) => m.kind === "watch" && m.status !== "stopped");
-  const running = [...tasks.values()].filter(live).sort((a, b) => b.created - a.created);
-  const today = [...tasks.values()].filter((t) => t.created > now() - 86400);
+  const mine = [...tasks.values()].sort((a, b) => b.created - a.created);
+  const needs = mine.filter((t) => activeCard(t)), running = mine.filter((t) => live(t) && !activeCard(t));
+  const doneToday = mine.filter((t) => t.status === "done" && t.created > now() - 86400).length, offered = acts.length + qs.length;
   const section = (text, n) => el("div", { class: "section" }, el("span", { class: "label" }, text), n ? el("span", { class: "label" }, n) : null);
-  const nodes = [];
+  const chip = (cls, n, text, mark, go) => el(go ? "button" : "span", { class: "pc " + cls, onclick: go }, mark, el("b", {}, n), text);
+  const nodes = [el("div", { class: "pulse", "data-pulse": `${needs.length} ${running.length} ${doneToday}` },
+    needs.length ? chip("hot", needs.length, "needs you", icon("tri", "s"), () => openTask(needs[0].id)) : null,
+    running.length ? chip("", running.length, "running", el("span", { class: "live-dot" }), () => openTask(running[0].id)) : null,
+    chip("ok", doneToday, "done today", icon("check", "s")))];
+  if (proactive.enabled && proactive.mail) nodes.push(el("div", { class: "foot world" }, el("span", { class: "grow" }, "Practice world · " + (proactive.clock || "")),
+    el("button", { class: "link", onclick: () => send({ type: "advance", hours: 1 }) }, "+1 hour"),
+    el("button", { class: "link", onclick: () => send({ type: "advance", hours: 8 }) }, "+8 hours")));
+  if (needs.length) nodes.push(section("Needs you", needs.length), ...needs.map(runCard));
   if (running.length) nodes.push(section("In progress", running.length), ...running.map(runCard));
-  if (acts.length || qs.length) nodes.push(section("For you", acts.length + qs.length), ...acts.map(actionCard), ...qs.map(questionCard));
-  if (!nodes.length) nodes.push(el("div", { class: "card glass hello" }, el("h3", {}, "Nothing needs you right now."),
+  if (offered) nodes.push(section("For you", offered), ...acts.map(actionCard), ...qs.map(questionCard));
+  if (!needs.length && !running.length && !offered) nodes.push(el("div", { class: "card glass hello" }, el("h3", {}, "Nothing needs you right now."),
     el("div", { class: "muted" }, "Hand something off, and I'll put things here when I notice them.")));
-  const waiting = [...tasks.values()].filter((t) => activeCard(t)).length;
-  nodes.push(section("Today"), el("div", { class: "card glass" },
-    el("div", { class: "stats", style: "margin-top:0" },
-      el("div", {}, el("b", {}, today.filter((t) => t.status === "done").length), el("span", {}, "Done")),
-      el("div", { class: waiting ? "hot" : "" }, el("b", {}, waiting), el("span", {}, "Waiting on you")),
-      el("div", {}, el("b", {}, acts.length + qs.length), el("span", {}, "Suggested"))),
-    proactive.enabled && proactive.mail ? el("div", { class: "foot", style: "margin-top:12px;padding-top:10px;border-top:1px solid var(--line)" }, el("span", { class: "grow" }, "Practice world · " + (proactive.clock || "")),
-      el("button", { class: "link", onclick: () => send({ type: "advance", hours: 1 }) }, "+1 hour"),
-      el("button", { class: "link", onclick: () => send({ type: "advance", hours: 8 }) }, "+8 hours")) : null));
   if (review && review.week) nodes.push(section("Your week on social"), reviewCard(review));
   if (watches.length) nodes.push(section("Watching"), ...watches.map(watchCard));
   if (proactive.enabled && (proactive.beliefs || []).length) nodes.push(section("What I've learned about you"), el("div", { class: "card glass" },
@@ -564,16 +686,19 @@ function approvalCard(t, m, active) {
     adv.evidence ? el("p", { class: "ev" }, adv.evidence) : null,
     adv.suggestion ? el("p", { class: "try" }, el("em", {}, "Better:"), " " + adv.suggestion) : null) : null;
   let site = ""; try { site = m.url ? new URL(m.url).host : ""; } catch (e) { site = ""; }
-  return el("div", { class: "need" + (active ? "" : " done"), "data-approval": m.id },
+  if (!active) return el("div", { class: "need approve done small", "data-approval": m.id, title: rows.map(([k, v]) => k + ": " + v).join("\n") },
+    el("div", { class: "decided" }, ...(decided === "reject" ? [icon("close", "s"), "Not approved"] : [icon("check", "s"), decided === "approve" ? "Approved" : "Answered"]),
+      el("span", { class: "what" }, m.mandate ? "what you dictated" : (m.action || "the step") + (rows.length ? " · " + rows.map(([, v]) => v).join(" · ") : ""))));
+  return el("div", { class: "need approve", "data-approval": m.id },
     el("div", { class: "kicker" }, icon(adv ? "spark" : "tri", "s"), m.mandate ? "Confirm once" : adv ? "My advice first" : "Needs your OK"),
     el("h4", {}, m.mandate ? "Do what you dictated?" : (m.action || "Continue") + "?"),
-    el("div", { class: "sub" }, m.mandate ? "I'll do these exactly as written and won't ask again for them." : adv ? "It's your call. Nothing happens until you choose." : "Nothing happens until you approve."),
-    advice,
+    m.mandate || adv ? el("div", { class: "sub" }, m.mandate ? "I'll do these exactly as written and won't ask again for them." : "It's your call. Nothing happens until you choose.") : null,
     rows.length ? el("div", { class: "rows" }, ...rows.map(([k, v]) => el("div", {}, el("span", {}, k), el("span", {}, v)))) : null,
+    advice,
     site ? el("div", { class: "url", title: m.url }, icon("eye", "s"), el("span", {}, "On " + site)) : null,
-    active ? el("div", { class: "btns" }, el("button", { class: "no", onclick: () => decide("reject") }, m.mandate ? "Ask me each time" : adv ? "Take advice" : "Don't"),
-      el("button", { class: "go", onclick: () => decide("approve") }, m.mandate ? "Confirm" : adv ? "Do it anyway" : "Approve"))
-      : el("div", { class: "decided" }, decided === "reject" ? [icon("close", "s"), "Not approved"] : [icon("check", "s"), decided === "approve" ? "Approved" : "Answered"]));
+    m.mandate || adv ? null : el("div", { class: "hold" }, icon("shield", "s"), "Nothing happens until you approve."),
+    el("div", { class: "btns" }, el("button", { class: "no", onclick: () => decide("reject") }, m.mandate ? "Ask me each time" : adv ? "Take advice" : "Don't"),
+      el("button", { class: "go", onclick: () => decide("approve") }, m.mandate ? "Confirm" : adv ? "Do it anyway" : "Approve")));
 }
 // a login card: the vault has nothing for this site. Saved once (laptop, or https), then the agent signs in by itself
 const safeOrigin = () => location.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -599,10 +724,10 @@ function loginCard(t, m, active) {
       el("div", { class: "btns" }, myself, el("button", { class: "go", type: "submit" }, "Save and log in")))
     : el("div", {}, el("div", { class: "foot" }, "To save a password from this phone, start the server with --tls. For now, log in yourself in the browser on the laptop."),
       el("div", { class: "btns", style: "grid-template-columns:1fr" }, myself));
-  const card = el("div", { class: "need" + (active && !said ? "" : " done"), "data-login": m.id },
-    el("div", { class: "kicker" }, icon("vault", "s"), "Login needed"),
-    el("h4", {}, "Log in to " + host),
-    el("div", { class: "sub" }, "I'll keep it in the vault on your computer and sign in by myself next time. The model never sees it; a one-time code is still asked each time."),
+  const card = el("div", { class: "need lcard" + (active && !said ? "" : " done"), "data-login": m.id },
+    el("div", { class: "lhead" }, el("span", { class: "lock" }, icon("lock")),
+      el("div", { style: "min-width:0" }, el("h4", {}, "Log in to " + host),
+        el("div", { class: "sub" }, "Kept in the vault on your computer, used only on " + host + ". The model never sees it."))),
     body);
   if (active && !said && safeOrigin()) loginForms[key] = card;
   return card;
@@ -632,6 +757,72 @@ function handoffChip(h, t) {
     el("span", {}, el("b", {}, "From the " + note.source + " specialist: "), note.found ? "“" + note.found + "”" : note.done)));
   return out;
 }
+// ---- the timeline: each status line with the page right after it, and the planner's steps when there is a plan ----
+const openTrails = new Set();  // legs whose every step is shown
+const clock = (ts) => new Date(ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const took = (s) => s < 60 ? Math.max(1, Math.round(s)) + " s" : s < 3600 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h";
+function trailOf(msgs) {
+  const out = [];
+  for (const m of msgs) {
+    if (m.type === "status" && m.text !== "Queued") out.push({ m, shot: null });
+    else if (m.type === "screenshot" && m.image && out.length) out[out.length - 1].shot = m;  // the last page before the next step
+  }
+  return out;
+}
+function planBar(msgs) {
+  const p = planOf(msgs); if (!p) return null;
+  const steps = p.steps, n = steps.length, at = steps.findIndex((s) => s.status === "active"), done = steps.filter((s) => s.status === "done").length;
+  return el("div", { class: "planbar", "data-plan": `${at + 1}/${n}`, title: steps.map((s, i) => `${i + 1}. ${s.goal}`).join("\n") },
+    el("div", { class: "segs" }, ...steps.map((s) => el("i", { class: s.status }))),
+    el("div", { class: "pl" }, at >= 0 ? [el("b", {}, `Step ${at + 1} of ${n}`), " · " + steps[at].goal] : el("b", {}, done === n ? `All ${n} steps done` : `${done} of ${n} steps done`)));
+}
+function trail(t, leg, current, finished) {
+  const steps = trailOf(leg.msgs), key = t.id + ":" + (leg.h ? leg.h.seq : 0);
+  if (!steps.length) return null;
+  const all = openTrails.has(key), running = current && live(t), card = current && activeCard(t);
+  if (finished) return null;  // a finished leg: its steps open inside its receipt
+  const shown = all ? steps : running ? steps.slice(-3) : [], hidden = steps.length - shown.length;
+  const toggle = () => { if (all) openTrails.delete(key); else openTrails.add(key); render(); };
+  const rows = shown.map((s) => {
+    const n = steps.indexOf(s), end = n === steps.length - 1;
+    const state = end && card ? "wait" : end && running ? "now" : /^(Refused|Skipped)/.test(s.m.text) ? "bad" : "done";
+    return el("li", { class: "st " + state + (s.shot ? " has" : ""), "data-step": n, onclick: s.shot ? () => zoom(t, s.shot, s.m.text) : null },
+      el("span", { class: "mk" }, state === "done" ? icon("check") : state === "wait" ? icon("tri") : state === "bad" ? icon("close") : null),
+      el("span", { class: "tx", title: s.m.text }, s.m.text), el("span", { class: "tm" }, clock(s.m.ts)),
+      s.shot ? el("img", { class: "th", src: img(s.shot.image), alt: "" }) : null);
+  });
+  return el("div", { class: "trail", "data-trail": key },
+    all ? null : hidden ? el("button", { class: "more", onclick: toggle }, running ? `${hidden} earlier step${hidden > 1 ? "s" : ""}` : `See all ${steps.length} steps`) : null,
+    rows.length ? el("ol", {}, ...rows) : null,
+    all ? el("button", { class: "more", onclick: toggle }, "Show fewer steps") : null);
+}
+// the end of a task: what it found, what it did with your OK and when, the proof, and the page before and after
+function receipt(t, m, leg) {
+  const all = ordered(t), shots = shotsOf(t), steps = trailOf(leg.msgs), key = t.id + ":" + (leg.h ? leg.h.seq : 0);
+  const next = (a) => all.find((x) => x.type === "status" && x.seq > a.seq);
+  const did = all.filter((a) => { if (a.type !== "approval" || a.mandate) return false;
+    const d = decisions[t.id + ":" + a.id]; return d === "approve" || (!d && next(a) && !/^Skipped/.test(next(a).text)); });
+  const office = leg.h && leg.h.specialist === "office", bad = !m.verified && m.checks && m.checks.length;
+  const before = shots.length > 1 ? shots[0] : null, after = shots[shots.length - 1];
+  const fig = (label, shot) => el("figure", { onclick: () => zoom(t, shot, label) }, el("img", { src: img(shot.image), alt: label + ": the page" }), el("figcaption", {}, label + " · " + clock(shot.ts)));
+  const open = openTrails.has(key);
+  const list = open ? el("div", { class: "trail", "data-trail": key, style: "margin:12px 0 0" }, el("ol", {}, ...steps.map((s, n) =>
+    el("li", { class: "st " + (/^(Refused|Skipped)/.test(s.m.text) ? "bad" : "done") + (s.shot ? " has" : ""), "data-step": n, onclick: s.shot ? () => zoom(t, s.shot, s.m.text) : null },
+      el("span", { class: "mk" }, icon(/^(Refused|Skipped)/.test(s.m.text) ? "close" : "check")), el("span", { class: "tx", title: s.m.text }, s.m.text),
+      el("span", { class: "tm" }, clock(s.m.ts)), s.shot ? el("img", { class: "th", src: img(s.shot.image), alt: "" }) : null)))) : null;
+  return el("div", { class: "receipt", "data-receipt": t.id },
+    el("div", { class: "rhead" }, el("span", { class: "seal " + (m.verified ? "ok" : bad ? "bad" : "") }, icon(bad ? "tri" : "check", "s")),
+      el("b", {}, bad ? "Done, but a check failed" : "Done"), el("span", { class: "tm" }, clock(m.ts))),
+    el("p", { class: "rtext" }, m.result || "Done."),
+    ...did.map((a) => el("div", { class: "rrow" }, icon("check", "s"),
+      el("span", { class: "tx" }, el("b", {}, a.action || "Approved"), " " + Object.values(a.fields || {}).join(" · ")), el("span", { class: "tm" }, clock((next(a) || a).ts)))),
+    m.verified ? el("div", { class: "proof ok" }, icon("check", "s"), office ? "Checked in the file" : "Checked on the page")
+      : bad ? el("div", { class: "proof bad" }, icon("tri", "s"), m.checks.join("; ")) : el("div", { class: "proof no" }, icon("info", "s"), "Not checked: have a look before you rely on it"),
+    after ? el("div", { class: "ba", style: before ? null : "grid-template-columns:1fr" }, before ? fig("Before", before) : null, fig(before ? "After" : "The page at the end", after)) : null,
+    el("div", { class: "rfoot" }, el("span", { class: "grow" }, [steps.length ? `${steps.length} step${steps.length === 1 ? "" : "s"}` : "", t.created ? took(m.ts - t.created) : ""].filter(Boolean).join(" · ")),
+      steps.length ? el("button", { class: "link", onclick: () => { if (open) openTrails.delete(key); else openTrails.add(key); render(); } }, open ? "Hide the steps" : "See the steps") : null),
+    list);
+}
 function turn(t) {
   const active = activeCard(t), legs = legsOf(t), last = legs.length - 1;
   const nodes = [el("div", { class: "bubble me" }, clean(t.task))];
@@ -641,16 +832,18 @@ function turn(t) {
     const shots = leg.msgs.filter((m) => m.type === "screenshot" && m.image);
     const browser = browserCard(t, shots, i === last, leg.h && leg.h.specialist);
     if (browser) nodes.push(browser);
+    const plan = planBar(leg.msgs), steps = trail(t, leg, i === last, leg.msgs.some((m) => m.type === "done"));
+    if (plan) nodes.push(plan);
+    if (steps) nodes.push(steps);
     for (const m of leg.msgs) {
       if (m.type === "approval") nodes.push(approvalCard(t, m, active === m));
       else if (m.type === "question" && m.login) nodes.push(loginCard(t, m, active === m || !!sentAnswers[t.id + ":" + m.id]));
       else if (m.type === "question") {
-        nodes.push(el("div", { class: "bubble agent", "data-question": m.id }, m.text));
+        nodes.push(el("div", { class: "bubble agent" + (active === m ? " ask" : ""), "data-question": m.id }, m.text,
+          active === m ? el("span", { class: "hint" }, "Your answer goes in the box below") : null));
         const said = sentAnswers[t.id + ":" + m.id];
         if (said) nodes.push(el("div", { class: "bubble me" }, said));
-      } else if (m.type === "done") nodes.push(el("div", { class: "bubble agent" }, m.result || "Done.",
-        m.verified ? el("div", { class: "ok" }, icon("check", "s"), leg.h && leg.h.specialist === "office" ? "Checked in the file" : "Checked on the page")
-          : m.checks && m.checks.length ? el("div", { class: "bad" }, icon("tri", "s"), m.checks.join("; ")) : el("div", { class: "no" }, "Not checked")));
+      } else if (m.type === "done") nodes.push(receipt(t, m, leg));
       else if (m.type === "error") nodes.push(el("div", { class: "bubble agent err" }, m.text,
         m.retryable ? el("div", { class: "pills" }, el("button", { class: "pillbtn", onclick: () => startTask(t.task, t.start_url) }, "Try again")) : null));
     }
@@ -729,11 +922,12 @@ $("lead").onclick = () => { if (wide.matches) { show("chat"); $("home").scrollTo
 $("search").onclick = () => toast("Search comes later.");
 $("alert").onclick = () => { const t = waitingApproval(); if (t) openTask(t.id); };
 setIcon($("alert"), "tri"); setIcon($("send"), "up", "s"); setIcon($("search"), "search"); setIcon($("closeViewer"), "close");
-function zoom(t, shot) {
+function zoom(t, shot, label) {  // label: a step of the timeline, or Before / After: that moment, not the live page
   const shots = shotsOf(t); shot = shot || shots[shots.length - 1]; if (!shot) return;
   $("zoomImg").src = img(shot.image);
   const card = activeCard(t);
-  $("viewerBar").replaceChildren(card && card.type === "approval"
+  $("viewerBar").replaceChildren(label ? el("span", { class: "status" }, icon("clock", "s"), el("span", { class: "t" }, clock(shot.ts) + " · " + label))
+    : card && card.type === "approval"
     ? el("button", { class: "status", onclick: () => { $("viewer").classList.remove("on"); openTask(t.id); } }, icon("tri", "s tri"), "Action required") : statusPill(t, card),
     el("button", { class: "fab", style: "margin-left:0", title: "Back to the chat", onclick: () => $("viewer").classList.remove("on") }, icon("shrink", "s")));
   $("viewer").classList.add("on");

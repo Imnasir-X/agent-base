@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-26 — See what it is doing, and what it did
+
+- **A timeline under the live browser.** Every task shows its last few steps as it works ("Opening bdjobs ✓ →
+  Typing 'React' ✓ → Clicking Search ●"), each with the page right after it; tap a step to see that moment, not the
+  live page. With the planner on, a bar above it reads "Step 2 of 4 · Fill in the search". Contract: a new `plan`
+  message (the planner's steps, sent again as each one ends); the fake server sends one.
+- **A receipt instead of "Done."** What it found, each step you approved and when ("Send · karim@… · 2:14 PM"), the
+  proof ("Checked on the page", or "Not checked: have a look before you rely on it"), the page before and after, and
+  "6 steps · 2 min" with the steps folded inside.
+- **Cards you can tell apart.** An approval waiting is solid and outlined, the content first and "Nothing happens
+  until you approve" by its buttons; once decided it shrinks to one line. A question is a marked bubble ("Your answer
+  goes in the box below"). The login card is compact: a lock, the site, the fields.
+- **Home answers "what's happening?" first:** "1 needs you · 2 running · 3 done today", then the tasks that need you,
+  then those running, then suggestions. A suggestion is two lines; tap it for why and how sure, swipe left (or ×) for
+  not now. Accepting is always a tap on its button, never a swipe: for a delete or a send, accepting is the approval.
+
 ## 2026-12-26 — The phone in one step
 
 - **`python -m server --phone`** (or `.\start.ps1 --phone`): the app on your phone over the same Wi-Fi, encrypted.

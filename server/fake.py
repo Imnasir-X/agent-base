@@ -83,9 +83,18 @@ class FakeRunner:
         finally:
             state["stopped"].set()  # finished: later commands are answered "not running"
 
+    def _plan(self, tid: str, goals: list, done: int) -> int:  # the plan so far: done steps, then the active one
+        if goals:
+            self._send(tid, "plan", steps=[{"goal": g, "status": "done" if i < done else "active" if i == done else "todo"}
+                                           for i, g in enumerate(goals)])
+        return done + 1
+
     def _play(self, record, state) -> None:
         tid, task = record.id, record.task
         words = task.lower()
+        goals = [] if record.read_only or "quick" in words else (
+            ["Open the job search"] + ["Log in"] * ("log in" in words) + ["Fill in the search", "Run the search", "Read the results"])
+        done = self._plan(tid, goals, 0)
         topic = task.strip().rstrip(".")[:40]
         steps = [("Opening jobs.example.com", "Job search", ["Keyword", "City", "Search"]),
                  (f"Typing '{topic}'", "Job search", [f"Keyword: {topic}", "City", "Search"])]
@@ -94,6 +103,7 @@ class FakeRunner:
                 return self._stop(tid)
             self._send(tid, "status", text=text)
             self._send(tid, "screenshot", image=frame(title, lines, step))
+            done = self._plan(tid, goals, done) if step == 0 else done
         if record.read_only:  # a watch run: no question, no approval; the list moves on by one job each run
             n = self.watch_runs[task] = self.watch_runs.get(task, 0) + 1
             jobs = "\n".join(f"React Developer #{i} - Acme Ltd" for i in range(n, n + 3))
@@ -105,12 +115,14 @@ class FakeRunner:
                 return self._stop(tid)
             self._send(tid, "status", text="Saved your login for jobs.example.com in the vault. Signing in."
                        if msg["text"] == "saved" else "Signing in to jobs.example.com")
+            done = self._plan(tid, goals, done)
         if "quick" not in words:
             if not (msg := self._ask(tid, state, "q1", "Which city should I search in?")):
                 return self._stop(tid)
             city = msg["text"].strip() or city
             self._send(tid, "status", text=f"Choosing '{city}'")
             self._send(tid, "screenshot", image=frame("Job search", [f"Keyword: {topic}", f"City: {city}", "Search"], 2))
+            done = self._plan(tid, goals, done)
         if "fail" in words:
             if not self._pause(state):
                 return self._stop(tid)
@@ -124,11 +136,13 @@ class FakeRunner:
             if msg["type"] == "reject":
                 return self._send(tid, "error", text="You rejected 'Search', so I stopped there.", reason="not_approved",
                                   retryable=True)
+            done = self._plan(tid, goals, done)
         if not self._pause(state):
             return self._stop(tid)
         self._send(tid, "status", text="Reading results")
         lines = ["React Developer - Acme Ltd", "Frontend Engineer - Beta Corp", "React Native Dev - Gamma"]
         self._send(tid, "screenshot", image=frame(f"3 jobs in {city}", lines, 0))
+        self._plan(tid, goals, len(goals))
         self._send(tid, "done", result=f"Found 3 jobs for '{topic}' in {city}: React Developer at Acme Ltd, "
                                        "Frontend Engineer at Beta Corp, React Native Dev at Gamma.", verified=False)
 
