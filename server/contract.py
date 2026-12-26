@@ -2,7 +2,7 @@
 
 Server -> app (every message also carries task_id, seq and ts):
   status      {"text"}: what the agent is doing now      screenshot {"image"}: JPEG, base64, secret fields blacked out
-  approval {"id", "action", "fields", "url"}: a risky step waits      question {"id", "text"}: the agent needs information
+  approval {"id", "action", "fields", "url", "advice"?}: a risky step waits      question {"id", "text"}: the agent needs information
   done {"result", "verified", "checks"?}: finished (checks: the failed ones)    error {"text", "reason", "retryable"}: stopped
   suggestion  {"id", "text", "why", "auto", "status", "warning", ...}  on task_id "suggestions"; kind "question": "options", "belief"
   handoff {"specialist", "label", "leg", "legs", "task", "why", "files"?, "note"?}: a specialist takes over part of the task

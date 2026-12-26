@@ -151,6 +151,11 @@
   .need .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
   .need .btns button { padding: 13px 22px; border-radius: 14px; font-weight: 500; font-size: 16px; }
   .need .no { background: #e9ebef; } .need .go { background: var(--ink); color: #fff; }
+  .need .advice { margin: 12px 0 2px; padding: 12px 14px; border-radius: 14px; background: #fff4e0; border: 1px solid #f3c97a; font-size: 14px; line-height: 1.45; }
+  .need .advice b { display: block; font-weight: 600; }
+  .need .advice p { margin: 5px 0 0; }
+  .need .advice .ev { color: var(--ink-2); font-style: italic; }
+  .need .advice .try { font-weight: 600; }
   .need .decided { margin-top: 14px; font-size: 14px; display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
   .empty { text-align: center; color: var(--text-2); margin: 24vh auto 0; padding: 0 28px; max-width: 420px; }
   .empty h3 { color: var(--text); font: 500 34px/1.15 var(--serif); margin: 0 0 10px; }
@@ -466,15 +471,20 @@ function renderHome() {
 function approvalCard(t, m, active) {
   const key = t.id + ":" + m.id, decided = decisions[key];
   const decide = (kind) => { if (send({ type: kind, task_id: t.id, approval_id: m.id })) { decisions[key] = kind; store.setItem("ab.decisions", JSON.stringify(decisions)); render(); } };
-  const rows = Object.entries(m.fields || {});
+  const rows = Object.entries(m.fields || {}), adv = m.advice;  // advice: the social specialist's view, before the buttons
+  const advice = adv ? el("div", { class: "advice" }, el("b", {}, adv.title),
+    ...(adv.reasons || []).filter((r) => r !== adv.title).map((r) => el("p", {}, r)),
+    adv.evidence ? el("p", { class: "ev" }, adv.evidence) : null,
+    adv.suggestion ? el("p", { class: "try" }, "Better: " + adv.suggestion) : null) : null;
   return el("div", { class: "need", "data-approval": m.id },
-    el("div", { class: "kicker" }, icon("tri", "s"), m.mandate ? "Confirm once" : "Action required"),
+    el("div", { class: "kicker" }, icon("tri", "s"), m.mandate ? "Confirm once" : adv ? "My advice first" : "Action required"),
     el("h4", {}, m.mandate ? "Do what you dictated?" : (m.action || "Continue") + "?"),
-    el("div", { class: "sub" }, m.mandate ? "I'll do these exactly as written and won't ask again for them." : "Nothing happens until you approve."),
+    el("div", { class: "sub" }, m.mandate ? "I'll do these exactly as written and won't ask again for them." : adv ? "It's your call. Nothing happens until you choose." : "Nothing happens until you approve."),
+    advice,
     rows.length ? el("div", { class: "rows" }, ...rows.map(([k, v]) => el("div", {}, el("span", {}, k), el("span", {}, v)))) : null,
     m.url ? el("div", { class: "url" }, m.url) : null,
-    active ? el("div", { class: "btns" }, el("button", { class: "no", onclick: () => decide("reject") }, m.mandate ? "Ask me each time" : "Don't"),
-      el("button", { class: "go", onclick: () => decide("approve") }, m.mandate ? "Confirm" : "Approve"))
+    active ? el("div", { class: "btns" }, el("button", { class: "no", onclick: () => decide("reject") }, m.mandate ? "Ask me each time" : adv ? "Take advice" : "Don't"),
+      el("button", { class: "go", onclick: () => decide("approve") }, m.mandate ? "Confirm" : adv ? "Do it anyway" : "Approve"))
       : el("div", { class: "decided" }, decided === "reject" ? [icon("close", "s"), "Not approved"] : [icon("check", "s"), decided === "approve" ? "Approved" : "Answered"]));
 }
 function statusPill(t, card) {

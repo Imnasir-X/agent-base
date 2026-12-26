@@ -346,6 +346,8 @@ function approvalCard(task, m, active) {
   return el("div", { class: "msg" }, el("div", { class: "card approval", "data-approval": m.id },
     el("h4", {}, `Approve: ${m.action}?`),
     m.url ? el("div", { class: "url" }, m.url) : null,
+    m.advice ? el("div", { style: "margin:6px 0;padding:8px;border:1px solid #c90;border-radius:6px" }, el("b", {}, "Advice: " + m.advice.title),
+      ...(m.advice.reasons || []).map((r) => el("div", {}, r)), m.advice.suggestion ? el("div", {}, "Better: " + m.advice.suggestion) : null) : null,
     rows.length ? el("table", {}, ...rows) : el("div", { class: "muted", style: "margin:6px 0" }, "No form fields."),
     active && !decided ? el("div", { class: "row" }, el("button", { class: "danger", onclick: () => decide("reject") }, "Reject"),
       el("button", { class: "primary", onclick: () => decide("approve") }, "Approve"))

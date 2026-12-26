@@ -32,6 +32,7 @@ class TaskState:
     handoffs: dict = field(default_factory=dict)  # "blocker|page" -> {asks, reply}, from "handoff" events
     handoff_open: str = ""  # the handoff question waiting for its reply
     mandate: list = field(default_factory=list)  # dictated commits the person confirmed once (mandate.py)
+    risky_turns: int = 0  # turns the safety layer saw as risky (approved, refused or mandated), for done_gate.py
 
     @classmethod
     def new(cls, task: str, model_name: str = "") -> "TaskState":

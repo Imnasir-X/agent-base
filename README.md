@@ -646,6 +646,12 @@ contract, so it doubles as the reference for the Flutter app:
 
 Screenshots are in `docs/ui/`.
 
+**Advice before a social commit (`social/advice.py`, `server/social_leg.py`).** Before the social specialist posts,
+schedules or replies, it reviews the step: past a good-practice line it puts its advice on the approval card (with the
+account's own record as evidence, or "general guidance") and a better option, and the person decides; company rules in
+`DATA/company_rules.json` (quiet hours, words only the owner may post) and hard lines (the same text to several people)
+refuse without a card. Every "Do it anyway" is logged. See CONTRACT.md, "Advice before a social commit".
+
 **Specialists and handoff (`specialists/`, `server/legs.py`).** Every task is done by specialists: the browser
 specialist (the GUI harness on websites), the office specialist (Word, Excel, PowerPoint, LaTeX and Markdown files)
 and the social specialist (a social page). `specialists/router.py` splits a task into legs from the person's own

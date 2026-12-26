@@ -101,3 +101,35 @@ def test_each_specialist_of_a_handed_off_task_has_its_own_part_of_the_turn(brows
     assert "Checked in the file" in turn.inner_text()
     context.close()
     assert errors == []
+
+
+def test_the_social_specialists_advice_comes_before_the_buttons(browser, site):  # noqa: F811
+    import os
+    from server import contract
+    from specialists.router import route
+    hub = site[1]
+    task = "Publish a post on my page about the fresh bread"
+    record = hub.create(task)
+    advice = {"level": "advise", "title": "This would be post number 4 today; your line is 3.",
+              "reasons": ["This would be post number 4 today; your line is 3."],
+              "evidence": "From your record: none of your last 6 posting days went past 3 posts. This would be the first.",
+              "suggestion": "Schedule it for tomorrow morning, or join it with today's last post."}
+    from server.legs import handoff
+    for msg in (handoff(record.id, route(task)[0], 1, 1, None),
+                contract.message("status", record.id, text="Writing the post"),
+                contract.message("approval", record.id, id="a9", action="Publish now", url="http://127.0.0.1/social/compose",
+                                 fields={"Post text": "Fresh bread is out at 9!"}, advice=advice)):
+        hub.publish(msg)
+    hub.set_status(record.id, "waiting")
+    for width, height, name in ((412, 880, "phone_11_advice"), (1280, 820, "wide_11_advice")):
+        context, tab, errors = _open(browser, site, width, height)
+        tab.click("[data-tab=chat]") if width < 900 else None
+        card = tab.locator("#t-" + record.id + " [data-approval=a9]")
+        card.wait_for()
+        assert "MY ADVICE FIRST" in card.inner_text().upper() and "Better: Schedule it for tomorrow" in card.inner_text()
+        assert card.locator("button").all_inner_texts() == ["Take advice", "Do it anyway"]
+        if os.environ.get("SAVE_UI_SHOTS"):
+            card.scroll_into_view_if_needed()
+            tab.screenshot(path=f"docs/ui/{name}.jpg", quality=82, type="jpeg")
+        context.close()
+        assert errors == []

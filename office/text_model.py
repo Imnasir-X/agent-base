@@ -11,6 +11,7 @@ import urllib.parse
 import urllib.request
 
 import config
+import gemini_compat
 
 MAX_TOKENS = 2000
 TIMEOUT = 120
@@ -36,6 +37,9 @@ class GeminiText:
             raise NotConfigured("GEMINI_API_KEY is not set")
 
     def __call__(self, system: str, user: str) -> str:
+        if gemini_compat.enabled():
+            payload = gemini_compat.generate(config.GEMINI_MODEL, user, system=system, max_tokens=MAX_TOKENS, key=self.key)
+            return payload["candidates"][0]["content"]["parts"][0]["text"]
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent"
         body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"parts": [{"text": user}]}],
                 "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": MAX_TOKENS}}

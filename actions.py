@@ -135,9 +135,11 @@ def _other(page, kind, params):
     moved = page.evaluate("() => window.scrollY") != y
     return ActionResult(moved, "" if moved else "no_screen_change")
 def _composite(page, params):
+    if not COMPOSITES.get("submit_with_approval"):  # the skill library was never installed in this process
+        __import__("skills").install()
     fn = COMPOSITES.get(str(params.get("name", "")))
     if fn is None:
-        return ActionResult(False, "exception")
+        return ActionResult(False, "unknown_skill")
     inner = execute_turn(page, list(fn(page, params.get("params") or {})))
     failed = next((item for item in inner if not item.success), None)
     return failed or ActionResult(bool(inner), "" if inner else "exception")

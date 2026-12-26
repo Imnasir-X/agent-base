@@ -35,6 +35,7 @@ from episode import COMPLETED, RUNNING, STOPPED, WAITING
 from events import EventLog
 from server import contract
 from server.legs import OfficeLeg, handoff
+from server.social_leg import MANDATE_KINDS, SocialGuard
 from specialists.note import Note
 from specialists.router import Leg, route
 from settings import Settings
@@ -86,6 +87,8 @@ class Translator:
         self.hub, self.task_id, self.page, self.pending = hub, task_id, page, pending
         self.answer, self.question, self.judge = None, "", judge  # judge(answer) -> (passed, failures) or None
         self.final, self.result = final, None  # a leg before the last one hands its result on instead of sending done
+        self.advice, self.refusal = None, ""  # social legs: advice for the next approval card, or why a step was refused
+        self.on_mandated = None  # social legs: count the dictated commits that went out
         self.approved = False  # the next intent is the held step now running: its status line was already sent
         self.read_only = hub.get(task_id).read_only
 
@@ -135,6 +138,12 @@ class Translator:
         reason = data.get("reason") or ""
         if reason == "mandated":
             self.send("status", text="Doing what you dictated (you approved it at the start)")
+            if self.on_mandated:
+                self.on_mandated(data.get("items") or [])
+        if reason == "not_approved" and self.refusal:
+            self.send("status", text=self.refusal)
+            self.refusal = ""
+            return
         if data.get("decision") != "deny":
             return
         if reason.startswith("out_of_scope:"):
@@ -154,7 +163,10 @@ class Translator:
             except Exception:
                 fields = {}
         self.pending.update(kind="approval", id=f"a{seq}")
-        self.send("approval", id=f"a{seq}", action=contract.approval_label(self.labelled(actions)), fields=fields, url=data.get("url", ""))
+        extra = {"advice": self.advice} if self.advice else {}
+        self.advice = None
+        self.send("approval", id=f"a{seq}", action=contract.approval_label(self.labelled(actions)), fields=fields,
+                  url=data.get("url", ""), **extra)
 
     def _status(self, data, seq) -> None:
         status, reason = data.get("status"), data.get("reason")
@@ -194,6 +206,7 @@ class RealRunner:
         # the office specialist's files: only names inside this folder are opened, and originals are never written
         self.files_dir = Path(files_dir or os.environ.get("HARNESS_FILES_DIR") or Path(data_dir) / "files").resolve()
         self.files_dir.mkdir(parents=True, exist_ok=True)
+        self.social = SocialGuard(data_dir)  # advice and caps before a social leg posts or replies
         self.policy, self.context_factory, self.sandbox = policy, context_factory, sandbox
         # local sites (the sandbox, the proactive feed's world): prepare(page, record), judge(record, answer, events),
         # and optionally preapproved(record, actions, snapshot) for a step the person already approved elsewhere
@@ -281,10 +294,14 @@ class RealRunner:
         Approve: those commits run without new cards, bound to the exact text (mandate.py). Reject: every
         commit asks as usual. Stop: None. HARNESS_TRUST_DICTATION=1 skips the card. A watch is never mandated."""
         items = [] if record.read_only else mandate.parse(record.task)
-        if not items or os.environ.get("HARNESS_TRUST_DICTATION") == "1":
+        social = any(leg.specialist == "social" for leg in route(record.task)) if items else False
+        trusted = os.environ.get("HARNESS_TRUST_DICTATION") == "1"
+        items, warnings = self.social.mandate(items, not trusted) if social else (items, {})  # advice first, on the card
+        if not items or trusted:
             return items
         rows = {f"{n}. {item['kind'].capitalize()}" + (f" to {item['target']}" if item["target"] else ""): item["content"]
                 for n, item in enumerate(items, 1)}
+        rows.update(warnings)
         pending.update(kind="approval", id="mandate")
         self.hub.publish(contract.message("approval", record.id, id="mandate", action="Do what you dictated, without asking again",
                                           fields=rows, url="", mandate=True))
@@ -336,7 +353,7 @@ class RealRunner:
                     elif start != "about:blank":
                         page.goto(start)
                     result = self._browse(page, record, leg.task if len(legs) > 1 else record.task, items, pending, inbox,
-                                          final, stand_in)
+                                          final, stand_in, leg.specialist)
                 if result is None:  # the leg ended the task: its error, stop or done was sent
                     return
                 note = Note(leg.specialist, found=result.get("answer", ""), where=result.get("where", ""),
@@ -359,7 +376,8 @@ class RealRunner:
         events = [{"kind": e.kind, **e.data} for e in log.events] if log else []
         return next((v for v in (site.judge(record, answer, events) for site in self.sites) if v is not None), None)
 
-    def _browse(self, page, record, task: str, items: list, pending: dict, inbox, final: bool, stand_in) -> dict | None:
+    def _browse(self, page, record, task: str, items: list, pending: dict, inbox, final: bool, stand_in,
+                specialist: str = "browser") -> dict | None:
         """One browser (or social) leg through the GUI harness. Its result when it completed and is not the last leg."""
         log = EventLog(self.data_dir / "tasks" / f"{record.id}.episode.jsonl")
         translator = Translator(self.hub, record.id, page, pending, lambda answer: self._judge(record, answer, log), final)
@@ -368,13 +386,29 @@ class RealRunner:
         episode = episodes.start(TaskState.new(task, "server"), Settings.from_env(steps), log, mandate=items)
         with self.lock:
             self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
+        if specialist == "social":
+            translator.on_mandated = lambda idx: [self.social.count(MANDATE_KINDS.get(items[i]["kind"], "publish"),
+                                                                    items[i]["content"], page.url) for i in idx if i < len(items)]
         def approver(actions, snap):  # risky: ask the app, unless the person already approved this very step
             if not is_risky(actions, snap):
                 return True
             if record.read_only:  # a watch only reads: refused at once, no approval card, no preapproval
                 return False
-            return True if any(getattr(site, "preapproved", None) and site.preapproved(record, actions, snap)
-                               for site in self.sites) else None
+            commit = self.social.commit_of(actions, snap, episode.state) if specialist == "social" else None
+            if commit:  # the social specialist says what it thinks first (server/social_leg.py)
+                advice = self.social.review(*commit)
+                if advice.level in ("owner", "never"):
+                    translator.refusal = f"Refused: {advice.title}" + (f" {advice.suggestion}" if advice.suggestion else "")
+                    return False
+                self.social.ask(record.id, *commit, advice)
+                translator.advice = advice.public() if advice.level == "advise" else None
+            if any(getattr(site, "preapproved", None) and site.preapproved(record, actions, snap) for site in self.sites):
+                if commit:
+                    self.social.drop(record.id)
+                    translator.advice = None
+                    self.social.count(*commit)
+                return True
+            return None
         while True:
             runtime.run(episode, page, self._policy(), approver, None)
             if episode.status != WAITING:
@@ -386,9 +420,12 @@ class RealRunner:
             if msg["type"] == "stop":
                 episode.move(STOPPED, "user_stop")
             elif msg["type"] in ("approve", "reject"):
-                human.resolve_approval(episode, page, msg["type"] == "approve")
+                results = human.resolve_approval(episode, page, msg["type"] == "approve")
+                ran = bool(results) and all(r.success for r in results)  # counted only once it went out
+                self.social.decided(record.id, msg["type"] == "approve", ran)  # a no-op unless a social commit waited
             else:
                 human.answer(episode, msg["text"])
+        self.social.drop(record.id)
         with self.lock:  # a Stop that reached this leg as it finished stops the whole task
             stand_in.stop_requested = stand_in.stop_requested or episode.stop_requested
             self.active = {"task_id": record.id, "episode": stand_in, "pending": pending, "inbox": inbox}

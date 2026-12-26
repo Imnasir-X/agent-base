@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 
 import config
+import gemini_compat
 from actions import Action
 from action_schema import InvalidAction, validate_all
 
@@ -73,6 +74,8 @@ def _prompt(observation, state) -> str:
 
 
 def _post(key: str, image: str, prompt: str) -> dict:
+    if gemini_compat.enabled():  # GEMINI_ENDPOINT=openai: the key as Authorization: Bearer
+        return gemini_compat.generate(config.GEMINI_MODEL, prompt, image, key=key)
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
         + config.GEMINI_MODEL + ":generateContent"

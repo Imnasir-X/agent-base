@@ -23,6 +23,7 @@ from its own expect (written by the planner from the task's words):
 """
 import re
 
+import done_gate
 from actions import ActionResult, locate
 
 
@@ -68,6 +69,10 @@ def check_turn(page, actions, results, criteria=None, state=None) -> tuple[list[
     goal = None
     for index, action in enumerate(actions):
         if action.type == "done" and index < len(out) and out[index].success:
+            pushed = None if criteria or state is None else done_gate.push_back(state)
+            if pushed:  # a claim never tried, or a batch not checked: refused once (done_gate.py)
+                out[index] = ActionResult(False, pushed)
+                continue
             goal = check_goal(page, criteria, state)
             if goal == "not_met":
                 out[index] = ActionResult(False, "goal_not_met")

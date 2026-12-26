@@ -62,7 +62,9 @@ def reduce(state, event):
         spent = [dict(item) for item in state.mandate]
         for index in data.get("items") or []:
             spent[index]["used"] += 1
-        return replace(state, mandate=spent)
+        return replace(state, mandate=spent, risky_turns=state.risky_turns + 1)
+    if kind == "safety" and data.get("risky"):
+        return replace(state, risky_turns=state.risky_turns + 1)
     if kind == "status":
         return replace(state, status=data["status"], stop_reason=data.get("reason") or state.stop_reason)
     return state

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-26 — Advice before a social commit, and two harness fixes from a first model run
+
+- **Social advice:** before the social specialist posts, schedules or replies, it says what it thinks first
+  (`social/advice.py`, `server/social_leg.py`). Past a good-practice line (3 posts a day, 20 minutes apart, 30 replies
+  a day, a reply that reads angry) the approval card carries the reasons, evidence from the account's own record (or
+  "general guidance" when there is none) and a better option; "Do it anyway" is one tap and is logged in
+  `social_overrides.jsonl`. Company rules (`company_rules.json`: quiet hours, words only the owner may post) refuse
+  without a card; hard lines (the same text to several people, a comment answered twice) refuse for everyone. Dictated
+  posts are reviewed before the mandate card. The app shows "My advice first" with "Take advice" / "Do it anyway".
+- **Skills fix:** the built-in skills were offered to the model but never registered in the practice eval or the phone
+  server, so "send with approval" always failed. They now register on first use.
+- **Done check (`done_gate.py`):** a "done" is pushed back once when the task asks for a risky step (refund, send ...)
+  that was never put forward, and once on "every / all / each" tasks so the full list is checked again.
+- **Gemini through the OpenAI-compatible endpoint** (`gemini_compat.py`, `GEMINI_ENDPOINT=openai`) for keys sent as
+  a Bearer token.
+
 ## 2026-12-26 — Specialist handoff
 
 - **Specialists:** a task is split into legs, and each leg goes to the browser, office or social specialist

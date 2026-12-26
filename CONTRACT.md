@@ -64,7 +64,7 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 |---|---|---|
 | `status` | `text` | the status line under the live browser card |
 | `screenshot` | `image`: base64 JPEG, 720 px wide | the live browser card; password fields come blacked out |
-| `approval` | `id`, `action`, `fields` {label: value}, `url` | approval card: "<action>?", the fields as rows, Reject / Approve |
+| `approval` | `id`, `action`, `fields` {label: value}, `url`; optional `advice` | approval card: "<action>?", the fields as rows, Reject / Approve. With `advice`, the agent's view comes first (see "Advice before a social commit") |
 | `question` | `id`, `text` | question bubble; the next thing typed is the answer |
 | `done` | `result`, `verified` (bool), `checks`? (list) | result card; with `verified` false, add "not checked". In the sandbox, `checks` lists the preset's failed checks (empty when it passed) |
 | `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
@@ -118,7 +118,23 @@ recipient, Schedule instead of Publish, or text taken from a web page. Pay, buy,
 never be dictated past their card. `HARNESS_TRUST_DICTATION=1` on the server skips the confirmation card. A watch
 is never mandated.
 
-### Specialists and handoff (`handoff`)
+### Advice before a social commit
+
+When the social specialist is about to post, schedule or reply, it first reviews the step against good practice and the
+company's rules (`social/advice.py`, rules in `DATA/company_rules.json`, written by the account owner):
+
+| Level | What the app shows |
+|---|---|
+| ok | the usual approval card |
+| advise | the approval card with `advice` {`level`, `title`, `reasons` [..], `evidence`, `suggestion`}. Show it above the buttons; label them "Take advice" (reject) and "Do it anyway" (approve). `evidence` is from the account's own record, or says it is general guidance |
+| owner | no card: a status line "Refused: <company rule> ..." and the step is not done. Only the owner changes the rules file |
+| never | no card: refused for everyone (the same text to several people, a comment answered twice, an empty text) |
+
+Every "Do it anyway" and "Take advice" is logged in `DATA/social_overrides.jsonl`. A dictated post (the mandate card)
+is reviewed before the card is shown: advice is a "Before you confirm" row, and an item a rule refuses is a "Not
+covered" row and leaves the mandate.
+
+## Specialists and handoff (`handoff`)
 
 Each task is done by specialists, and every part of a task starts with a `handoff` message naming who takes over:
 
