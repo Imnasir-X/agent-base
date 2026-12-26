@@ -21,6 +21,8 @@ server = [
     "uvicorn==0.54.0",
     "websockets==17.4",
     "httpx==0.29.0",
+    "cryptography==50.0.1",
+    "qrcode==8.2",
 ]
 bench = [
     "psutil==7.2.1",

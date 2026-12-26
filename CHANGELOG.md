@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — The phone in one step
+
+- **`python -m server --phone`** (or `.\start.ps1 --phone`): the app on your phone over the same Wi-Fi, encrypted.
+  The first run makes the laptop's own certificate (an ECDSA key kept in `DATA/tls/`) and a long token, and keeps
+  both. Every start prints a QR code; the phone's camera opens the app over https/wss, already signed in. The browser
+  warns once (the certificate is the laptop's own); the server prints the fingerprint to compare. On a new network,
+  or near expiry, the certificate is renewed with the same key, so a paired app's pin never changes.
+- The link carries `pin`, the SHA-256 of the laptop's public key, for the Flutter app to pin (CONTRACT.md, "Pairing
+  the app"). Over `--phone` the login card and the vault page save from the phone.
+- `cryptography` and `qrcode` join the server extra; `python -m doctor` warns if they are missing.
+
 ## 2026-12-26 — Log in once, from the chat
 
 - **A login card in the chat.** When a task reaches a login page and the vault has nothing for that site, the chat

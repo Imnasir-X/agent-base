@@ -35,17 +35,36 @@ agent-base server (fake) on http://127.0.0.1:8765
   WebSocket: ws://127.0.0.1:8765/ws?token=Qe3...
 ```
 
-By default it listens on this computer only. For a phone, add `--lan` (the address becomes the laptop's Wi-Fi address,
-such as `192.168.1.20`); the token must then be 32+ characters, and `--tls CERT KEY` serves `https`/`wss` so the token
-does not cross the Wi-Fi in plain text. Without `--tls` the server prints a warning.
+By default it listens on this computer only. For a phone, start it with **`--phone`**: it listens on the laptop's
+Wi-Fi address (such as `192.168.1.20`) over `https`/`wss` with the laptop's own certificate, keeps one 32+ character
+token, and prints a QR code (`server/pairing.py`). (`--lan` with `--tls CERT KEY` brings your own certificate;
+`--lan` alone is plain text and prints a warning.)
+
+### Pairing the app (`--phone`)
+
+The QR code holds one link:
+
+```
+https://192.168.1.20:8765/app#token=<token>&pin=<pin>
+```
+
+- **Address and token**: keep both (secure storage). REST and the WebSocket use them as below.
+- **`pin`**: the base64url SHA-256 of the server's public key (its SubjectPublicKeyInfo, DER), 44 characters.
+  The certificate is the laptop's own, so no phone trusts it by default. Accept it only when the pin matches: in
+  Flutter, a `badCertificateCallback` (or a `SecurityContext` with the certificate fetched once) that hashes the
+  presented certificate's public key and compares it with `pin`. Reject everything else. The key is kept, so the
+  pin stays the same across restarts, new Wi-Fi addresses and renewals; a different pin means a different server.
+- A browser opening the link warns once (the certificate is unknown to it); the server prints the certificate's
+  fingerprint to compare.
 
 The **dev console** at `/dev` is a working web client for this whole contract. It has the chat, the live browser,
 approval and question cards, result and error cards, Stop, Retry, the task list and presets. Open it in a laptop
 browser to test without the phone app. Its source (`server/static/dev.html`, plain JavaScript) is a reference for
 every message.
 
-With `--lan`, the phone and the laptop must be on the same network. Set `HARNESS_SERVER_TOKEN` to keep one
-token between restarts; the app stores the address and token in Settings.
+With `--phone` or `--lan`, the phone and the laptop must be on the same network. `--phone` keeps its token in
+`DATA/tls/token`; otherwise set `HARNESS_SERVER_TOKEN` to keep one between restarts. The app stores the address and
+token in Settings.
 
 In fake mode, words in the task pick the ending: `quick` skips the question and approval, and `fail` ends with an
 error. Every other task asks a question, asks for one approval, then finishes. `HARNESS_FAKE_DELAY`
@@ -117,7 +136,7 @@ When a task reaches a login page and the vault holds nothing for that site, the 
   site finds them and is not asked again. Clear both fields once sent; never store them in the app.
 - **I logged in myself** sends an ordinary `answer` with `"done"` after the person logged in in the browser.
 
-Send `login` only from the laptop itself (`localhost`) or over `--tls` (`https`/`wss`): from another device on
+Send `login` only from the laptop itself (`localhost`) or over `--phone`/`--tls` (`https`/`wss`): from another device on
 plain http the server refuses it with a `notice` (and the card should show only "I logged in myself"). A refused or
 failed save (`notice` with `ok: false`) leaves the question waiting: open the card again. A wrong password saved
 this way is removed in Settings → Accounts and vault (`DELETE /vault/{name}`); the card then appears again.

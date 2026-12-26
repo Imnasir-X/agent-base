@@ -34,6 +34,9 @@ def packages() -> None:
         say("FAIL", "Missing packages: " + ", ".join(missing), 'Run: pip install -e ".[server]"')
     else:
         say("OK", "Python packages installed")
+    phone = [name for name in ("cryptography", "qrcode") if importlib.util.find_spec(name) is None]
+    if phone:
+        say("WARN", "Phone pairing (--phone) needs " + " and ".join(phone), 'Run: pip install -e ".[server]"')
 
 
 def browser() -> None:

@@ -22,8 +22,8 @@ A GUI agent is only as good as the number you can measure it with. agent-base ke
   a task meets a login page for a site with no saved login, the chat shows a login card; save it once and later tasks
   sign in by themselves. Also `python -m vault_store add NAME --hosts site.com`, or Settings → Accounts and vault;
   `python -m vault_store import` moves an old file in and deletes it.
-- The server listens on this computer only. `--lan` opens it to the Wi-Fi with a 32+ character token, and
-  `--tls CERT KEY` keeps the token off the air in plain text.
+- The server listens on this computer only. `--phone` opens it to the Wi-Fi, encrypted with the laptop's own
+  certificate, and prints a QR code to pair the phone once (`--lan` with `--tls CERT KEY` is the manual way).
 - A busy model API is waited out at the pace it asks (`model_http.py`, at most `HARNESS_MODEL_WAIT` seconds, default
   180). A used-up daily quota stops the task as `model_unavailable` ("nothing was done, try later"), and an eval stops
   there and saves no score rather than failing every task after it.
@@ -343,6 +343,7 @@ vault.py          host-scoped secrets, scrubbed from logs
 vault_store.py    secrets in the OS store (Windows Credential Manager), with the hosts each may be typed on
 server/vault_api.py  the app's vault page: list, add (laptop or --tls only), remove; never a value
 server/login_card.py the login card: a login page with nothing saved asks in the chat; saved once, used every time
+server/pairing.py    --phone: the laptop's own certificate, a kept token and a QR code to pair the phone
 model_http.py     model API calls that wait out a busy API and stop clearly on a used-up quota
 retention.py      deletes run history after HARNESS_KEEP_DAYS
 doctor.py         python -m doctor: is this computer ready? one line per check, with the fix
@@ -646,8 +647,8 @@ python -m server --apps
 - The bdjobs command runs real tasks on real sites with the configured policy.
 - `--apps` is the local test kit, described below.
 
-Each one prints its address, a token and a dev console link. The server listens on this computer only; add `--lan`
-(and preferably `--tls CERT KEY`) to let a phone on the same Wi-Fi connect. Risky steps wait for Approve and are re-checked against
+Each one prints its address, a token and a dev console link. The server listens on this computer only; add `--phone`
+to let a phone on the same Wi-Fi connect, encrypted (scan the QR code it prints). Risky steps wait for Approve and are re-checked against
 the page before they run. History is kept in `runs/server/`.
 
 **Local test kit (`--apps`, `/dev`).** Open the printed `http://…/dev#token=…` in a browser. It has the chat, the live

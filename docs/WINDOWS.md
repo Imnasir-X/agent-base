@@ -61,14 +61,19 @@ folder.
 
 ## 3. Passwords (only if a task needs a login)
 
-Passwords go into **Windows Credential Manager**, never into a file. Each one is tied to the sites it may be typed on:
+The easy way: do nothing now. When a task reaches a login page for a site with no saved login, the chat shows a
+**login card**; fill it once and the login goes into **Windows Credential Manager**, tied to that site. Later tasks
+on that site sign in by themselves. (From the phone, the card saves only with `--phone` below.)
+
+Or add one ahead of time. Passwords go into Credential Manager, never into a file, each tied to the sites it may be
+typed on:
 
 ```powershell
 python -m vault_store add SHOP_PASSWORD --hosts shop.example.com
 ```
 
 It asks for the value without showing it. Or open the app on the laptop (`http://127.0.0.1:8765/app`), Settings →
-Accounts and vault, and add it there; from your phone that form works only when the server runs with `--tls`.
+Accounts and vault, and add it there; from your phone that form works only when the server runs with `--phone`.
 `python -m vault_store list` and the app show names and sites, never values. If you
 have an old `secrets.json`, move it in (the file is deleted once every value reads back):
 
@@ -110,14 +115,24 @@ Every send, post, payment or delete waits for your Approve.
 
 ## 6. From your phone
 
-By default only this laptop can reach the server. To let your phone on the same Wi-Fi connect:
+By default only this laptop can reach the server. To use the app from your phone on the same Wi-Fi, encrypted:
 
 ```powershell
-.\start.ps1 --lan
+.\start.ps1 --phone
 ```
 
-When Windows Firewall asks, allow **Private networks** only, never Public. Use this only on your own Wi-Fi: without
-`--tls` the token crosses it in plain text, and the server says so.
+1. When Windows Firewall asks, allow **Private networks** only, never Public.
+2. The server prints a **QR code** (also saved as `runs\server\tls\pair.png`). Scan it with the phone's camera.
+3. The phone's browser warns once that it does not know the certificate: it is the laptop's own, made on the first
+   `--phone` run. Check that the SHA-256 fingerprint it shows matches the one the server printed, then choose
+   **Advanced**, then **Proceed**.
+4. The app opens, already signed in. Add it to the home screen from the browser menu.
+
+The certificate, its key and the token are kept in `runs\server\tls\`, so this happens once: later starts reuse
+them. Keep that folder private, like a password; delete it to start over (phones then pair again). On another Wi-Fi
+the server renews the certificate by itself and the browser warns once more.
+
+`--lan` alone still works, but then the token crosses the Wi-Fi in plain text, and the server says so.
 
 ## Settings worth knowing
 

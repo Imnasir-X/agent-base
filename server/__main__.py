@@ -1,4 +1,4 @@
-"""python -m server [--fake | --apps] [--policy model|scripted] [--lan] [--tls CERT KEY] [--port 8765] [--headed]
+"""python -m server [--fake | --apps] [--policy model|scripted] [--phone | --lan [--tls CERT KEY]] [--port 8765] [--headed]
 
 --fake  plays made-up tasks (no browser, no model), for building the app.
 --apps  sandbox: starts the local Shop admin and Webmail apps, offers their tasks as
@@ -17,6 +17,8 @@ Network: by default the server listens on this computer only (127.0.0.1); nothin
 --lan opens it to the local network so a phone can connect. Then the token is the only lock, so it must be long
 (32+ characters; a short HARNESS_SERVER_TOKEN is refused), and --tls CERT KEY is recommended so the token does not
 cross the Wi-Fi in plain text.
+--phone does all of that in one step: --lan with this laptop's own certificate and a kept token (server/pairing.py),
+and a QR code to scan with the phone.
 """
 import argparse
 import os
@@ -73,6 +75,8 @@ def main(argv=None) -> None:
     parser.add_argument("--host", default="127.0.0.1", help="where to listen (default: this computer only)")
     parser.add_argument("--lan", action="store_true", help="open to the local network so a phone can connect")
     parser.add_argument("--tls", nargs=2, metavar=("CERT", "KEY"), help="serve https/wss with this certificate and key")
+    parser.add_argument("--phone", action="store_true",
+                        help="one step for a phone on this Wi-Fi: encrypted (this laptop's own certificate), QR code to pair")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data", default="runs/server")
     parser.add_argument("--headed", action="store_true", help="show the browser window")
@@ -90,8 +94,17 @@ def main(argv=None) -> None:
 
     from server.app import create_app
     from server.hub import Hub
-    host, token, warnings = network(args, os.environ)
     data = Path(args.data)
+    env, pair = os.environ, None
+    if args.phone:  # --lan, plus a kept certificate and token, so the phone pairs once
+        from server import pairing
+        if args.tls:
+            parser.error("--phone makes its own certificate: leave out --tls")
+        args.lan = True
+        env = dict(os.environ, HARNESS_SERVER_TOKEN=pairing.token(data / "tls", os.environ))
+        pair = pairing.ensure(data / "tls", pairing.addresses(lan_address()))
+        args.tls = (str(pair.cert), str(pair.key))
+    host, token, warnings = network(args, env)
     import retention
     pruned = retention.prune(data)  # old screenshots, logs and finished tasks (HARNESS_KEEP_DAYS, default 14)
     hub = Hub(data)
@@ -144,7 +157,13 @@ def main(argv=None) -> None:
     if sandbox:
         print(f"  Local apps: {sandbox.base}/shop and {sandbox.base}/mail ({len(presets)} preset tasks)")
         print(f"  Sam's world (proactive suggestions): {feed.info()['mail']} and {feed.info()['shop']}")
-    if "HARNESS_SERVER_TOKEN" not in os.environ:
+    if pair:
+        print(f"  Phone: scan this with the phone's camera (same Wi-Fi). Link: {pairing.link(shown, args.port, token, pair.pin)}")
+        pairing.show(pairing.link(shown, args.port, token, pair.pin), data / "tls")
+        print("  The phone warns once that it does not know this certificate: it is this laptop's own. Check that its")
+        print(f"  SHA-256 fingerprint is {pair.fingerprint}")
+        print("  then continue (Advanced, then Proceed)." + (" A new certificate was made this start." if pair.renewed else ""))
+    elif "HARNESS_SERVER_TOKEN" not in os.environ:
         print("  (new token each start; set HARNESS_SERVER_TOKEN to keep one)")
     try:
         tls = {"ssl_certfile": args.tls[0], "ssl_keyfile": args.tls[1]} if args.tls else {}
