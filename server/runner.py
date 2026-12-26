@@ -33,6 +33,7 @@ from actions import locate
 from approver import is_risky
 from episode import COMPLETED, RUNNING, STOPPED, WAITING
 from events import EventLog
+from logger import scrub
 from server import contract
 from server.legs import OfficeLeg, handoff
 from server.social_leg import MANDATE_KINDS, SocialGuard
@@ -123,7 +124,11 @@ class Translator:
             if action["type"] == "ask_user":
                 self.question = str((action.get("params") or {}).get("question") or "")
         if data.get("actions") and not self.approved:
-            self.send("status", text=contract.describe(self.labelled(data["actions"][:1])[0]))
+            first = self.labelled(data["actions"][:1])[0]
+            line = contract.describe(first)
+            if scrub(line) != line:  # it would show something you told the agent (a code, an address): not kept in the history
+                line = "Typing your answer" if first.get("type") == "type" else scrub(line)
+            self.send("status", text=line)
         self.approved = False
 
     def _handoff(self, data, seq) -> None:

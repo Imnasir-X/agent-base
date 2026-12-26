@@ -222,6 +222,10 @@
   .sdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-3); }
   .sdot.running, .sdot.queued { background: var(--accent); animation: pulse 1.2s infinite; } .sdot.waiting { background: var(--warn); }
   .sdot.done { background: var(--ok); } .sdot.error { background: var(--bad); }
+  .vrow { cursor: default; align-items: flex-start; }
+  .vrow .t { flex: 1; min-width: 0; }
+  .vrow .vsub { font-size: 13px; color: var(--text-3); overflow-wrap: anywhere; }
+  .vrow .c { display: flex; align-items: center; gap: 6px; flex: none; }
   .tag2 { font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--s2); color: var(--text-2); flex: none; }
 
   /* composer */
@@ -726,6 +730,44 @@ function openPanelSheet() {
     el("button", { class: "wide-btn", type: "submit", style: "background:var(--accent);color:var(--on-accent)" }, "Create panel"));
   sheet(closeBtn(), el("h2", {}, "New panel"), el("div", { class: "card glass" }, f));
 }
+// saved logins: names and sites from GET /vault, never a value; adding one works from the laptop or over --tls
+async function openVault(note) {
+  let v;
+  try { v = await api("/vault"); } catch (e) { toast(String(e.message || e)); return; }
+  const where = { environment: "environment variable", file: "secrets.json" };
+  const row = (s) => {
+    const right = el("span", { class: "c" });
+    const ask = () => right.replaceChildren(el("span", { class: "foot", style: "margin:0" }, "Remove?"),
+      el("button", { class: "btn quiet", onclick: async () => { try { await api("/vault/" + encodeURIComponent(s.name), { method: "DELETE" }); openVault("Removed " + s.name + "."); } catch (e) { toast(String(e.message || e)); } } }, "Yes"),
+      el("button", { class: "btn quiet", onclick: () => right.replaceChildren(...idle()) }, "No"));
+    const idle = () => s.removable ? [el("button", { class: "btn quiet", "aria-label": "Remove " + s.name, onclick: ask }, "Remove")] : [el("span", { class: "tag2" }, where[s.source] || s.source)];
+    right.replaceChildren(...idle());
+    return el("div", { class: "row vrow", "data-secret": s.name }, icon("vault", "s"),
+      el("div", { class: "t" }, el("b", {}, s.name), el("div", { class: "vsub" }, s.hosts.join(", ")),
+        el("div", { class: "vsub" }, s.last_used ? "Last used " + s.last_used : "Not used yet")), right);
+  };
+  const form = el("form", { class: "card glass", id: "vaultAdd", autocomplete: "off", onsubmit: async (e) => {
+    e.preventDefault();
+    const body = { name: $("vName").value.trim().toUpperCase(), hosts: $("vHosts").value.split(","), value: $("vValue").value };
+    try { await api("/vault", { method: "POST", body: JSON.stringify(body) }); $("vValue").value = ""; openVault("Saved " + body.name + "."); }
+    catch (err) { $("vValue").value = ""; toast(String(err.message || err)); }
+  } },
+    el("div", { class: "label" }, "Add a login"),
+    el("input", { class: "field", id: "vHosts", placeholder: "Site, like shop.example.com", autocapitalize: "off", spellcheck: "false",
+      oninput: () => { if (!$("vName").dataset.typed) $("vName").value = ($("vHosts").value.split(",")[0].trim().split(".").filter((p) => p !== "www")[0] || "").toUpperCase().replace(/[^A-Z0-9]/g, "_") + ($("vHosts").value ? "_PASSWORD" : ""); } }),
+    el("input", { class: "field", id: "vName", placeholder: "Name, like SHOP_PASSWORD", autocapitalize: "characters", spellcheck: "false", oninput: (e) => { e.target.dataset.typed = "1"; } }),
+    el("input", { class: "field", id: "vValue", type: "password", placeholder: "Password or username", autocomplete: "new-password" }),
+    el("div", { class: "foot", style: "margin:0 0 4px" }, "It goes straight into " + v.store + ". Neither the model nor this app can read it back."),
+    el("button", { class: "wide-btn", type: "submit", style: "background:var(--accent);color:var(--on-accent)" }, "Save login"));
+  sheet(closeBtn(() => openSettings()), el("h2", {}, "Accounts and vault"),
+    el("div", { class: "card glass" }, el("div", {}, "Saved logins stay in " + v.store + " on your computer."),
+      el("div", { class: "foot" }, "A password is typed only into the sites listed with it, never shown to the model or to this app. One-time codes are never saved: you are asked each time.")),
+    ...(v.plain_file ? [el("div", { class: "card glass", style: "color:var(--warn)" }, "Some passwords are still in plain-text secrets.json. On the laptop run: python -m vault_store import")] : []),
+    el("div", { class: "card glass list", id: "vaultList" }, ...(v.secrets.length ? v.secrets.map(row) : [el("div", { class: "foot", style: "padding:14px 0" }, "No saved logins yet.")])),
+    v.can_add ? form : el("div", { class: "card glass" }, el("div", {}, v.why_not || "Adding is not possible here."),
+      el("div", { class: "foot" }, "Or on the laptop: python -m vault_store add NAME --hosts site.com")));
+  if (note) toast(note);
+}
 function openSettings(why) {
   if (why) toast(why);
   const name = store.getItem("ab.name") || "You", pick = store.getItem("ab.theme") || "dark";
@@ -746,8 +788,7 @@ function openSettings(why) {
         el("button", { class: "wide-btn", onclick: () => { store.setItem("ab.name", $("nameIn").value.trim() || "You"); render(); openSettings(); } }, "Save")))),
       item("clock", "Scheduled tasks", sub("Scheduled tasks", el("div", { class: "card glass list" }, ...(watches.length ? watches.map((w) => el("div", { class: "row" }, icon("eye", "s"), el("span", { class: "t" }, w.text)))
         : [el("div", { class: "foot", style: "padding:14px 0" }, "Nothing scheduled. Create a panel on Home.")])))),
-      item("vault", "Accounts and vault", sub("Accounts and vault", el("div", { class: "card glass" }, el("div", {}, "Logins stay in the vault on your computer."),
-        el("div", { class: "foot" }, "A password is typed only into a login page, never shown to the model or to this app. A one-time code is always asked from you."))))),
+      item("vault", "Accounts and vault", () => openVault())),
     el("div", { class: "card glass menu" },
       item("shield", "Security", sub("Security", el("div", { class: "card glass" }, el("div", { class: "label" }, "Server token"), tokenIn,
         el("div", { class: "foot" }, "Every send, post, payment or delete asks you first. Text on a web page is never taken as an instruction."),

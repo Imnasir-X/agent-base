@@ -154,3 +154,43 @@ def test_the_weekly_social_review_is_a_card_on_home(browser, site):  # noqa: F81
             tab.screenshot(path=f"docs/ui/{name}.jpg", quality=82, type="jpeg")
         context.close()
         assert errors == []
+
+
+def test_the_vault_page_lists_adds_and_removes_logins_without_showing_a_value(browser, site):  # noqa: F811
+    import json
+    import os
+    for width, height, name in ((412, 880, "phone_13_vault"), (1280, 820, "wide_13_vault")):
+        context, tab, errors = _open(browser, site, width, height)
+        tab.click("#me")
+        tab.click("text=Accounts and vault")
+        tab.locator("[data-secret=SHOP_PASSWORD]").wait_for()
+        assert "shop.example.com" in tab.inner_text("[data-secret=SHOP_PASSWORD]")
+        assert "Last used" in tab.inner_text("[data-secret=SHOP_PASSWORD]")
+        assert "null" not in tab.inner_text("#sheetIn") and "undefined" not in tab.inner_text("#sheetIn")
+        if width < 600:
+            tab.fill("#vHosts", "www.daraz.com.bd")
+            assert tab.input_value("#vName") == "DARAZ_PASSWORD"  # named from the site until you type a name
+            tab.fill("#vValue", "s3cret-value")
+            tab.click("text=Save login")
+            tab.locator("[data-secret=DARAZ_PASSWORD]").wait_for()
+            assert "s3cret-value" not in tab.content()
+            row = tab.locator("[data-secret=DARAZ_PASSWORD]")
+            row.locator("text=Remove").click()
+            row.locator("text=Yes").click()
+            tab.wait_for_function("!document.querySelector('[data-secret=DARAZ_PASSWORD]')")
+        if os.environ.get("SAVE_UI_SHOTS"):
+            tab.wait_for_timeout(3300)  # the "Removed" toast has gone
+            tab.screenshot(path=f"docs/ui/{name}.jpg", quality=82, type="jpeg")
+        context.close()
+        assert errors == []
+    # from a phone over plain http the page says why it cannot add, and still lists what is saved
+    context, tab, errors = _open(browser, site, 412, 880)
+    blocked = {"available": True, "store": "Windows Credential Manager", "can_add": False, "plain_file": False,
+               "why_not": "Adding a password from another device needs the server started with --tls.", "secrets": []}
+    tab.route("**/vault", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(blocked)))
+    tab.click("#me")
+    tab.click("text=Accounts and vault")
+    tab.wait_for_selector("text=needs the server started with --tls")
+    assert tab.locator("#vaultAdd").count() == 0
+    context.close()
+    assert errors == []

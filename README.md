@@ -18,8 +18,9 @@ A GUI agent is only as good as the number you can measure it with. agent-base ke
 `python -m doctor`, then `.\start.ps1 --apps`.
 
 **Before real use** (`python -m doctor` checks these):
-- Passwords live in the OS store (`python -m vault_store add NAME --hosts site.com`: Windows Credential Manager), not
-  in the plain-text `secrets.json`; `python -m vault_store import` moves an old file in and deletes it.
+- Passwords live in the OS store (`python -m vault_store add NAME --hosts site.com`: Windows Credential Manager, or
+  Settings → Accounts and vault in the app, on the laptop or over `--tls`), not in the plain-text `secrets.json`;
+  `python -m vault_store import` moves an old file in and deletes it.
 - The server listens on this computer only. `--lan` opens it to the Wi-Fi with a 32+ character token, and
   `--tls CERT KEY` keeps the token off the air in plain text.
 - A busy model API is waited out at the pace it asks (`model_http.py`, at most `HARNESS_MODEL_WAIT` seconds, default
@@ -339,6 +340,7 @@ guard.py          step ceiling, repeat-failure stop, domain allowlist
 approver.py       risk rules and the approval prompt (safety.py calls it)
 vault.py          host-scoped secrets, scrubbed from logs
 vault_store.py    secrets in the OS store (Windows Credential Manager), with the hosts each may be typed on
+server/vault_api.py  the app's vault page: list, add (laptop or --tls only), remove; never a value
 model_http.py     model API calls that wait out a busy API and stop clearly on a used-up quota
 retention.py      deletes run history after HARNESS_KEEP_DAYS
 doctor.py         python -m doctor: is this computer ready? one line per check, with the fix

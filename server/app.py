@@ -4,6 +4,7 @@ Every request needs the server token: "Authorization: Bearer <token>" on REST, a
 that header or ?token=<token>. Without it anyone on the network could drive your logged-in browser.
 
   GET  /health                        no token; {"ok": true, "mode": "real" | "fake" | "sandbox"}
+  GET, POST /vault; DELETE /vault/{name}  saved logins: names and sites, never values (server/vault_api.py)
   GET  /dev                           no token; the dev console (it asks for the token)
   GET  /app                           no token; the phone app in the browser (Home, Chat, Projects)
   GET  /presets                       ready-made tasks: [{"id", "app", "task", "start_url", "scripted", "note"}]
@@ -26,7 +27,9 @@ from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconne
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+import vault_store
 from social.review import SAMPLE_WEEK
+from server import vault_api
 from server.ws import handle, pump
 
 
@@ -58,6 +61,8 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
         record = hub.create(task, start_url or "")
         runner.submit(record)
         return record
+
+    vault_api.mount(app, check, vault_api.FakeStore() if mode == "fake" else vault_store)
 
     @app.get("/health")
     def health():

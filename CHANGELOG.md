@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-26 — A vault page in the app
+
+- **Accounts and vault** in Settings now lists every saved login by name, with its sites and when it was last
+  typed into a page, and can add or remove one. A value is never sent back: not to the app, not in an error, not in a
+  log. Adding works from the laptop itself or over `--tls`; from a phone on plain http the page says why and points to
+  `python -m vault_store add`. Logins kept in `VAULT_<NAME>` variables or the old `secrets.json` are listed with where
+  they live. API: `GET`/`POST /vault`, `DELETE /vault/{name}` (`server/vault_api.py`); `--fake` mode has sample entries.
+- **The model knows which logins it may use.** Gemini's prompt lists `saved_logins` (the names that may be typed on
+  the current site, never the values) and tells it to use `fill_secret` for a username or password field.
+- **Fixed: a one-time code could show in the status line.** When the agent typed something you had told it (a code,
+  an address), the app showed "Typing '482913'" and the task history kept it. It now reads "Typing your answer".
+
 ## 2026-12-26 — Ready for a first real run
 
 - **Passwords in the OS store.** `vault_store.py` keeps each secret in Windows Credential Manager (macOS Keychain,

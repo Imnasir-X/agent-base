@@ -57,21 +57,27 @@ def _plain_warning() -> None:
               file=sys.stderr)
 
 
-def has_login(host: str) -> bool:
-    """True when some stored secret (environment or secrets.json) may be used on this host."""
+def names_for(host: str) -> list[str]:
+    """The names (never the values) of the secrets that may be typed on this host, for the model's fill_secret."""
     names = {key[len("VAULT_"):-len("_DOMAINS")] for key in os.environ
              if key.startswith("VAULT_") and key.endswith("_DOMAINS")}
     names |= set(vault_store.names())
     path = config.ROOT / "secrets.json"
     if path.exists():
         names |= set(json.loads(path.read_text(encoding="utf-8")))
-    for name in names:
+    allowed = []
+    for name in sorted(names):
         try:
             lookup(name, host)
-            return True
+            allowed.append(name)
         except KeyError:
             continue
-    return False
+    return allowed
+
+
+def has_login(host: str) -> bool:
+    """True when some stored secret (environment, OS store or secrets.json) may be used on this host."""
+    return bool(names_for(host))
 
 
 def lookup(name: str, host: str) -> str:
@@ -105,6 +111,8 @@ def fill_secret(page, params):
     typed = {"id": params.get("id"), "text": text, "submit": bool(params.get("submit"))}
     result = execute_turn(page, [Action("type", typed)])[0]
     _mark(page, params.get("id"))
+    if result.success:
+        vault_store.mark_used(name)
     return result
 
 

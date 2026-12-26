@@ -366,12 +366,25 @@ All REST endpoints except `/health` need `Authorization: Bearer <token>`.
 - `GET /watches` → the watches (above).
 - `GET /social/review` → the social specialist's week, or `{}` when nothing happened this week (see "The weekly
   social review").
+- `GET /vault` → the "Accounts and vault" page: `{"available", "store", "can_add", "why_not", "plain_file", "secrets":
+  [{"name", "hosts", "last_used", "source", "removable"}]}`. Names, sites and the last time each was typed into a
+  page; **never a value**. `source` is `store` (the OS store; removable here), `environment` (`VAULT_<NAME>`) or
+  `file` (the old plain-text `secrets.json`; `plain_file` is then true: show the `vault_store import` hint).
+- `POST /vault` with `{"name", "hosts": [...], "value"}` → the saved entry, without its value. Allowed only from the
+  laptop itself or over `--tls`; from another device on plain http it is 403 and `can_add` is false, with `why_not`
+  to show. Names are `A-Z0-9_` (2–40, starting with a letter; lower case is raised); hosts are plain host names. A
+  400 never repeats the value. Clear the password field after sending, whatever the answer.
+- `DELETE /vault/{name}` → `{"removed"}`; 403 for an `environment` or `file` entry (changed where it lives), 404 if
+  unknown. In `--fake` mode the vault is an in-memory sample with `SHOP_PASSWORD` and `MAIL_USER`.
 - `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq", "read_only"}]`.
   `status` is `queued | running | waiting | done | error`.
 - `GET /tasks/{id}` → one task.
 - `GET /tasks/{id}/events?after=0` → the task's messages, screenshots included, to replay a past chat.
 - `POST /tasks` with `{"task", "start_url"?}` → the new task (the same as the WebSocket `start`).
 - `POST /tasks/{id}/stop` → `{"ok": true}`, or 409 if the task is not running.
+
+A `status` line never shows something you told the agent: when the agent types a code or an answer you gave it, the
+line reads "Typing your answer", and that is what the task history keeps.
 
 Tasks and their messages are kept on disk, so history survives a server restart. If a task was
 cut short by a restart, it ends with an `error` message whose reason is `server_restart`.

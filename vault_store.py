@@ -73,7 +73,32 @@ def remove(name: str) -> bool:
     except Exception:  # noqa: BLE001  (already gone: the index is still corrected)
         pass
     ring.set_password(SERVICE, _INDEX, json.dumps([n for n in names() if n != name]))
+    record = used()
+    if record.pop(name, None) is not None:
+        _used_path().write_text(json.dumps(record, indent=1), encoding="utf-8")
     return True
+
+
+def _used_path():
+    return config.RUN_DIR / "vault_used.json"  # names and times only, never a value
+
+
+def used() -> dict:
+    """{name: "YYYY-MM-DD HH:MM"}: when each secret was last typed into a page."""
+    try:
+        return json.loads(_used_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def mark_used(name: str) -> None:
+    import time
+    record = {**used(), name: time.strftime("%Y-%m-%d %H:%M")}
+    try:
+        _used_path().parent.mkdir(parents=True, exist_ok=True)
+        _used_path().write_text(json.dumps(record, indent=1), encoding="utf-8")
+    except OSError:
+        pass  # a missing "last used" line must never stop a login
 
 
 def import_file(path=None) -> list[str]:

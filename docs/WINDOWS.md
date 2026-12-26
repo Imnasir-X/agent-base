@@ -67,7 +67,9 @@ Passwords go into **Windows Credential Manager**, never into a file. Each one is
 python -m vault_store add SHOP_PASSWORD --hosts shop.example.com
 ```
 
-It asks for the value without showing it. `python -m vault_store list` shows names and sites, never values. If you
+It asks for the value without showing it. Or open the app on the laptop (`http://127.0.0.1:8765/app`), Settings →
+Accounts and vault, and add it there; from your phone that form works only when the server runs with `--tls`.
+`python -m vault_store list` and the app show names and sites, never values. If you
 have an old `secrets.json`, move it in (the file is deleted once every value reads back):
 
 ```powershell
