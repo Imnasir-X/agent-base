@@ -37,6 +37,7 @@ from apps.shop import Shop
 from apps.web import AppServer
 from events import EventLog
 from proactive import cards, simulate
+from proactive.titles import short
 from apps.shop_views import LABEL
 from proactive import handoff
 from proactive.agent import ProactiveAgent
@@ -56,7 +57,9 @@ def card(agent: ProactiveAgent, group: list, run_task_id: str = "") -> dict:
     why = prop.text() if prop else ""
     if first.verb == "remind":
         why = f"When you forward an email and nothing comes back in {WAIT_DAYS} days, a reminder is offered."
-    out = {"run_task_id": run_task_id, "id": first.batch, "text": cards.text(shown), "verb": first.verb, "item": first.item,
+    text = cards.text(shown)
+    title, detail = short(text)
+    out = {"run_task_id": run_task_id, "id": first.batch, "text": text, "title": title, "detail": detail, "verb": first.verb, "item": first.item,
            "count": len(shown), "items": [s.what for s in shown], "auto": first.auto, "status": status, "why": why,
            "clock": agent.store.clock,
            "warning": "You have never sent this sender's mail to that address." if first.new_flow else ""}
@@ -322,8 +325,8 @@ class FakeFeed:
         self.hub, self.submit, self.runs = hub, submit, {}
         self.beliefs = [dict(b) for b in self.BELIEFS]
         one = {"clock": "2026-12-11 09:00", "run_task_id": "", "count": 1}
-        self.cards = {i + 1: {**one, "id": i + 1, "items": [c["text"].partition(" to ")[0].split(" ", 1)[1].rstrip("?")], **c}
-                      for i, c in enumerate(self.CARDS)}
+        self.cards = {i + 1: {**one, "id": i + 1, "items": [c["text"].partition(" to ")[0].split(" ", 1)[1].rstrip("?")],
+                              **dict(zip(("title", "detail"), short(c["text"]))), **c} for i, c in enumerate(self.CARDS)}
         hub.open_feed()
         hub.observers.append(self._observe)
         for c in self.cards.values():

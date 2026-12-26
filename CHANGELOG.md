@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 — Short card titles
+
+- Each suggestion card now carries `title` (the action and where it goes: "Forward to accounts@example.com") and
+  `detail` (the item: "“Invoice BT-420 for coffee beans” from Bean Traders"), cut from the full sentence by
+  `proactive/titles.py`, nothing added. `text` stays the full sentence for the eval, the console and task text.
+- The app shows the title as the headline and the detail as one quiet line; it falls back to `text` when absent.
+
 ## 2026-12-26 — App: cleaner cards and text
 
 - **Cards:** every Home card has one shape: a meta line ("Suggested · 89% sure"), the title with its verb in bold,

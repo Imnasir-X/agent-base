@@ -212,6 +212,7 @@ mode as three canned cards.
 |---|---|
 | `id` (int) | the card; the same `id` comes again whenever its `status` or its items change: replace the card |
 | `text` | the question to show: "Forward the email "Invoice BT-420" from Bean Traders to accounts@example.com?", or for several items "Archive 5 emails from TechWeekly Newsletter?" |
+| `title`, `detail` | the same card, short: show `title` as the headline (the action and where it goes, "Forward to accounts@example.com") and `detail` as one quiet line (the item, "“Invoice BT-420” from Bean Traders"; may be empty). Cut from `text`, nothing added; fall back to `text` when absent |
 | `count` (int), `items` (list of strings) | how many items the card is about, and each one's description; show the list collapsed when `count` is over 1 |
 | `why` | the learned habit behind it: "When an email about 'invoice' arrives, you forward it to accounts@example.com." |
 | `confidence` | 0 to 1: how sure the agent is that this is what you would do (the least sure item of the card); absent on `remind` cards |
