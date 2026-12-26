@@ -21,7 +21,8 @@
   Windows code page; files still open are skipped by the cleanup instead of crashing it. `python -m doctor` checks
   Python, packages, the browser, the model key (never shown), the password store, the port, disk, the office tools
   and the console encoding, each with its fix. `start.ps1` sets UTF-8, runs the doctor and starts the server.
-  `docs/WINDOWS.md` is the setup guide. It has not been run on Windows itself yet.
+  `docs/WINDOWS.md` is the setup guide. The full suite (685 tests) passes with an ASCII default encoding, which is
+  stricter than the Windows code page; it has not been run on Windows itself yet.
 
 ## 2026-12-26 — Weekly social review
 
