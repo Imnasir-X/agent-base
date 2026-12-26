@@ -253,7 +253,8 @@ def test_the_timeline_shows_each_step_and_the_receipt_shows_the_proof(browser, s
             fields={"To": "karim@supplier.example.com", "Subject": "Re: Invoice INV-2291"})
         hub.set_status(record.id, "waiting")
         context, tab, errors = _open(browser, site, width, height)
-        assert tab.locator(".pulse .pc.hot").count() == 1 and "needs you" in tab.inner_text(".pulse")  # Home first
+        tab.locator(".pulse .pc.hot").wait_for()  # Home first; the task list loads after the socket opens
+        assert "needs you" in tab.inner_text(".pulse")
         tab.click("[data-tab=chat]") if width < 900 else tab.locator(".pulse .pc.hot").click()
         turn = tab.locator("#t-" + record.id)
         turn.locator(".need .go").wait_for()
