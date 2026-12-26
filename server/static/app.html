@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1226">
+<title>agent-base</title>
+<style>
+  /* ---- tokens ------------------------------------------------------------------------ */
+  :root {
+    --bg-a: #0c1124; --bg-b: #161d3b; --bg-c: #222c58; --glow: rgba(92, 116, 214, .26);
+    --surface: rgba(18, 22, 37, .84); --surface-2: rgba(255, 255, 255, .045); --stroke: rgba(255, 255, 255, .07);
+    --text: #f3f4f8; --text-2: #a4aabd; --text-3: #6e7590;
+    --chip: #222738; --chip-stroke: rgba(255, 255, 255, .08);
+    --pill: rgba(26, 30, 46, .78); --pill-on: #f5f6f8; --pill-on-text: #0e1120;
+    --me: rgba(255, 255, 255, .075); --agent: rgba(20, 24, 39, .92);
+    --paper: #f6f7f9; --ink: #13151c; --ink-2: #5b6173; --ink-line: #e3e5ea;
+    --accent: #ff5b1f; --ok: #43d39a; --bad: #ff6f61;
+    --shadow: 0 10px 40px rgba(0, 0, 0, .28);
+    --sans: "Inter Tight", "Inter", "SF Pro Display", -apple-system, "Segoe UI Variable Display", "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
+  }
+  :root[data-theme="light"] {
+    --bg-a: #3e72b6; --bg-b: #86b0de; --bg-c: #dbe6f3; --glow: rgba(255, 255, 255, .45);
+    --surface: rgba(255, 255, 255, .66); --surface-2: rgba(255, 255, 255, .7); --stroke: rgba(255, 255, 255, .85);
+    --text: #10131c; --text-2: #4f5a73; --text-3: #7c869c;
+    --chip: rgba(255, 255, 255, .95); --chip-stroke: rgba(16, 19, 28, .06);
+    --pill: rgba(255, 255, 255, .5); --pill-on: #0f1220; --pill-on-text: #fff;
+    --me: rgba(255, 255, 255, .5); --agent: rgba(255, 255, 255, .94);
+    --shadow: 0 10px 40px rgba(30, 60, 110, .18);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 16px/1.45 var(--sans); letter-spacing: -.011em; color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(70% 45% at 25% 18%, var(--glow), transparent 70%), radial-gradient(60% 45% at 85% 92%, var(--glow), transparent 70%),
+      linear-gradient(172deg, var(--bg-a) 0%, var(--bg-b) 62%, var(--bg-c) 100%); background-attachment: fixed; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  button { font: inherit; letter-spacing: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+  svg.i { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  svg.i.s { width: 17px; height: 17px; }
+  .glass { background: var(--surface); border: 1px solid var(--stroke); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
+  .app { position: relative; height: 100%; max-width: 560px; margin: 0 auto; z-index: 1; }
+
+  /* ---- top bar ------------------------------------------------------------------------- */
+  .top { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: center; gap: 10px;
+    padding: calc(env(safe-area-inset-top) + 14px) 16px 22px; pointer-events: none;
+    background: linear-gradient(var(--bg-a) 30%, color-mix(in srgb, var(--bg-a) 60%, transparent) 70%, transparent); }
+  .top > * { pointer-events: auto; }
+  .round { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--pill);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); transition: transform .15s; }
+  .round:active { transform: scale(.94); }
+  .round.on { background: var(--pill-on); color: var(--pill-on-text); }
+  .tabs { margin: 0 auto; display: flex; padding: 5px; border-radius: 999px; background: var(--pill); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .box textarea { white-space: pre-wrap; } .box textarea:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tabs button { padding: 11px clamp(14px, 4.4vw, 21px); border-radius: 999px; color: var(--text-2); font-size: 16.5px; font-weight: 500; transition: background .2s, color .2s; }
+  .tabs button.on { background: var(--pill-on); color: var(--pill-on-text); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 600; font-size: 18px; color: #fff;
+    background: linear-gradient(140deg, #f08a5d, #8a63d2 70%); position: relative; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); }
+  .avatar .dot { position: absolute; right: 0; bottom: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--bad); border: 2.5px solid var(--bg-a); }
+  .avatar .dot.on { background: var(--ok); }
+
+  /* ---- pages ---------------------------------------------------------------------------- */
+  .page { position: absolute; inset: 0; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 88px) 16px 132px; display: none; scrollbar-width: none; }
+  .page::-webkit-scrollbar { display: none; }
+  .page.on { display: block; }
+  .card { border-radius: 28px; padding: 18px 20px; margin-bottom: 12px; }
+  .label { font-size: 13px; color: var(--text-3); letter-spacing: .01em; }
+  .muted { color: var(--text-2); }
+
+  /* Home */
+  .act { margin: 0; font-size: 16.5px; line-height: 1.8; }
+  .verb { display: inline-block; padding: 1px 11px; margin-right: 6px; border-radius: 11px; background: var(--chip); border: 1px solid var(--chip-stroke);
+    line-height: 1.75; font-weight: 500; vertical-align: 1px; transition: transform .12s; }
+  .verb:active { transform: scale(.95); }
+  .cardhead { display: flex; gap: 10px; align-items: flex-start; }
+  .cardhead .act { flex: 1; }
+  .x { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); margin: 4px -6px 0 0; flex: none; }
+  .x:hover { background: var(--surface-2); color: var(--text); }
+  .foot { display: flex; align-items: center; gap: 12px; margin-top: 6px; font-size: 13px; color: var(--text-3); }
+  .foot .grow { flex: 1; min-width: 0; }
+  .link { color: var(--text-2); font-size: 13px; padding: 4px 0; }
+  .link:hover { color: var(--text); }
+  .sure { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); white-space: nowrap; }
+  .items { margin: 4px 0 2px; padding-left: 18px; font-size: 14px; color: var(--text-2); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .tile { background: var(--surface-2); border-radius: 18px; padding: 12px 14px; }
+  .tile b { display: block; font-size: 30px; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; }
+  .tile span { font-size: 13.5px; color: var(--text-2); }
+  .head { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 500; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pillbtn { padding: 9px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--stroke); font-size: 15px; font-weight: 500; }
+  .pillbtn.main { background: var(--pill-on); color: var(--pill-on-text); border-color: transparent; }
+  .wide-btn { width: 100%; padding: 14px; border-radius: 14px; margin-top: 14px; background: var(--surface-2); border: 1px solid var(--stroke); font-weight: 500; }
+  .belief { padding: 12px 0 10px; border-top: 1px solid var(--stroke); font-size: 15px; }
+  .belief:first-of-type { border-top: 0; padding-top: 6px; }
+  .meter { height: 3px; border-radius: 3px; background: var(--surface-2); margin: 8px 0 4px; overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--text); opacity: .55; }
+  .newpanel { width: 100%; padding: 19px; border-radius: 28px; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .run { display: flex; gap: 14px; align-items: center; cursor: pointer; }
+  .run img, .run .ph { width: 86px; height: 58px; border-radius: 14px; object-fit: cover; object-position: top; flex: none; background: var(--surface-2); }
+  .run .t { font-size: 15.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .run .s { font-size: 13px; color: var(--text-2); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+  .tri { color: var(--accent); }
+  .hello { padding: 22px 22px 20px; }
+  .hello h3 { font: 500 28px/1.18 var(--serif); margin: 0 0 8px; }
+
+  /* Chat */
+  .day { display: flex; align-items: center; gap: 14px; color: var(--text-3); font-size: 13px; margin: 8px 0 18px; }
+  .day::before, .day::after { content: ""; flex: 1; height: 1px; background: var(--stroke); }
+  .turn { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+  .bubble { max-width: 84%; padding: 13px 18px; border-radius: 26px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.42; }
+  .me { align-self: flex-end; background: var(--me); border: 1px solid var(--stroke); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .agent { align-self: flex-start; background: var(--agent); border: 1px solid var(--stroke); }
+  .agent .ok { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--ok); }
+  .agent .no { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--text-3); }
+  .agent .bad { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--bad); }
+  .handoff { align-self: flex-start; display: flex; align-items: center; gap: 8px; margin-left: 4px; }
+  .handoff .corner { width: 14px; height: 14px; border-left: 2px solid var(--text-3); border-top: 2px solid var(--text-3); border-top-left-radius: 7px; margin-top: 12px; opacity: .8; }
+  .handoff .tag { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px 7px 11px; border-radius: 999px; background: var(--pill-on); color: var(--pill-on-text);
+    font-size: 13.5px; font-weight: 500; }
+  .browser { align-self: stretch; position: relative; border-radius: 26px; overflow: hidden; border: 1px solid var(--stroke); background: #0a0d1a; cursor: zoom-in; }
+  .browser img { display: block; width: 100%; height: 250px; object-fit: cover; object-position: top; }
+  .browser .dim { position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(5, 8, 20, .45)); pointer-events: none; }
+  .overlay { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; }
+  .status { padding: 10px 16px; border-radius: 999px; background: rgba(255, 255, 255, .96); color: #111; font-size: 15px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 9px; max-width: 74%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; box-shadow: var(--shadow); }
+  .status .t { overflow: hidden; text-overflow: ellipsis; }
+  .dots { display: inline-grid; grid-template-columns: repeat(2, 4px); gap: 2px; flex: none; }
+  .dots i { width: 4px; height: 4px; border-radius: 50%; background: #111; animation: pulse 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .3s; } .dots i:nth-child(3) { animation-delay: .6s; } .dots i:nth-child(4) { animation-delay: .9s; }
+  @keyframes pulse { 50% { opacity: .2; } }
+  .fab { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .96); color: #111; display: grid; place-items: center; box-shadow: var(--shadow); flex: none; }
+  .fab + .fab { margin-left: 0; }
+  .need { align-self: stretch; background: var(--paper); color: var(--ink); border-radius: 26px; padding: 20px 22px; box-shadow: var(--shadow); }
+  .need .kicker { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: .02em; text-transform: uppercase; }
+  .need h4 { margin: 8px 0 2px; font-size: 21px; font-weight: 500; letter-spacing: -.015em; line-height: 1.25; }
+  .need .sub { color: var(--ink-2); font-size: 14px; }
+  .rows { margin: 14px 0 0; }
+  .rows div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--ink-line); font-size: 15px; }
+  .rows span:first-child { color: var(--ink-2); flex: none; }
+  .rows span:last-child { text-align: right; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .need .url { color: var(--ink-2); font-size: 12.5px; margin-top: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .need .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .need .btns button { padding: 13px 22px; border-radius: 14px; font-weight: 500; font-size: 16px; }
+  .need .no { background: #e9ebef; } .need .go { background: var(--ink); color: #fff; }
+  .need .decided { margin-top: 14px; font-size: 14px; display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
+  .empty { text-align: center; color: var(--text-2); margin: 24vh auto 0; padding: 0 28px; max-width: 420px; }
+  .empty h3 { color: var(--text); font: 500 34px/1.15 var(--serif); margin: 0 0 10px; }
+
+  /* Projects */
+  .group { font-size: 13px; color: var(--text-3); margin: 18px 8px 8px; }
+  .list { padding: 4px 18px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 15px 2px; border-bottom: 1px solid var(--stroke); cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+  .row .c { color: var(--text-3); display: grid; }
+  .sdot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--text-3); }
+  .sdot.running, .sdot.queued { background: #7aa7ff; animation: pulse 1.2s infinite; } .sdot.waiting { background: var(--accent); }
+  .sdot.done { background: var(--ok); } .sdot.error { background: var(--bad); }
+  .tag2 { font-size: 12px; padding: 2px 8px; border-radius: 8px; background: var(--chip); border: 1px solid var(--chip-stroke); color: var(--text-2); flex: none; }
+
+  /* composer */
+  .composer { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; gap: 10px; align-items: flex-end;
+    padding: 26px 16px calc(env(safe-area-inset-bottom) + 16px); pointer-events: none;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--bg-c) 70%, transparent) 45%, var(--bg-c)); }
+  .composer > * { pointer-events: auto; }
+  .alert { width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: #fff; display: none; place-items: center; flex: none;
+    box-shadow: 0 8px 28px rgba(255, 91, 31, .45); }
+  .alert.on { display: grid; }
+  .box { flex: 1; display: flex; align-items: center; gap: 6px; padding: 7px 7px 7px 22px; border-radius: 32px; min-height: 58px; }
+  .box textarea { flex: 1; resize: none; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 16.5px; max-height: 140px; height: 24px; padding: 0; }
+  .box textarea::placeholder { color: var(--text-3); }
+  .send { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--pill-on); color: var(--pill-on-text); flex: none; transition: opacity .15s, transform .15s; }
+  .send:disabled { opacity: .25; cursor: default; }
+
+  /* sheets, viewer, toast */
+  .sheet { position: fixed; inset: 0; z-index: 20; display: none; background: linear-gradient(172deg, var(--bg-a), var(--bg-b) 62%, var(--bg-c)); }
+  .sheet.on { display: block; }
+  .sheet .in { position: absolute; inset: 0; max-width: 560px; margin: 0 auto; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 16px) 16px 40px; scrollbar-width: none; }
+  .who { display: flex; align-items: center; gap: 16px; margin: 22px 6px 20px; }
+  .who .avatar { width: 64px; height: 64px; font-size: 24px; }
+  .who h1 { margin: 0; font-size: 34px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+  .sheet h2 { font-size: 30px; font-weight: 500; margin: 18px 6px 16px; letter-spacing: -.02em; }
+  .plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { font: 500 26px/1 var(--serif); letter-spacing: 0; } .brand i { color: var(--text-2); font-weight: 400; }
+  .menu { padding: 2px 20px; }
+  .menu .row { padding: 18px 0; font-size: 17px; }
+  .menu .row .t { font-size: 17px; }
+  .field { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--stroke); background: var(--surface-2); color: var(--text); font: inherit; margin: 6px 0 12px; outline: 0; }
+  .field:focus { border-color: var(--text-3); }
+  .seg { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--surface-2); margin-top: 8px; }
+  .seg button { flex: 1; padding: 10px; border-radius: 11px; font-weight: 500; color: var(--text-2); }
+  .seg button.on { background: var(--pill-on); color: var(--pill-on-text); }
+  .signout { width: 100%; padding: 18px 20px; border-radius: 22px; font-size: 17px; display: flex; gap: 12px; align-items: center; }
+  .viewer { position: fixed; inset: 0; z-index: 30; display: none; background: linear-gradient(172deg, var(--bg-a), var(--bg-b)); }
+  .viewer.on { display: block; }
+  .viewer .frame { position: absolute; left: 14px; right: 14px; top: 50%; transform: translateY(-50%); border-radius: 26px; overflow: hidden; max-width: 1200px; margin: 0 auto;
+    box-shadow: var(--shadow); }
+  .viewer img { display: block; width: 100%; max-height: 74vh; object-fit: contain; background: #fff; }
+  .viewer .overlay { justify-content: center; }
+  .viewer .close { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: 16px; }
+  .toast { position: fixed; left: 50%; bottom: 112px; transform: translate(-50%, 16px); background: rgba(255, 255, 255, .97); color: #111; padding: 11px 18px;
+    border-radius: 999px; opacity: 0; transition: .25s; z-index: 40; font-size: 14.5px; max-width: 90%; box-shadow: var(--shadow); pointer-events: none; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .wideonly { display: none !important; }
+
+  /* ---- wide window: Home panels on the left, the conversation in the middle ------------------ */
+  @media (min-width: 960px) {
+    :root { --side: min(560px, 36vw); }
+    .app { max-width: none; }
+    .wideonly { display: grid !important; }
+    .phoneonly { display: none !important; }
+    .top { padding: 20px 26px; background: none; }
+    .top .tabs { position: absolute; left: calc(var(--side) + (100% - var(--side)) / 2); transform: translateX(-50%); }
+    .top .gap { flex: 1; }
+    .page { display: block; padding-top: 100px; }
+    #home, #projects { width: var(--side); right: auto; padding: 104px 22px 40px 26px; display: none; }
+    #home.side, #projects.side { display: block; }
+    #home, #projects { -webkit-mask-image: linear-gradient(transparent 70px, #000 112px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(transparent 70px, #000 112px, #000 calc(100% - 40px), transparent); }
+    #chat { left: var(--side); padding: 104px 32px 140px; -webkit-mask-image: linear-gradient(transparent 70px, #000 112px); mask-image: linear-gradient(transparent 70px, #000 112px); }
+    #chat > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+    #chat > .turn { margin-bottom: 30px; }
+    .composer { left: var(--side); justify-content: center; padding: 20px 32px 24px; background: none; }
+    .composer .box { max-width: 760px; }
+    .composer .alert { position: absolute; left: max(16px, calc(50% - 380px - 72px)); bottom: 24px; }
+    .bubble { max-width: 74%; }
+    .browser img { height: 340px; }
+    .projlist { padding: 2px 8px; }
+    .projlist .p { display: block; width: 100%; text-align: left; font-size: 25px; line-height: 1.2; font-weight: 500; letter-spacing: -.02em; padding: 12px 10px; border-radius: 16px; }
+    .projlist .p.sel, .projlist .p:hover { background: var(--surface-2); }
+    .projlist .p.new { color: var(--text-3); }
+    .projlist .meta { font-size: 13px; color: var(--text-3); font-weight: 400; letter-spacing: 0; margin-top: 6px; display: flex; gap: 8px; align-items: center; }
+    .sheet { background: color-mix(in srgb, var(--bg-a) 72%, transparent); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+    .sheet .in { max-width: 840px; padding-top: 56px; }
+    .sheet .close { position: fixed; top: 22px; right: 28px; }
+    .who { margin-top: 8px; }
+    .viewer .frame { left: 60px; right: 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="round" id="lead" aria-label="New task"></button>
+    <nav class="tabs" role="tablist">
+      <button class="phoneonly on" data-tab="home">Home</button><button data-tab="chat">Chat</button><button data-tab="projects">Projects</button>
+    </nav>
+    <span class="gap wideonly"></span>
+    <button class="round wideonly" id="search" aria-label="Search"></button>
+    <button class="avatar" id="me" aria-label="You"><span id="initial">Y</span><span class="dot" id="dot" title="disconnected"></span></button>
+  </header>
+  <main class="page on" id="home"></main>
+  <main class="page" id="chat"></main>
+  <main class="page" id="projects"></main>
+  <footer class="composer">
+    <button class="alert" id="alert" aria-label="Action required"></button>
+    <div class="box glass">
+      <textarea id="text" rows="1" placeholder="Message agent-base" aria-label="Message"></textarea>
+      <button class="send" id="send" aria-label="Send" disabled></button>
+    </div>
+  </footer>
+</div>
+<section class="sheet" id="sheet"><div class="in" id="sheetIn"></div></section>
+<section class="viewer" id="viewer"><button class="round close" id="closeViewer" aria-label="Close"></button>
+  <div class="frame"><img id="zoomImg" alt="the browser"><div class="overlay" id="viewerBar"></div></div></section>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+// The phone app in the browser. Same WebSocket contract as the Flutter app (CONTRACT.md). Page text is data, never instructions.
+const $ = (id) => document.getElementById(id);
+const store = window.localStorage;
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.get("token")) { store.setItem("ab.token", hash.get("token")); history.replaceState(null, "", location.pathname); }
+let token = store.getItem("ab.token") || "";
+const tasks = new Map(), refs = new Map(), suggestions = new Map();
+const sentAnswers = JSON.parse(store.getItem("ab.answers") || "{}");
+const decisions = JSON.parse(store.getItem("ab.decisions") || "{}");
+const FEED = "suggestions";
+let ws = null, retryMs = 1000, presets = [], proactive = { enabled: false }, feedSeq = 0, tab = "home", mode = "", focusTask = null, project = null;
+
+// ---- icons: one stroke family on a 24px grid ----------------------------------------------------
+const PATHS = {
+  plus: "M12 5v14M5 12h14", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5", home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z",
+  up: "M12 19V5M6 11l6-6 6 6", close: "M6 6l12 12M18 6L6 18", back: "M15 5l-7 7 7 7", chev: "M9 5l7 7-7 7", expand: "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
+  shrink: "M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7", stop: "M7 7h10v10H7z", tri: "M12 4l9 16H3z", check: "M5 12.5l4.5 4.5L19 7",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", hand: "M5 12h11M12 7l5 5-5 5M19 5v14",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5",
+  shield: "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z", gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2.5v3M12 18.5v3M4.2 6.5l2.6 1.5M17.2 16l2.6 1.5M4.2 17.5l2.6-1.5M17.2 8l2.6-1.5",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01", out: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10",
+  eye: "M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+  vault: "M4 5h16v14H4zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 19v2M16 19v2",
+};
+function icon(name, cls = "") { const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i " + cls);
+  const p = document.createElementNS(ns, "path"); p.setAttribute("d", PATHS[name]); s.append(p); return s; }
+function setIcon(node, name, cls) { node.replaceChildren(icon(name, cls)); }
+
+function el(tag, attrs = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") node.className = v; else if (k.startsWith("on")) node.addEventListener(k.slice(2), v); else node.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return node;
+}
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3000); }
+function theme(v) { const light = v === "light" || (v === "system" && matchMedia("(prefers-color-scheme: light)").matches);
+  if (light) document.documentElement.dataset.theme = "light"; else document.documentElement.removeAttribute("data-theme"); }
+theme(store.getItem("ab.theme") || "dark");
+const img = (b64) => "data:image/jpeg;base64," + b64;
+const clean = (text) => text.replace(/^quick: /, "");
+const now = () => Date.now() / 1000;
+
+// ---- connection --------------------------------------------------------------------------------
+async function api(path, options = {}) {
+  const r = await fetch(path, { ...options, headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" } });
+  if (r.status === 401) { openSettings("The token was refused."); throw new Error("unauthorized"); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+function connect() {
+  if (!token) { openSettings("Enter the token the server printed."); return; }
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws?token=${encodeURIComponent(token)}`);
+  ws.onopen = async () => {
+    retryMs = 1000; $("dot").classList.add("on"); $("dot").title = "connected";
+    await Promise.all([loadTasks(), loadPresets(), loadProactive()]).catch(() => {});
+    if (proactive.enabled) ws.send(JSON.stringify({ type: "resume", task_id: FEED, after: feedSeq }));
+  };
+  ws.onclose = (e) => { $("dot").classList.remove("on"); $("dot").title = "disconnected"; if (e.code === 4401) { openSettings("The token was refused."); return; }
+    setTimeout(connect, retryMs); retryMs = Math.min(retryMs * 2, 10000); };
+  ws.onmessage = (e) => receive(JSON.parse(e.data));
+}
+function send(msg) { if (!ws || ws.readyState !== WebSocket.OPEN) { toast("Not connected yet."); return false; } ws.send(JSON.stringify(msg)); return true; }
+async function loadTasks() {
+  for (const row of await api("/tasks")) { const t = tasks.get(row.id); if (t) Object.assign(t, row, { msgs: t.msgs }); else tasks.set(row.id, { ...row, msgs: new Map() }); }
+  await Promise.all([...tasks.keys()].map((id) => api(`/tasks/${id}/events?after=0`).then((ms) => ms.forEach((m) => receive(m, true))).catch(() => {})));
+  render();
+}
+async function loadPresets() { presets = await api("/presets"); render(); }
+async function loadProactive() { proactive = await api("/proactive"); render(); }
+
+function receive(msg, quiet) {
+  if (msg.type === "notice") {
+    if (msg.ok && msg.client_ref && refs.has(msg.client_ref)) {
+      const asked = refs.get(msg.client_ref); refs.delete(msg.client_ref);
+      if (!tasks.has(msg.task_id)) tasks.set(msg.task_id, { id: msg.task_id, task: asked.task, start_url: asked.start_url, status: "queued", created: now(), msgs: new Map() });
+      focusTask = msg.task_id; if (!wide.matches && tab !== "chat") show("chat");
+    } else if (!msg.ok || msg.task_id === FEED) toast(msg.text);
+    if (msg.task_id === FEED && msg.beliefs) proactive.beliefs = msg.beliefs;
+    else if (msg.task_id === FEED && msg.ok) loadProactive().catch(() => {});
+    render(); return;
+  }
+  if (msg.type === "suggestion") { if (msg.seq <= feedSeq) return; feedSeq = msg.seq; suggestions.set(msg.id, msg); if (!quiet) render(); return; }
+  let t = tasks.get(msg.task_id);
+  if (!t) { t = { id: msg.task_id, task: "…", start_url: "", status: "queued", created: msg.ts, msgs: new Map() }; tasks.set(msg.task_id, t); loadTasks().catch(() => {}); }
+  if (t.msgs.has(msg.seq)) return;
+  t.msgs.set(msg.seq, msg);
+  if (msg.type === "approval" || msg.type === "question") { t.status = "waiting"; if (!quiet) toast(msg.type === "approval" ? "Action required" : "A question for you"); }
+  else if (msg.type === "done" || msg.type === "error") t.status = msg.type;
+  else if (msg.type === "status" && msg.text !== "Queued" && ["queued", "waiting"].includes(t.status) && !pendingCard(t)) t.status = "running";
+  if (!quiet) render();
+}
+const ordered = (t) => [...t.msgs.values()].sort((a, b) => a.seq - b.seq);
+// the last card while it still waits: nothing after it ended the task, and it was not answered here
+function pendingCard(t) {
+  const cards = ordered(t).filter((m) => ["approval", "question", "done", "error"].includes(m.type));
+  const last = cards[cards.length - 1];
+  if (!last || (last.type !== "approval" && last.type !== "question")) return null;
+  return decisions[t.id + ":" + last.id] || sentAnswers[t.id + ":" + last.id] ? null : last;
+}
+const activeCard = (t) => ["done", "error"].includes(t.status) ? null : pendingCard(t);
+const live = (t) => ["queued", "running", "waiting"].includes(t.status);
+const waitingApproval = () => [...tasks.values()].find((t) => { const c = activeCard(t); return c && c.type === "approval"; });
+function openQuestion() { for (const t of [...tasks.values()].sort((a, b) => b.created - a.created)) { const c = activeCard(t); if (c && c.type === "question") return [t, c]; } return null; }
+const shotsOf = (t) => ordered(t).filter((m) => m.type === "screenshot" && m.image);
+const lastStatus = (t) => { const s = ordered(t).filter((m) => m.type === "status" && m.text !== "Queued"); return s.length ? s[s.length - 1].text : ""; };
+const started = (t) => ordered(t).some((m) => (m.type === "status" && m.text !== "Queued") || m.type === "screenshot");
+function specialist(t) {
+  if (/\.(docx|xlsx|pptx|tex|md)\b/i.test(t.task)) return "Office specialist";
+  if (/\b(post|comment|followers?|feed)\b/i.test(t.task)) return "Social specialist";
+  const where = /\/mail/.test(t.start_url || "") || /\b(e-?mail|inbox|reply|forward)\b/i.test(t.task) ? "Webmail"
+    : /\/shop/.test(t.start_url || "") || /\b(order|product|refund|stock)\b/i.test(t.task) ? "Shop" : "";
+  return "Browser specialist" + (where ? " · " + where : "");
+}
+
+// ---- Home ----------------------------------------------------------------------------------------
+// the verb on the chip: the first word when it is one, else a trailing "Remind them." becomes the verb
+function split(text) {
+  const t = text.replace(/\?$/, ""), r = /^(.*?)[.\s]*Remind them\.?$/s.exec(t);
+  if (r && !/^(Delete|Forward|Archive|Mark|Reply|Send|Remind|Set|Move|Pay|Refund)\b/.test(t)) return ["Remind", "them: " + r[1].charAt(0).toLowerCase() + r[1].slice(1)];
+  const m = /^(\S+)\s+([\s\S]*)$/.exec(t); return m ? [m[1], m[2]] : [t, ""];
+}
+function actionCard(m) {
+  const reply = (kind) => send({ type: "suggestion_reply", id: m.id, reply: kind, count: m.count || 0 });
+  const [verb, rest] = split(m.text);
+  return el("div", { class: "card glass", "data-suggestion": m.id },
+    el("div", { class: "cardhead" }, el("p", { class: "act" }, el("button", { class: "verb", title: "Do it", onclick: () => reply("accept") }, verb), rest),
+      el("button", { class: "x", title: "Not now", "aria-label": "Not now", onclick: () => reply("dismiss") }, icon("close", "s"))),
+    m.count > 1 ? el("ul", { class: "items" }, ...m.items.map((i) => el("li", {}, i))) : null,
+    m.warning ? el("div", { class: "foot", style: "color:#ffb36b" }, m.warning) : null,
+    el("div", { class: "foot" }, el("span", { class: "grow" }, m.why || ""),
+      m.confidence === undefined ? null : el("span", { class: "sure" }, Math.round(m.confidence * 100) + "% sure"),
+      el("button", { class: "link", onclick: () => reply("never") }, "Never")));
+}
+function questionCard(m) {
+  return el("div", { class: "card glass", "data-suggestion": m.id }, el("div", { class: "label" }, "A quick question"),
+    el("p", { class: "act", style: "line-height:1.45;margin-top:6px" }, m.text), m.why ? el("div", { class: "foot" }, m.why) : null,
+    el("div", { class: "pills" }, ...m.options.map((o, i) => el("button", { class: "pillbtn" + (i === 0 ? " main" : ""),
+      onclick: () => send({ type: "question_reply", id: m.id, option: o.id }) }, o.label))));
+}
+function watchCard(m) {
+  return el("div", { class: "card glass", "data-suggestion": m.id }, el("div", { class: "head" }, icon("eye", "s"), m.text),
+    m.new_items && m.new_items.length ? el("ul", { class: "items" }, ...m.new_items.map((i) => el("li", {}, i))) : el("div", { class: "foot" }, "Nothing new yet."),
+    el("div", { class: "foot" }, el("span", { class: "grow" }), m.status === "open" ? el("button", { class: "link", onclick: () => send({ type: "suggestion_reply", id: m.id, reply: "dismiss" }) }, "Seen") : null,
+      el("button", { class: "link", onclick: () => send({ type: "suggestion_reply", id: m.id, reply: "stop" }) }, "Stop watching")));
+}
+function runCard(t) {
+  const shots = shotsOf(t), card = activeCard(t);
+  return el("div", { class: "card glass run", onclick: () => openTask(t.id) },
+    shots.length ? el("img", { src: img(shots[shots.length - 1].image), alt: "" }) : el("div", { class: "ph" }),
+    el("div", { style: "min-width:0" }, el("div", { class: "t" }, clean(t.task)),
+      el("div", { class: "s" }, card && card.type === "approval" ? [icon("tri", "s tri"), "Action required"] : card ? "Waiting for your answer" : lastStatus(t) || "Starting…")));
+}
+function renderHome() {
+  const all = [...suggestions.values()];
+  const acts = all.filter((m) => m.status === "open" && (!m.kind || m.kind === "suggestion"));
+  const qs = all.filter((m) => m.status === "open" && m.kind === "question");
+  const watches = all.filter((m) => m.kind === "watch" && m.status !== "stopped");
+  const running = [...tasks.values()].filter(live).sort((a, b) => b.created - a.created);
+  const today = [...tasks.values()].filter((t) => t.created > now() - 86400);
+  const nodes = [...running.map(runCard), ...acts.map(actionCard), ...qs.map(questionCard)];
+  if (!nodes.length) nodes.push(el("div", { class: "card glass hello" }, el("h3", {}, "Nothing needs you right now."),
+    el("div", { class: "muted" }, "Hand something off, and I'll put things here when I notice them.")));
+  nodes.push(el("div", { class: "card glass" }, el("div", { class: "head" }, icon("spark", "s"), "Today"),
+    el("div", { class: "tiles" },
+      el("div", { class: "tile" }, el("span", {}, "Done"), el("b", {}, today.filter((t) => t.status === "done").length)),
+      el("div", { class: "tile" }, el("span", {}, "Waiting on you"), el("b", {}, [...tasks.values()].filter((t) => activeCard(t)).length)),
+      el("div", { class: "tile" }, el("span", {}, "Suggested"), el("b", {}, acts.length + qs.length))),
+    proactive.enabled && proactive.mail ? el("div", { class: "foot", style: "margin-top:12px" }, el("span", { class: "grow" }, "Practice world · " + (proactive.clock || "")),
+      el("button", { class: "link", onclick: () => send({ type: "advance", hours: 1 }) }, "+1 hour"),
+      el("button", { class: "link", onclick: () => send({ type: "advance", hours: 8 }) }, "+8 hours")) : null));
+  nodes.push(...watches.map(watchCard));
+  if (proactive.enabled && (proactive.beliefs || []).length) nodes.push(el("div", { class: "card glass" }, el("div", { class: "head", style: "margin-bottom:6px" }, icon("user", "s"), "What I've learned about you"),
+    ...proactive.beliefs.slice(0, 4).map((b) => el("div", { class: "belief" }, b.text,
+      el("div", { class: "meter" }, el("span", { style: `width:${Math.round(b.confidence * 100)}%` })),
+      el("div", { class: "foot" }, el("span", { class: "grow" }, Math.round(b.confidence * 100) + "% sure"),
+        el("button", { class: "link", onclick: () => send({ type: "belief_reply", id: b.id, reply: "forget" }) }, "Forget"),
+        el("button", { class: "link", onclick: () => send({ type: "belief_reply", id: b.id, reply: "wrong" }) }, "That's wrong")))),
+    el("div", { class: "foot", style: "margin-top:8px" }, "Learned only from what you did yourself.")));
+  nodes.push(el("button", { class: "newpanel glass", onclick: openPanelSheet }, icon("plus", "s"), "Create a new panel"));
+  $("home").replaceChildren(...nodes);
+}
+
+// ---- Chat --------------------------------------------------------------------------------------
+function approvalCard(t, m, active) {
+  const key = t.id + ":" + m.id, decided = decisions[key];
+  const decide = (kind) => { if (send({ type: kind, task_id: t.id, approval_id: m.id })) { decisions[key] = kind; store.setItem("ab.decisions", JSON.stringify(decisions)); render(); } };
+  const rows = Object.entries(m.fields || {});
+  return el("div", { class: "need", "data-approval": m.id },
+    el("div", { class: "kicker" }, icon("tri", "s"), m.mandate ? "Confirm once" : "Action required"),
+    el("h4", {}, m.mandate ? "Do what you dictated?" : (m.action || "Continue") + "?"),
+    el("div", { class: "sub" }, m.mandate ? "I'll do these exactly as written and won't ask again for them." : "Nothing happens until you approve."),
+    rows.length ? el("div", { class: "rows" }, ...rows.map(([k, v]) => el("div", {}, el("span", {}, k), el("span", {}, v)))) : null,
+    m.url ? el("div", { class: "url" }, m.url) : null,
+    active ? el("div", { class: "btns" }, el("button", { class: "no", onclick: () => decide("reject") }, m.mandate ? "Ask me each time" : "Don't"),
+      el("button", { class: "go", onclick: () => decide("approve") }, m.mandate ? "Confirm" : "Approve"))
+      : el("div", { class: "decided" }, decided === "reject" ? [icon("close", "s"), "Not approved"] : [icon("check", "s"), decided === "approve" ? "Approved" : "Answered"]));
+}
+function statusPill(t, card) {
+  if (card && card.type === "approval") return el("span", { class: "status" }, icon("tri", "s tri"), el("span", { class: "t" }, "Action Required"));
+  if (live(t)) return el("span", { class: "status" }, el("span", { class: "dots" }, el("i"), el("i"), el("i"), el("i")), el("span", { class: "t" }, lastStatus(t) || "Working"));
+  return el("span", { class: "status" }, icon(t.status === "done" ? "check" : "stop", "s"), el("span", { class: "t" }, t.status === "done" ? "Finished" : "Stopped"));
+}
+function browserCard(t) {
+  const shots = shotsOf(t);
+  if (!shots.length) return null;
+  const card = activeCard(t);
+  return el("div", { class: "browser", onclick: () => zoom(t) }, el("img", { src: img(shots[shots.length - 1].image), alt: "the browser" }), el("div", { class: "dim" }),
+    el("div", { class: "overlay" }, statusPill(t, card),
+      el("span", { class: "fab", title: "Full screen" }, icon("expand", "s")),
+      live(t) ? el("button", { class: "fab", title: "Stop", "aria-label": "Stop", onclick: (e) => { e.stopPropagation(); send({ type: "stop", task_id: t.id }); } }, icon("stop", "s")) : null));
+}
+function turn(t) {
+  const msgs = ordered(t), active = activeCard(t);
+  const nodes = [el("div", { class: "bubble me" }, clean(t.task))];
+  if (started(t)) nodes.push(el("div", { class: "handoff" }, el("span", { class: "corner" }), el("span", { class: "tag" }, icon("hand", "s"), specialist(t))));
+  const browser = browserCard(t);
+  if (browser) nodes.push(browser);
+  for (const m of msgs) {
+    if (m.type === "approval") nodes.push(approvalCard(t, m, active === m));
+    else if (m.type === "question") {
+      nodes.push(el("div", { class: "bubble agent", "data-question": m.id }, m.text));
+      const said = sentAnswers[t.id + ":" + m.id];
+      if (said) nodes.push(el("div", { class: "bubble me" }, said));
+    } else if (m.type === "done") nodes.push(el("div", { class: "bubble agent" }, m.result || "Done.",
+      m.verified ? el("div", { class: "ok" }, icon("check", "s"), "Checked on the page")
+        : m.checks && m.checks.length ? el("div", { class: "bad" }, icon("tri", "s"), m.checks.join("; ")) : el("div", { class: "no" }, "Not checked")));
+    else if (m.type === "error") nodes.push(el("div", { class: "bubble agent" }, m.text,
+      m.retryable ? el("div", { class: "pills" }, el("button", { class: "pillbtn", onclick: () => startTask(t.task, t.start_url) }, "Try again")) : null));
+  }
+  return el("section", { class: "turn", id: "t-" + t.id }, ...nodes);
+}
+function dayLabel(ts) {
+  const d = new Date(ts * 1000), today = new Date(), y = new Date(); y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+function renderChat() {
+  const box = $("chat"), nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 280;
+  let rows = [...tasks.values()].sort((a, b) => a.created - b.created);
+  if (wide.matches && tab === "projects" && project) rows = rows.filter((t) => t.id === project);
+  const nodes = []; let last = "";
+  for (const t of rows) { const label = dayLabel(t.created); if (label !== last) { nodes.push(el("div", { class: "day" }, label)); last = label; } nodes.push(turn(t)); }
+  box.replaceChildren(...(nodes.length ? nodes : [el("div", { class: "empty" }, el("h3", {}, "Hand it off."),
+    "Tell me what to do. I'll work in a real browser while you watch, and ask before anything that sends, pays or deletes.")]));
+  if (focusTask && $("t-" + focusTask)) { $("t-" + focusTask).scrollIntoView({ block: "end" }); focusTask = null; }
+  else if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+// ---- Projects ------------------------------------------------------------------------------------
+const presetRow = (p) => el("div", { class: "row", "data-preset": p.id, onclick: () => { $("text").value = p.task; grow(); show("chat"); $("text").focus(); } },
+  el("span", { class: "tag2" }, p.app), el("span", { class: "t" }, p.task), el("span", { class: "c" }, icon("chev", "s")));
+function renderProjects() {
+  const rows = [...tasks.values()].sort((a, b) => b.created - a.created);
+  if (wide.matches) {
+    $("projects").replaceChildren(el("div", { class: "projlist" },
+      el("button", { class: "p new", onclick: () => { show("chat"); $("text").focus(); } }, "New project"),
+      ...rows.map((t) => el("button", { class: "p" + (project === t.id ? " sel" : ""), onclick: () => { project = t.id; focusTask = t.id; render(); } }, clean(t.task),
+        el("div", { class: "meta" }, el("span", { class: "sdot " + t.status }), t.status, "·", dayLabel(t.created)))),
+      presets.length ? el("div", { class: "group", style: "margin-top:28px" }, "Try these") : null,
+      presets.length ? el("div", { class: "card glass list" }, ...presets.slice(0, 12).map(presetRow)) : null));
+    return;
+  }
+  const row = (t) => el("div", { class: "row", onclick: () => openTask(t.id) }, el("span", { class: "sdot " + t.status }),
+    el("span", { class: "t" }, clean(t.task)), el("span", { class: "c" }, icon("chev", "s")));
+  const recent = rows.filter((t) => t.created > now() - 86400), earlier = rows.filter((t) => t.created <= now() - 86400);
+  const nodes = [];
+  if (recent.length) nodes.push(el("div", { class: "group" }, "Today"), el("div", { class: "card glass list" }, ...recent.map(row)));
+  if (earlier.length) nodes.push(el("div", { class: "group" }, "Earlier"), el("div", { class: "card glass list" }, ...earlier.map(row)));
+  if (presets.length) nodes.push(el("div", { class: "group" }, "Try these"), el("div", { class: "card glass list" }, ...presets.map(presetRow)));
+  if (!nodes.length) nodes.push(el("div", { class: "empty" }, el("h3", {}, "No projects yet."), "Everything you hand off is kept here."));
+  $("projects").replaceChildren(...nodes);
+}
+
+// ---- shell -------------------------------------------------------------------------------------
+const wide = matchMedia("(min-width: 960px)");
+wide.addEventListener("change", () => show(tab));
+function render() {
+  if (wide.matches) {
+    if (tab === "home") tab = "chat";
+    if (tab === "projects") renderProjects(); else renderHome();
+    renderChat();
+    $("home").classList.toggle("side", tab !== "projects"); $("projects").classList.toggle("side", tab === "projects");
+  } else if (tab === "home") renderHome(); else if (tab === "chat") renderChat(); else renderProjects();
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  $("alert").classList.toggle("on", !!waitingApproval());
+  const q = openQuestion();
+  $("text").placeholder = q ? "Answer: " + q[1].text : "Message agent-base";
+  setIcon($("lead"), wide.matches ? "home" : tab === "chat" ? "search" : "plus");
+  $("lead").classList.toggle("on", wide.matches && tab === "chat");
+  $("initial").textContent = (store.getItem("ab.name") || "You").trim().charAt(0).toUpperCase() || "Y";
+  $("send").disabled = !$("text").value.trim() && !q;
+}
+function show(name) { tab = name; if (name !== "projects") project = null;
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.id === name)); render(); }
+function openTask(id) { focusTask = id; if (wide.matches) { tab = "projects"; project = id; document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.id === "projects")); render(); } else show("chat"); }
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => show(b.dataset.tab));
+$("lead").onclick = () => { if (wide.matches) { show("chat"); $("home").scrollTo({ top: 0, behavior: "smooth" }); } else if (tab === "chat") toast("Search comes later."); else { show("chat"); $("text").focus(); } };
+$("search").onclick = () => toast("Search comes later.");
+$("alert").onclick = () => { const t = waitingApproval(); if (t) openTask(t.id); };
+setIcon($("alert"), "tri"); setIcon($("send"), "up", "s"); setIcon($("search"), "search"); setIcon($("closeViewer"), "close");
+function zoom(t) {
+  const shots = shotsOf(t); if (!shots.length) return;
+  $("zoomImg").src = img(shots[shots.length - 1].image);
+  const card = activeCard(t);
+  $("viewerBar").replaceChildren(card && card.type === "approval"
+    ? el("button", { class: "status", onclick: () => { $("viewer").classList.remove("on"); openTask(t.id); } }, icon("tri", "s tri"), "Action Required") : statusPill(t, card),
+    el("button", { class: "fab", style: "margin-left:0", title: "Back to the chat", onclick: () => $("viewer").classList.remove("on") }, icon("shrink", "s")));
+  $("viewer").classList.add("on");
+}
+$("closeViewer").onclick = () => $("viewer").classList.remove("on");
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("viewer").classList.remove("on"); $("sheet").classList.remove("on"); } });
+function startTask(text, startUrl) { const ref = "c" + Math.random().toString(36).slice(2, 10); const msg = { type: "start", task: text, client_ref: ref };
+  if (startUrl) msg.start_url = startUrl; if (send(msg)) refs.set(ref, { task: text, start_url: startUrl || "" }); }
+function submit() {
+  const text = $("text").value.trim(), q = openQuestion();
+  if (q) { const [t, c] = q; if (send({ type: "answer", task_id: t.id, question_id: c.id, text })) { sentAnswers[t.id + ":" + c.id] = text || "(no answer)";
+    store.setItem("ab.answers", JSON.stringify(sentAnswers)); $("text").value = ""; grow(); render(); } return; }
+  if (!text) return;
+  const preset = presets.find((p) => p.task === text);
+  startTask(text, preset ? preset.start_url : ""); $("text").value = ""; grow();
+}
+function grow() { const t = $("text"); t.style.height = "24px"; if (t.value) t.style.height = Math.min(t.scrollHeight, 140) + "px"; $("send").disabled = !t.value.trim() && !openQuestion(); }
+$("send").onclick = submit;
+$("text").addEventListener("input", grow);
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
+
+// ---- sheets --------------------------------------------------------------------------------------
+function sheet(...body) { $("sheetIn").replaceChildren(...body); $("sheet").classList.add("on"); $("sheetIn").scrollTop = 0; }
+const closeBtn = (fn) => el("button", { class: "round close", "aria-label": "Close", onclick: fn || (() => $("sheet").classList.remove("on")) }, icon(wide.matches ? "close" : "back"));
+function openPanelSheet() {
+  const f = el("form", { onsubmit: (e) => { e.preventDefault(); const x = e.target.elements;
+    if (send({ type: "watch", task: x.task.value.trim(), start_url: x.url.value.trim(), every_hours: Number(x.hours.value) })) { $("sheet").classList.remove("on"); toast("Watching. It shows up on Home."); } } },
+    el("div", { class: "label" }, "What should I keep an eye on?"), el("input", { class: "field", name: "task", required: "", placeholder: "List the new React jobs" }),
+    el("div", { class: "label" }, "On which page?"), el("input", { class: "field", name: "url", type: "url", required: "", placeholder: "https://…" }),
+    el("div", { class: "label" }, "How often, in hours?"), el("input", { class: "field", name: "hours", type: "number", min: "1", max: "168", value: "6" }),
+    el("button", { class: "wide-btn", type: "submit", style: "background:var(--pill-on);color:var(--pill-on-text)" }, "Create panel"));
+  sheet(closeBtn(), el("h2", {}, "New panel"), el("div", { class: "card glass" }, f));
+}
+function openSettings(why) {
+  if (why) toast(why);
+  const name = store.getItem("ab.name") || "You", pick = store.getItem("ab.theme") || "dark";
+  const sub = (title, ...body) => () => sheet(closeBtn(() => openSettings()), el("h2", {}, title), ...body);
+  const item = (ic, label, open) => el("div", { class: "row", onclick: open }, icon(ic), el("span", { class: "t" }, label), el("span", { class: "c" }, icon("chev", "s")));
+  const tokenIn = el("input", { class: "field", type: "password", value: token, autocomplete: "off" });
+  const saveToken = () => { token = tokenIn.value.trim(); store.setItem("ab.token", token); if (ws) { ws.onclose = null; ws.close(); } connect(); toast("Saved."); };
+  const watches = [...suggestions.values()].filter((m) => m.kind === "watch" && m.status !== "stopped");
+  const asked = [...tasks.values()].reduce((n, t) => n + ordered(t).filter((m) => m.type === "approval").length, 0);
+  sheet(closeBtn(),
+    el("div", { class: "who" }, el("span", { class: "avatar" }, name.charAt(0).toUpperCase()), el("div", {}, el("h1", {}, name), el("div", { class: "muted" }, mode ? `Connected · ${mode}` : location.host))),
+    el("div", { class: "card glass" }, el("div", { class: "plan" }, el("span", { class: "brand" }, "agent-base ", el("i", {}, "local")), el("span", { class: "sure" }, "runs on your computer")),
+      el("div", { class: "tiles" }, el("div", { class: "tile" }, el("span", {}, "Tasks today"), el("b", {}, [...tasks.values()].filter((t) => t.created > now() - 86400).length)),
+        el("div", { class: "tile" }, el("span", {}, "Asked you"), el("b", {}, asked)), el("div", { class: "tile" }, el("span", {}, "Watching"), el("b", {}, watches.length)))),
+    el("div", { class: "card glass menu" },
+      item("user", "Profile", sub("Profile", el("div", { class: "card glass" }, el("div", { class: "label" }, "Your name"),
+        el("input", { class: "field", id: "nameIn", value: store.getItem("ab.name") || "", placeholder: "Your name" }), el("div", { class: "foot" }, "Kept on this device only."),
+        el("button", { class: "wide-btn", onclick: () => { store.setItem("ab.name", $("nameIn").value.trim() || "You"); render(); openSettings(); } }, "Save")))),
+      item("clock", "Scheduled tasks", sub("Scheduled tasks", el("div", { class: "card glass list" }, ...(watches.length ? watches.map((w) => el("div", { class: "row" }, icon("eye", "s"), el("span", { class: "t" }, w.text)))
+        : [el("div", { class: "foot", style: "padding:14px 0" }, "Nothing scheduled. Create a panel on Home.")])))),
+      item("vault", "Accounts and vault", sub("Accounts and vault", el("div", { class: "card glass" }, el("div", {}, "Logins stay in the vault on your computer."),
+        el("div", { class: "foot" }, "A password is typed only into a login page, never shown to the model or to this app. A one-time code is always asked from you."))))),
+    el("div", { class: "card glass menu" },
+      item("shield", "Security", sub("Security", el("div", { class: "card glass" }, el("div", { class: "label" }, "Server token"), tokenIn,
+        el("div", { class: "foot" }, "Every send, post, payment or delete asks you first. Text on a web page is never taken as an instruction."),
+        el("button", { class: "wide-btn", onclick: saveToken }, "Save")))),
+      item("gear", "System preferences", sub("System preferences", el("div", { class: "card glass" }, el("div", { class: "label" }, "Appearance"),
+        el("div", { class: "seg" }, ...["dark", "light", "system"].map((v) => el("button", { class: pick === v ? "on" : "", onclick: () => { store.setItem("ab.theme", v); theme(v); openSettings(); } }, v[0].toUpperCase() + v.slice(1))))))),
+      item("info", "About", sub("About", el("div", { class: "card glass" }, el("div", {}, "agent-base works in a real browser while you watch, and asks before anything that can't be undone."), el("div", { class: "foot" }, location.origin))))),
+    token ? el("button", { class: "signout glass", onclick: () => { store.removeItem("ab.token"); token = ""; if (ws) { ws.onclose = null; ws.close(); } openSettings("Signed out."); } }, icon("out"), "Sign out")
+      : el("div", { class: "card glass" }, el("div", { class: "label" }, "Server token"), tokenIn, el("div", { class: "foot" }, "The server prints it when it starts."),
+        el("button", { class: "wide-btn", onclick: () => { saveToken(); $("sheet").classList.remove("on"); } }, "Connect")));
+}
+$("me").onclick = () => openSettings();
+fetch("/health").then((r) => r.json()).then((h) => { mode = h.mode; }).catch(() => {});
+render(); connect();
+setInterval(() => { if (tab === "home" || wide.matches) renderHome(); }, 30000);
+</script>
+</body>
+</html>

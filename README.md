@@ -628,6 +628,21 @@ the page before they run. History is kept in `runs/server/`.
 browser, approval and question cards, result and error cards, Stop, Retry, task history and presets: everything the
 phone app will have, so the backend can be tested before the app exists.
 
+**The app in a browser (`/app`).** Open `http://…/app#token=…`. It is the Mini Hark design on the same WebSocket
+contract, so it doubles as the reference for the Flutter app:
+
+- **Phone size:** Home, Chat and Projects tabs.
+  - Home has the tap-to-do suggestion cards (the verb is the button), running tasks, a Today card, what it learned
+    about you, and Create a new panel.
+  - Chat shows each task as one conversation: the specialist it was handed to, the live browser with a status pill,
+    questions, a white Action Required card and the result.
+  - The orange button beside the composer jumps to an approval that is waiting.
+- **Wide window (960 px and up):** Home stays as the left column beside the chat. Projects lists every task on
+  the left and shows the chosen one in the middle. The profile opens as a centred sheet.
+- **Themes:** dark, light or system.
+
+Screenshots are in `docs/ui/`.
+
 With `--apps`, the server also starts the local Shop admin and Webmail apps and lists their tasks as presets. Before
 each preset task, it resets the apps to their seed data. When the task completes, the preset's own checks set
 `done.verified` and list any failures.

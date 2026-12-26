@@ -5,6 +5,7 @@ that header or ?token=<token>. Without it anyone on the network could drive your
 
   GET  /health                        no token; {"ok": true, "mode": "real" | "fake" | "sandbox"}
   GET  /dev                           no token; the dev console (it asks for the token)
+  GET  /app                           no token; the phone app in the browser (Home, Chat, Projects)
   GET  /presets                       ready-made tasks: [{"id", "app", "task", "start_url", "scripted", "note"}]
   GET  /proactive                     {"enabled", "clock", "mail", "shop", "beliefs": [{"id", "confidence", "text"}]}
   GET  /watches                       [{"id", "task", "start_url", "every_hours", "status", "last_run", "created", "seen"}]
@@ -34,6 +35,7 @@ class StartBody(BaseModel):
 
 
 CONSOLE = Path(__file__).resolve().parent / "static" / "dev.html"
+APP_PAGE = Path(__file__).resolve().parent / "static" / "app.html"
 
 
 def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] | None = None, feed=None,
@@ -59,6 +61,10 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
     @app.get("/health")
     def health():
         return {"ok": True, "mode": mode}
+
+    @app.get("/app", response_class=HTMLResponse)
+    def phone_app():
+        return HTMLResponse(APP_PAGE.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
 
     @app.get("/dev", response_class=HTMLResponse)
     def console():

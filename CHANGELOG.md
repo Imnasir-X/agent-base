@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — The app in a browser
+
+- **`/app`:** the Mini Hark design on the WebSocket contract, with Home, Chat and Projects at phone size.
+  - On a wide window, Home sits as a left column beside the chat.
+  - The rest: tap-to-do suggestion cards, a live browser card with status pills, a white Action Required card, a
+    specialist handoff chip, profile and settings sheets, and dark and light themes.
+- **Fix:** a screenshot that arrived after a question no longer marks the task as running. Before, the answer
+  could be sent as a new task.
+- **Tests:** `tests/test_phone_app.py` covers phone and wide sizes, approve and reject. Screenshots are in
+  `docs/ui/`.
+
 ## 2026-12-25 — Training data quality
 
 - **`data_quality.py`:** removes duplicates (perceptual hash plus action, task and history) and wrong labels:
