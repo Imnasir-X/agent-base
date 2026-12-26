@@ -130,6 +130,7 @@ def test_the_social_specialists_advice_comes_before_the_buttons(browser, site): 
         assert card.locator("button").all_inner_texts() == ["Take advice", "Do it anyway"]
         if os.environ.get("SAVE_UI_SHOTS"):
             card.scroll_into_view_if_needed()
+            tab.wait_for_timeout(400)  # the tab pill's transition
             tab.screenshot(path=f"docs/ui/{name}.jpg", quality=82, type="jpeg")
         context.close()
         assert errors == []
