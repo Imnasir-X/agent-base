@@ -353,7 +353,10 @@ eval_proactive.py four simulated weeks: gate vs always-suggest vs never
 server/           the phone app's server: app.py (FastAPI, WebSocket, auth), hub.py (task messages, replay, disk),
                   runner.py (Playwright worker, harness events -> messages), fake.py (scripted tasks), contract.py,
                   sandbox.py (local apps, presets, scripted policy, checks), static/dev.html (the dev console),
-                  feed.py (proactive suggestion cards over Sam's world), ws.py (WebSocket command routing)
+                  feed.py (proactive suggestion cards over Sam's world), ws.py (WebSocket command routing),
+                  legs.py (the office leg, handoff messages), handoff_demo.py (a checked handoff preset),
+                  static/app.html (the app in a browser)
+specialists/      router.py (a task -> legs, one specialist each), note.py (what one leg hands the next, as data)
 CONTRACT.md       every message between the app and the server
 bench.py          machine profile, model speed probe, task eval with timing, compare two machines; bench_images/ probes
 export_sft.py     successful runs -> MAI-UI SFT samples (the adapter's prompt, 0-999 targets checked by parsing back)
@@ -642,6 +645,31 @@ contract, so it doubles as the reference for the Flutter app:
 - **Themes:** dark, light or system.
 
 Screenshots are in `docs/ui/`.
+
+**Specialists and handoff (`specialists/`, `server/legs.py`).** Every task is done by specialists: the browser
+specialist (the GUI harness on websites), the office specialist (Word, Excel, PowerPoint, LaTeX and Markdown files)
+and the social specialist (a social page). `specialists/router.py` splits a task into legs from the person's own
+words, never from page text:
+
+- "According to HR's email, on what date does the office reopen? Then put it in cell B2 of plan.xlsx." becomes two
+  legs. The browser specialist reads the email, then hands the date to the office specialist, who writes it into
+  `plan.v2.xlsx`. The original file is never written.
+- A task with one kind of work stays one leg, exactly as before. Quoted or dictated text ("with: …") is never
+  split, and a file name inside it is not a file to open.
+- A file is only a name in the files folder (`--files`, default `DATA/files`). A path such as `../x.docx` or
+  `C:\x.xlsx` is refused before anything runs.
+- **The handoff note** (`specialists/note.py`) carries what a leg found, changed and where. It is data: a model
+  reads it in a data block. The model-free rules take only a plain value (a date, an amount, a short name). A
+  found text that gives orders or carries an address is shown to the person, who is asked what to put in instead.
+- Every leg starts with a `handoff` message (see `CONTRACT.md`). The app shows a chip per specialist, "1 of 2",
+  the part of the task, what was handed over, and for an office leg a picture of the file with the changed cells
+  marked.
+- **Shared safety:** the approval rules, the mandate card (once for the whole task) and Stop are the same in every
+  leg. Without `HARNESS_TEXT_MODEL` the office leg uses the model-free rules, which now also put a given value into a
+  named cell or next to a label (`office/rules_cells.py`).
+- **Try it:** `python -m server --apps` offers the preset `handoff_hr_plan`, which plays with the scripted policy
+  and is checked on the file. `tests/test_handoff_server.py` runs it in Chromium, with Stop between legs and a
+  missing file.
 
 With `--apps`, the server also starts the local Shop admin and Webmail apps and lists their tasks as presets. Before
 each preset task, it resets the apps to their seed data. When the task completes, the preset's own checks set

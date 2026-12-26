@@ -18,6 +18,7 @@ import io
 import os
 import queue
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlparse
 
@@ -33,6 +34,9 @@ from approver import is_risky
 from episode import COMPLETED, RUNNING, STOPPED, WAITING
 from events import EventLog
 from server import contract
+from server.legs import OfficeLeg, handoff
+from specialists.note import Note
+from specialists.router import Leg, route
 from settings import Settings
 from state import TaskState
 
@@ -78,9 +82,10 @@ def jpeg(path_or_bytes, width: int = 720, quality: int = 60) -> str:
 class Translator:
     """Harness events in, contract messages out, for one task."""
 
-    def __init__(self, hub, task_id: str, page, pending: dict, judge=None):
+    def __init__(self, hub, task_id: str, page, pending: dict, judge=None, final: bool = True):
         self.hub, self.task_id, self.page, self.pending = hub, task_id, page, pending
         self.answer, self.question, self.judge = None, "", judge  # judge(answer) -> (passed, failures) or None
+        self.final, self.result = final, None  # a leg before the last one hands its result on instead of sending done
         self.approved = False  # the next intent is the held step now running: its status line was already sent
         self.read_only = hub.get(task_id).read_only
 
@@ -169,8 +174,11 @@ class Translator:
                 self.send("screenshot", image=jpeg(self.page.screenshot(type="png")))
             except Exception:
                 pass
-            verdict = self.judge(self.answer) if self.judge else None
-            if verdict is None:
+            verdict = self.judge(self.answer) if self.judge and self.final else None
+            if not self.final:
+                self.result = {"answer": self.answer or "", "checked": data.get("goal") in ("verified", "plan_verified")}
+                self.send("status", text="Found: " + (self.answer or "done")[:120])
+            elif verdict is None:
                 self.send("done", result=self.answer or "Done.", verified=data.get("goal") in ("verified", "plan_verified"))
             else:  # a sandbox preset: its own checks decide
                 self.send("done", result=self.answer or "Done.", verified=verdict[0], checks=verdict[1])
@@ -180,8 +188,12 @@ class Translator:
 
 
 class RealRunner:
-    def __init__(self, hub, data_dir, policy=None, headless: bool = True, context_factory=None, sandbox=None, sites=()):
+    def __init__(self, hub, data_dir, policy=None, headless: bool = True, context_factory=None, sandbox=None, sites=(),
+                 files_dir=None):
         self.hub, self.data_dir, self.headless = hub, data_dir, headless
+        # the office specialist's files: only names inside this folder are opened, and originals are never written
+        self.files_dir = Path(files_dir or os.environ.get("HARNESS_FILES_DIR") or Path(data_dir) / "files").resolve()
+        self.files_dir.mkdir(parents=True, exist_ok=True)
         self.policy, self.context_factory, self.sandbox = policy, context_factory, sandbox
         # local sites (the sandbox, the proactive feed's world): prepare(page, record), judge(record, answer, events),
         # and optionally preapproved(record, actions, snapshot) for a step the person already approved elsewhere
@@ -288,50 +300,129 @@ class RealRunner:
                                               text=f"{host} is not an allowed site. Add it to HARNESS_ALLOW_DOMAINS."))
             return
         self.hub.set_status(record.id, "running")
-        page = context.new_page()
+        for site in self.sites:  # a site may lay out files for its own tasks
+            if getattr(site, "before", None):
+                site.before(record, self.files_dir)
+        # a watch only reads one page: it is never split
+        legs = [Leg("browser", record.task, "reads a page on a schedule")] if record.read_only else \
+            route(record.task, self.files_dir, start)
+        problem = next((leg.problem for leg in legs if leg.problem), "")
+        if problem:
+            self.hub.publish(contract.message("error", record.id, text=problem, reason="file_missing", retryable=False))
+            return
+        pending, inbox = {}, queue.Queue()
+        stand_in = SimpleNamespace(stop_requested=False)
+        with self.lock:  # a stand-in episode, so Stop works while the mandate card waits and between legs
+            self.active = {"task_id": record.id, "episode": stand_in, "pending": pending, "inbox": inbox}
+        items = self._mandate(record, pending, inbox)
+        if items is None:
+            self.hub.publish(contract.stopped(record.id, "user_stop"))
+            return
+        page, note = None, None
         try:
-            self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
-            for site in self.sites:
-                site.prepare(page, record)
-            if start != "about:blank":
-                page.goto(start)
-            pending, inbox = {}, queue.Queue()
-            log = EventLog(self.data_dir / "tasks" / f"{record.id}.episode.jsonl")
-            def judge(answer):
-                events = [{"kind": e.kind, **e.data} for e in log.events]
-                return next((v for v in (site.judge(record, answer, events) for site in self.sites) if v is not None), None)
-            log.subscribe(Translator(self.hub, record.id, page, pending, judge))
-            steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
-            with self.lock:  # a stand-in episode, so Stop works while the mandate card waits
-                self.active = {"task_id": record.id, "episode": SimpleNamespace(stop_requested=False), "pending": pending,
-                               "inbox": inbox}
-            items = self._mandate(record, pending, inbox)
-            if items is None:
-                self.hub.publish(contract.stopped(record.id, "user_stop"))
-                return
-            episode = episodes.start(TaskState.new(record.task, "server"), Settings.from_env(steps), log, mandate=items)
-            with self.lock:
-                self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
-            def approver(actions, snap):  # risky: ask the app, unless the person already approved this very step
-                if not is_risky(actions, snap):
-                    return True
-                if record.read_only:  # a watch only reads: refused at once, no approval card, no preapproval
-                    return False
-                return True if any(getattr(site, "preapproved", None) and site.preapproved(record, actions, snap)
-                                   for site in self.sites) else None
-            while True:
-                runtime.run(episode, page, self._policy(), approver, None)
-                if episode.status != WAITING:
-                    break
-                if record.read_only:  # nobody is asked (a question, a login): the run ends instead of waiting
-                    episode.move(STOPPED, "read_only")
-                    break
-                msg = inbox.get()
-                if msg["type"] == "stop":
-                    episode.move(STOPPED, "user_stop")
-                elif msg["type"] in ("approve", "reject"):
-                    human.resolve_approval(episode, page, msg["type"] == "approve")
+            for n, leg in enumerate(legs, 1):
+                if stand_in.stop_requested:
+                    self.hub.publish(contract.stopped(record.id, "user_stop"))
+                    return
+                with self.lock:
+                    self.active = {"task_id": record.id, "episode": stand_in, "pending": pending, "inbox": inbox}
+                self.hub.publish(handoff(record.id, leg, n, len(legs), note))
+                final = n == len(legs)
+                if leg.specialist == "office":
+                    result = self._office(context, record, leg, note, pending, inbox, stand_in, final)
                 else:
-                    human.answer(episode, msg["text"])
+                    if page is None:
+                        page = self._open(context, record, start)
+                    elif start != "about:blank":
+                        page.goto(start)
+                    result = self._browse(page, record, leg.task if len(legs) > 1 else record.task, items, pending, inbox,
+                                          final, stand_in)
+                if result is None:  # the leg ended the task: its error, stop or done was sent
+                    return
+                note = Note(leg.specialist, found=result.get("answer", ""), where=result.get("where", ""),
+                            done=result.get("done", ""), checked=result.get("checked"))
         finally:
-            page.close()
+            if page is not None:
+                page.close()
+
+    def _open(self, context, record, start: str):
+        host = (urlparse(start).hostname or "").lower()
+        page = context.new_page()
+        self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
+        for site in self.sites:
+            site.prepare(page, record)
+        if start != "about:blank":
+            page.goto(start)
+        return page
+
+    def _judge(self, record, answer, log):
+        events = [{"kind": e.kind, **e.data} for e in log.events] if log else []
+        return next((v for v in (site.judge(record, answer, events) for site in self.sites) if v is not None), None)
+
+    def _browse(self, page, record, task: str, items: list, pending: dict, inbox, final: bool, stand_in) -> dict | None:
+        """One browser (or social) leg through the GUI harness. Its result when it completed and is not the last leg."""
+        log = EventLog(self.data_dir / "tasks" / f"{record.id}.episode.jsonl")
+        translator = Translator(self.hub, record.id, page, pending, lambda answer: self._judge(record, answer, log), final)
+        log.subscribe(translator)
+        steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
+        episode = episodes.start(TaskState.new(task, "server"), Settings.from_env(steps), log, mandate=items)
+        with self.lock:
+            self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
+        def approver(actions, snap):  # risky: ask the app, unless the person already approved this very step
+            if not is_risky(actions, snap):
+                return True
+            if record.read_only:  # a watch only reads: refused at once, no approval card, no preapproval
+                return False
+            return True if any(getattr(site, "preapproved", None) and site.preapproved(record, actions, snap)
+                               for site in self.sites) else None
+        while True:
+            runtime.run(episode, page, self._policy(), approver, None)
+            if episode.status != WAITING:
+                break
+            if record.read_only:  # nobody is asked (a question, a login): the run ends instead of waiting
+                episode.move(STOPPED, "read_only")
+                break
+            msg = inbox.get()
+            if msg["type"] == "stop":
+                episode.move(STOPPED, "user_stop")
+            elif msg["type"] in ("approve", "reject"):
+                human.resolve_approval(episode, page, msg["type"] == "approve")
+            else:
+                human.answer(episode, msg["text"])
+        with self.lock:  # a Stop that reached this leg as it finished stops the whole task
+            stand_in.stop_requested = stand_in.stop_requested or episode.stop_requested
+            self.active = {"task_id": record.id, "episode": stand_in, "pending": pending, "inbox": inbox}
+        if final or episode.status != COMPLETED or translator.result is None:
+            return None
+        return {**translator.result, "where": page.url}
+
+    def _office(self, context, record, leg, note, pending: dict, inbox, stand_in, final: bool) -> dict | None:
+        """One office leg: the newest version of a file in the files folder changes; the original never does."""
+        send = lambda kind, **data: self.hub.publish(contract.message(kind, record.id, **data))  # noqa: E731
+        asked = [0]
+        def ask(text: str) -> str | None:
+            asked[0] += 1
+            ident = f"q-office{asked[0]}"
+            pending.update(kind="question", id=ident)
+            send("question", id=ident, text=text)
+            msg = inbox.get()
+            pending.clear()
+            return None if msg["type"] == "stop" else msg["text"]
+        def shot(markup: str) -> str:
+            preview = context.new_page()
+            try:
+                preview.set_viewport_size({"width": 900, "height": 560})  # the shape of the app's browser card
+                preview.set_content(markup)
+                return jpeg(preview.screenshot(type="png"))
+            finally:
+                preview.close()
+        result = OfficeLeg(send, ask, shot, self.files_dir, lambda: stand_in.stop_requested).run(leg, note)
+        if result is None:
+            return None
+        if final:
+            verdict = self._judge(record, result["answer"], None)
+            checks = verdict[1] if verdict else result["problems"]
+            send("done", result=result["answer"], verified=verdict[0] if verdict else result["checked"],
+                 **({"checks": checks} if checks else {}))
+            return None
+        return {"answer": "", "done": result["answer"], "where": result["path"].name, "checked": result["checked"]}

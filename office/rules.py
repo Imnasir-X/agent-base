@@ -7,6 +7,7 @@ import re
 from office import guards
 from office.actions import apply
 from office.files import kind_of, load
+from office.rules_cells import cell_calls
 from office.rules_docx import docx_calls
 from office.rules_pptx import pptx_calls
 from office.rules_replace import replace_calls
@@ -24,7 +25,8 @@ def propose(instruction: str, path) -> list[tuple[str, dict]]:
     kind = kind_of(path)
     if kind not in _PLAN:
         return []  # no rules for LaTeX or Markdown yet: a model does those
-    calls = _PLAN[kind](text, path)
+    calls = cell_calls(text, load(path)) if kind == "xlsx" else []
+    calls = calls or _PLAN[kind](text, path)
     if kind != "xlsx":
         calls += replace_calls(text, kind, load(path))
     # a rewrite that would carry an address out of the file is refused anyway: decline instead of half doing it

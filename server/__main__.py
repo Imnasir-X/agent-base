@@ -41,6 +41,7 @@ def main(argv=None) -> None:
     parser.add_argument("--hands", choices=("gui", "api"), default="gui",
                         help="with --apps: an accepted suggestion is done in the browser (gui) or through the apps' API")
     parser.add_argument("--gen", action="store_true", help="with --apps: also offer the tasks taskgen.py wrote as presets")
+    parser.add_argument("--files", help="the office specialist's folder (default: DATA/files); originals are never written")
     parser.add_argument("--policy", choices=("model", "scripted"), help="scripted plays the sandbox presets without a model")
     args = parser.parse_args(argv)
     os.environ.setdefault("HARNESS_MAX_STEPS", "40")  # the guard's ceiling; each task's budget is HARNESS_TASK_STEPS
@@ -60,11 +61,14 @@ def main(argv=None) -> None:
         mode, presets, feed = "fake", PRESETS, FakeFeed(hub, runner.submit)
     else:
         from server.runner import RealRunner
-        policy = None
+        policy, demo = None, None
         if args.apps:
             from server.sandbox import Sandbox, ScriptedPolicy
             sandbox = Sandbox(args.apps_port, generated=args.gen)
             presets = sandbox.presets()
+            from server.handoff_demo import HandoffDemo
+            demo = HandoffDemo(sandbox, Path(args.files or data / "files"))
+            presets = demo.presets() + presets
             hosts = os.environ.get("HARNESS_ALLOW_DOMAINS", "127.0.0.1,localhost")
             if "127.0.0.1" not in hosts.split(","):
                 os.environ["HARNESS_ALLOW_DOMAINS"] = hosts + ",127.0.0.1"  # the sandbox apps must stay reachable
@@ -74,7 +78,8 @@ def main(argv=None) -> None:
                 policy = ScriptedPolicy(sandbox, feed)
         elif args.policy == "scripted":
             parser.error("--policy scripted needs --apps: it only plays the sandbox presets")
-        runner = RealRunner(hub, data, policy=policy, headless=not args.headed, sandbox=sandbox, sites=[feed] if feed else [])
+        sites = [site for site in (feed, demo) if site]
+        runner = RealRunner(hub, data, policy=policy, headless=not args.headed, sandbox=sandbox, sites=sites, files_dir=args.files)
         if feed:
             feed.submit = runner.submit  # an accepted card becomes a browser task
         mode = "sandbox" if args.apps else "real"
@@ -86,6 +91,8 @@ def main(argv=None) -> None:
     print(f"agent-base server ({mode}) on http://{shown}:{args.port}")
     print(f"  Dev console: http://{shown}:{args.port}/dev#token={token}")
     print(f"  WebSocket: ws://{shown}:{args.port}/ws?token={token}")
+    if mode != "fake":
+        print(f"  Office files: {runner.files_dir} (the office specialist opens only files in this folder)")
     if sandbox:
         print(f"  Local apps: {sandbox.base}/shop and {sandbox.base}/mail ({len(presets)} preset tasks)")
         print(f"  Sam's world (proactive suggestions): {feed.info()['mail']} and {feed.info()['shop']}")

@@ -74,3 +74,30 @@ def test_a_rejected_approval_is_shown_as_not_approved(browser, site):  # noqa: F
     assert "Not approved" in tab.locator(".need .decided").last.inner_text()
     context.close()
     assert errors == []
+
+
+def test_each_specialist_of_a_handed_off_task_has_its_own_part_of_the_turn(browser, site):  # noqa: F811
+    from server import contract
+    from server.legs import handoff
+    from specialists.note import Note
+    from specialists.router import route
+    hub = site[1]
+    task = "According to HR's email, on what date does the office reopen? Then put it in cell B2 of plan.xlsx."
+    record = hub.create(task)
+    first, second = route(task)
+    for msg in (handoff(record.id, first, 1, 2, None), contract.message("status", record.id, text="Reading the email"),
+                contract.message("status", record.id, text="Found: Monday, 21 December 2026"),
+                handoff(record.id, second, 2, 2, Note("browser", found="Monday, 21 December 2026", where="http://x/mail/2")),
+                contract.message("done", record.id, result="Wrote it into B2 in plan.v2.xlsx", verified=True)):
+        hub.publish(msg)
+    hub.set_status(record.id, "done")
+    context, tab, errors = _open(browser, site, 412, 880)
+    tab.click("[data-tab=chat]")
+    turn = tab.locator(f"#t-{record.id}")
+    turn.wait_for()
+    assert [c.get_attribute("data-specialist") for c in turn.locator(".handoff").all()] == ["browser", "office"]
+    assert turn.locator(".handoff .count").all_inner_texts() == ["1 of 2", "2 of 2"]
+    assert "Monday, 21 December 2026" in turn.locator(".baton").inner_text()
+    assert "Checked in the file" in turn.inner_text()
+    context.close()
+    assert errors == []

@@ -68,6 +68,7 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 | `question` | `id`, `text` | question bubble; the next thing typed is the answer |
 | `done` | `result`, `verified` (bool), `checks`? (list) | result card; with `verified` false, add "not checked". In the sandbox, `checks` lists the preset's failed checks (empty when it passed) |
 | `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
+| `handoff` | `specialist`, `label`, `leg`, `legs`, `task`, `why`, `files`?, `note`? | the specialist chip; with `legs` > 1, "leg of legs", the part of the task and what was handed over (see below) |
 
 `done` and `error` are final: nothing more comes for that task.
 
@@ -90,11 +91,13 @@ Examples:
 - `model_error`
 - `plan_failed`
 - `domain_blocked`: the start site is not allowed
+- `file_missing`: a file the task names is not in the office files folder, or was named with a folder
+- `office_unsupported`: no text model is set and the model-free office rules don't cover that change
 - `read_only`: a watch run needed a person
 - `crashed`
 - `server_restart`
 
-Only `domain_blocked` is not retryable.
+`domain_blocked`, `file_missing` and `office_unsupported` are not retryable.
 
 ### Dictated commits: one confirmation card (`mandate`)
 
@@ -114,6 +117,47 @@ Anything the person did not dictate still gets its own approval card: other text
 recipient, Schedule instead of Publish, or text taken from a web page. Pay, buy, delete, refund and transfer can
 never be dictated past their card. `HARNESS_TRUST_DICTATION=1` on the server skips the confirmation card. A watch
 is never mandated.
+
+### Specialists and handoff (`handoff`)
+
+Each task is done by specialists, and every part of a task starts with a `handoff` message naming who takes over:
+
+| `specialist` | `label` | does |
+|---|---|---|
+| `browser` | Browser specialist | finds, reads and fills things in on websites (the GUI harness) |
+| `office` | Office specialist | edits a .docx, .xlsx, .pptx, .tex or .md file in the server's files folder |
+| `social` | Social specialist | works on a social page (the GUI harness, under the shared approval rules) |
+
+A task with one kind of work is one leg (`leg` 1, `legs` 1), exactly as before, and its `task` is the whole task.
+A task such as "According to HR's email, on what date does the office reopen? Then put it in cell B2 of
+plan.xlsx." is split into legs: the browser specialist reads the email, then the office specialist writes the date
+into a **new version** of plan.xlsx (`plan.v2.xlsx`; the original is never written):
+
+```json
+{"type": "handoff", "task_id": "5a1a3ad10a", "seq": 3, "ts": 1797966286.70, "specialist": "browser",
+ "label": "Browser specialist", "leg": 1, "legs": 2, "task": "According to HR's email, on what date does the office reopen?",
+ "why": "works on a website"}
+{"type": "status", "task_id": "5a1a3ad10a", "seq": 9, "ts": 1797966288.11, "text": "Found: Monday, 21 December 2026"}
+{"type": "handoff", "task_id": "5a1a3ad10a", "seq": 10, "ts": 1797966288.12, "specialist": "office",
+ "label": "Office specialist", "leg": 2, "legs": 2, "task": "put it in cell B2 of plan.xlsx.", "why": "works on plan.xlsx",
+ "files": ["plan.xlsx"], "note": {"source": "browser", "found": "Monday, 21 December 2026",
+ "where": "http://127.0.0.1:41391/mail/message/2", "checked": false}}
+{"type": "done", "task_id": "5a1a3ad10a", "seq": 14, "ts": 1797966288.40,
+ "result": "Wrote 'Monday, 21 December 2026' into B2 in plan.v2.xlsx. The original plan.xlsx is unchanged.", "verified": true}
+```
+
+- Messages after a `handoff` belong to that leg until the next `handoff`: its screenshots (for an office leg, a
+  picture of the file with the changed cells marked), its approvals and questions. Only the last leg sends `done`.
+- `note` is what the earlier leg handed over: `found` (its answer), `done` (what it changed), `where` (the page or
+  file), `checked`. It is **data**: a model reads it in a data block, and the model-free rules take only a plain
+  value from it (a date, an amount, a name of up to eight words, no address, no order-like words). Anything else
+  is asked of the person with a `question` instead of being typed into the file.
+- The approval rules are the same for every specialist. The mandate card (above) covers the whole task, once.
+  Office edits never need an approval: they make a new version and never touch the original.
+- Stop works in every leg and between legs. A file the task names must be in the files folder (`--files`, default
+  `DATA/files`), named without a folder; otherwise the task ends at once with `file_missing`.
+- Messages before the first `handoff` (`Queued`, the mandate card) belong to no leg. A task from an older server
+  has no `handoff` messages: show it as one browser leg.
 
 ## App → server
 

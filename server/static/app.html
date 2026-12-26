@@ -119,8 +119,15 @@
   .handoff .corner { width: 14px; height: 14px; border-left: 2px solid var(--text-3); border-top: 2px solid var(--text-3); border-top-left-radius: 7px; margin-top: 12px; opacity: .8; }
   .handoff .tag { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px 7px 11px; border-radius: 999px; background: var(--pill-on); color: var(--pill-on-text);
     font-size: 13.5px; font-weight: 500; }
+  .handoff .count { margin-left: 2px; padding-left: 8px; border-left: 1px solid rgba(0, 0, 0, .18); color: var(--pill-on-text); opacity: .6; font-weight: 400; }
+  .run .who2 { font-size: 12.5px; color: var(--text-3); margin-top: 3px; }
+  .legtask { align-self: flex-start; margin: -4px 0 0 28px; color: var(--text-2); font-size: 14px; max-width: 80%; }
+  .baton { align-self: flex-start; margin-left: 28px; display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 16px;
+    border: 1px dashed var(--stroke-2, rgba(255, 255, 255, .28)); color: var(--text); font-size: 14px; max-width: 84%; }
+  .baton b { font-weight: 500; color: var(--text-2); }
   .browser { align-self: stretch; position: relative; border-radius: 26px; overflow: hidden; border: 1px solid var(--stroke); background: #0a0d1a; cursor: zoom-in; }
   .browser img { display: block; width: 100%; height: 250px; object-fit: cover; object-position: top; }
+  .browser.file img { object-position: left top; }
   .browser .dim { position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(5, 8, 20, .45)); pointer-events: none; }
   .overlay { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; }
   .status { padding: 10px 16px; border-radius: 999px; background: rgba(255, 255, 255, .96); color: #111; font-size: 15px; font-weight: 500;
@@ -367,6 +374,8 @@ function pendingCard(t) {
   const cards = ordered(t).filter((m) => ["approval", "question", "done", "error"].includes(m.type));
   const last = cards[cards.length - 1];
   if (!last || (last.type !== "approval" && last.type !== "question")) return null;
+  // answered here, or a status line came after it (answered on another device): it no longer waits
+  if (ordered(t).some((m) => m.type === "status" && m.text !== "Queued" && m.seq > last.seq)) return null;
   return decisions[t.id + ":" + last.id] || sentAnswers[t.id + ":" + last.id] ? null : last;
 }
 const activeCard = (t) => ["done", "error"].includes(t.status) ? null : pendingCard(t);
@@ -376,12 +385,12 @@ function openQuestion() { for (const t of [...tasks.values()].sort((a, b) => b.c
 const shotsOf = (t) => ordered(t).filter((m) => m.type === "screenshot" && m.image);
 const lastStatus = (t) => { const s = ordered(t).filter((m) => m.type === "status" && m.text !== "Queued"); return s.length ? s[s.length - 1].text : ""; };
 const started = (t) => ordered(t).some((m) => (m.type === "status" && m.text !== "Queued") || m.type === "screenshot");
-function specialist(t) {
-  if (/\.(docx|xlsx|pptx|tex|md)\b/i.test(t.task)) return "Office specialist";
-  if (/\b(post|comment|followers?|feed)\b/i.test(t.task)) return "Social specialist";
-  const where = /\/mail/.test(t.start_url || "") || /\b(e-?mail|inbox|reply|forward)\b/i.test(t.task) ? "Webmail"
-    : /\/shop/.test(t.start_url || "") || /\b(order|product|refund|stock)\b/i.test(t.task) ? "Shop" : "";
-  return "Browser specialist" + (where ? " · " + where : "");
+// the task in legs: one per handoff message (a specialist taking over), after the messages that came before any
+const SPEC_ICON = { browser: "eye", office: "spark", social: "user" };
+function legsOf(t) {
+  const legs = [{ h: null, msgs: [] }];
+  for (const m of ordered(t)) { if (m.type === "handoff") legs.push({ h: m, msgs: [] }); else legs[legs.length - 1].msgs.push(m); }
+  return legs;
 }
 
 // ---- Home ----------------------------------------------------------------------------------------
@@ -416,11 +425,12 @@ function watchCard(m) {
       el("button", { class: "link", onclick: () => send({ type: "suggestion_reply", id: m.id, reply: "stop" }) }, "Stop watching")));
 }
 function runCard(t) {
-  const shots = shotsOf(t), card = activeCard(t);
+  const shots = shotsOf(t), card = activeCard(t), who = ordered(t).filter((m) => m.type === "handoff").pop();
   return el("div", { class: "card glass run", onclick: () => openTask(t.id) },
     shots.length ? el("img", { src: img(shots[shots.length - 1].image), alt: "" }) : el("div", { class: "ph" }),
     el("div", { style: "min-width:0" }, el("div", { class: "t" }, clean(t.task)),
-      el("div", { class: "s" }, card && card.type === "approval" ? [icon("tri", "s tri"), "Action required"] : card ? "Waiting for your answer" : lastStatus(t) || "Starting…")));
+      el("div", { class: "s" }, card && card.type === "approval" ? [icon("tri", "s tri"), "Action required"] : card ? "Waiting for your answer" : lastStatus(t) || "Starting…"),
+      who ? el("div", { class: "who2" }, who.label + (who.legs > 1 ? " · " + who.leg + " of " + who.legs : "")) : null));
 }
 function renderHome() {
   const all = [...suggestions.values()];
@@ -472,33 +482,48 @@ function statusPill(t, card) {
   if (live(t)) return el("span", { class: "status" }, el("span", { class: "dots" }, el("i"), el("i"), el("i"), el("i")), el("span", { class: "t" }, lastStatus(t) || "Working"));
   return el("span", { class: "status" }, icon(t.status === "done" ? "check" : "stop", "s"), el("span", { class: "t" }, t.status === "done" ? "Finished" : "Stopped"));
 }
-function browserCard(t) {
-  const shots = shotsOf(t);
+function browserCard(t, shots, current, kind) {
   if (!shots.length) return null;
   const card = activeCard(t);
-  return el("div", { class: "browser", onclick: () => zoom(t) }, el("img", { src: img(shots[shots.length - 1].image), alt: "the browser" }), el("div", { class: "dim" }),
-    el("div", { class: "overlay" }, statusPill(t, card),
+  const pill = current ? statusPill(t, card) : el("span", { class: "status" }, icon("check", "s"), el("span", { class: "t" }, "Handed over"));
+  return el("div", { class: "browser" + (kind === "office" ? " file" : ""), onclick: () => zoom(t, shots[shots.length - 1]) }, el("img", { src: img(shots[shots.length - 1].image), alt: kind === "office" ? "the file" : "the browser" }),
+    el("div", { class: "dim" }), el("div", { class: "overlay" }, pill,
       el("span", { class: "fab", title: "Full screen" }, icon("expand", "s")),
-      live(t) ? el("button", { class: "fab", title: "Stop", "aria-label": "Stop", onclick: (e) => { e.stopPropagation(); send({ type: "stop", task_id: t.id }); } }, icon("stop", "s")) : null));
+      current && live(t) ? el("button", { class: "fab", title: "Stop", "aria-label": "Stop", onclick: (e) => { e.stopPropagation(); send({ type: "stop", task_id: t.id }); } }, icon("stop", "s")) : null));
+}
+function handoffChip(h, t) {
+  const kind = h ? h.specialist : "browser", many = h && h.legs > 1;
+  const tag = el("span", { class: "tag" }, icon(SPEC_ICON[kind] || "hand", "s"), h ? h.label : "Browser specialist", many ? el("span", { class: "count" }, h.leg + " of " + h.legs) : null);
+  const box = el("div", { class: "handoff", "data-specialist": kind }, el("span", { class: "corner" }), tag);
+  if (!many) return [box];
+  const out = [box, el("div", { class: "legtask" }, clean(h.task.charAt(0).toUpperCase() + h.task.slice(1)))];
+  const note = h.note || {};
+  if (note.found || note.done) out.push(el("div", { class: "baton", "data-note": h.leg }, icon("hand", "s"),
+    el("span", {}, el("b", {}, "From the " + note.source + " specialist: "), note.found ? "“" + note.found + "”" : note.done)));
+  return out;
 }
 function turn(t) {
-  const msgs = ordered(t), active = activeCard(t);
+  const active = activeCard(t), legs = legsOf(t), last = legs.length - 1;
   const nodes = [el("div", { class: "bubble me" }, clean(t.task))];
-  if (started(t)) nodes.push(el("div", { class: "handoff" }, el("span", { class: "corner" }), el("span", { class: "tag" }, icon("hand", "s"), specialist(t))));
-  const browser = browserCard(t);
-  if (browser) nodes.push(browser);
-  for (const m of msgs) {
-    if (m.type === "approval") nodes.push(approvalCard(t, m, active === m));
-    else if (m.type === "question") {
-      nodes.push(el("div", { class: "bubble agent", "data-question": m.id }, m.text));
-      const said = sentAnswers[t.id + ":" + m.id];
-      if (said) nodes.push(el("div", { class: "bubble me" }, said));
-    } else if (m.type === "done") nodes.push(el("div", { class: "bubble agent" }, m.result || "Done.",
-      m.verified ? el("div", { class: "ok" }, icon("check", "s"), "Checked on the page")
-        : m.checks && m.checks.length ? el("div", { class: "bad" }, icon("tri", "s"), m.checks.join("; ")) : el("div", { class: "no" }, "Not checked")));
-    else if (m.type === "error") nodes.push(el("div", { class: "bubble agent" }, m.text,
-      m.retryable ? el("div", { class: "pills" }, el("button", { class: "pillbtn", onclick: () => startTask(t.task, t.start_url) }, "Try again")) : null));
-  }
+  legs.forEach((leg, i) => {
+    if (leg.h) nodes.push(...handoffChip(leg.h, t));
+    else if (legs.length === 1 && started(t)) nodes.push(...handoffChip(null, t));  // history from before handoff messages
+    const shots = leg.msgs.filter((m) => m.type === "screenshot" && m.image);
+    const browser = browserCard(t, shots, i === last, leg.h && leg.h.specialist);
+    if (browser) nodes.push(browser);
+    for (const m of leg.msgs) {
+      if (m.type === "approval") nodes.push(approvalCard(t, m, active === m));
+      else if (m.type === "question") {
+        nodes.push(el("div", { class: "bubble agent", "data-question": m.id }, m.text));
+        const said = sentAnswers[t.id + ":" + m.id];
+        if (said) nodes.push(el("div", { class: "bubble me" }, said));
+      } else if (m.type === "done") nodes.push(el("div", { class: "bubble agent" }, m.result || "Done.",
+        m.verified ? el("div", { class: "ok" }, icon("check", "s"), leg.h && leg.h.specialist === "office" ? "Checked in the file" : "Checked on the page")
+          : m.checks && m.checks.length ? el("div", { class: "bad" }, icon("tri", "s"), m.checks.join("; ")) : el("div", { class: "no" }, "Not checked")));
+      else if (m.type === "error") nodes.push(el("div", { class: "bubble agent" }, m.text,
+        m.retryable ? el("div", { class: "pills" }, el("button", { class: "pillbtn", onclick: () => startTask(t.task, t.start_url) }, "Try again")) : null));
+    }
+  });
   return el("section", { class: "turn", id: "t-" + t.id }, ...nodes);
 }
 function dayLabel(ts) {
@@ -571,9 +596,9 @@ $("lead").onclick = () => { if (wide.matches) { show("chat"); $("home").scrollTo
 $("search").onclick = () => toast("Search comes later.");
 $("alert").onclick = () => { const t = waitingApproval(); if (t) openTask(t.id); };
 setIcon($("alert"), "tri"); setIcon($("send"), "up", "s"); setIcon($("search"), "search"); setIcon($("closeViewer"), "close");
-function zoom(t) {
-  const shots = shotsOf(t); if (!shots.length) return;
-  $("zoomImg").src = img(shots[shots.length - 1].image);
+function zoom(t, shot) {
+  const shots = shotsOf(t); shot = shot || shots[shots.length - 1]; if (!shot) return;
+  $("zoomImg").src = img(shot.image);
   const card = activeCard(t);
   $("viewerBar").replaceChildren(card && card.type === "approval"
     ? el("button", { class: "status", onclick: () => { $("viewer").classList.remove("on"); openTask(t.id); } }, icon("tri", "s tri"), "Action Required") : statusPill(t, card),

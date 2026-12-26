@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-26 — Specialist handoff
+
+- **Specialists:** a task is split into legs, and each leg goes to the browser, office or social specialist
+  (`specialists/router.py`). One kind of work stays one leg, as before. Dictated text is never split.
+- **Handoff note:** what one leg found and changed passes to the next as data (`specialists/note.py`). The
+  model-free rules take only a plain value from it; anything else is asked of the person.
+- **Server:** the runner runs the legs in order with one shared approval layer, one mandate card and Stop between
+  legs. The office leg writes a new version of a file in the files folder (`--files`) and sends a picture of it.
+- **Contract:** a new `handoff` message, and error reasons `file_missing` and `office_unsupported`.
+- **App:** each specialist has its own part of the turn: a chip with "1 of 2", the part of the task, the note
+  handed over, and its own screenshots. Home shows which specialist is working.
+- **Office rules:** a given value goes into a named cell or next to a label (`office/rules_cells.py`).
+- **Demo and tests:** the sandbox preset `handoff_hr_plan` (read HR's email, write the date into plan.xlsx) is
+  checked on the file. `tests/test_specialists.py` and `tests/test_handoff_server.py` cover the router, the note,
+  injection in the note, Stop between legs and a missing file.
+- **Fix:** a Stop that reached a browser leg just as it finished now stops the whole task.
+
 ## 2026-12-26 — The app in a browser
 
 - **`/app`:** the Mini Hark design on the WebSocket contract, with Home, Chat and Projects at phone size.

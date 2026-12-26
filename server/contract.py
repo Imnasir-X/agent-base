@@ -5,6 +5,7 @@ Server -> app (every message also carries task_id, seq and ts):
   approval {"id", "action", "fields", "url"}: a risky step waits      question {"id", "text"}: the agent needs information
   done {"result", "verified", "checks"?}: finished (checks: the failed ones)    error {"text", "reason", "retryable"}: stopped
   suggestion  {"id", "text", "why", "auto", "status", "warning", ...}  on task_id "suggestions"; kind "question": "options", "belief"
+  handoff {"specialist", "label", "leg", "legs", "task", "why", "files"?, "note"?}: a specialist takes over part of the task
 App -> server:
   start {"task", "start_url"?, "client_ref"?}
   approve | reject {"task_id", "approval_id"}   answer {"task_id", "question_id", "text"}   stop {"task_id"}
@@ -18,7 +19,7 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, TypeAdapter
 
-OUT_TYPES = ("status", "screenshot", "approval", "question", "done", "error", "suggestion")
+OUT_TYPES = ("status", "screenshot", "approval", "question", "done", "error", "suggestion", "handoff")
 FEED = "suggestions"  # the task_id of the proactive suggestion stream
 WATCH_CARDS, QUESTION_CARDS = 1_000_000, 2_000_000  # their cards' ids start here, apart from suggestion ids
 STOP_TEXT = {
@@ -54,9 +55,8 @@ class Stop(BaseModel):
     task_id: str
 
 
-class Resume(BaseModel):
+class Resume(Stop):
     type: Literal["resume"]
-    task_id: str
     after: int = 0
 
 class SuggestionReply(BaseModel):

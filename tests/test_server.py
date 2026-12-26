@@ -69,8 +69,9 @@ def test_question_approval_done(setup):
     with client.websocket_connect(f"/ws?token={TOKEN}") as ws:
         tid = start(ws, "search React jobs on bdjobs")
         seen = until(ws, "question", tid)
-        assert [m["type"] for m in seen][:3] == ["status", "status", "screenshot"]
+        assert [m["type"] for m in seen][:4] == ["status", "handoff", "status", "screenshot"]
         assert seen[0]["text"] == "Queued"
+        assert (seen[1]["specialist"], seen[1]["leg"], seen[1]["legs"]) == ("browser", 1, 1)  # one kind of work: one leg
         shot = next(m for m in seen if m["type"] == "screenshot")
         assert base64.b64decode(shot["image"])[:2] == b"\xff\xd8"  # a JPEG
         question = seen[-1]

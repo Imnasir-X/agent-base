@@ -1,12 +1,8 @@
 """The fake runner: plays a believable task with made-up screenshots, for building the app without a browser or model.
 
-Every task asks a question, shows progress with screenshots, asks for one
-approval, then finishes. Words in the task pick other endings, so each card
-can be built and tested:
-  "fail"     ends with an error (retryable)
-  "quick"    skips the question and the approval
-Reject ends with an error ("not_approved"); stop works at any moment.
-HARNESS_FAKE_DELAY sets the pause between steps (seconds, default 0.8).
+Every task asks a question, shows progress with screenshots, asks for one approval, then finishes. "fail" in the
+task ends it with a retryable error, "quick" skips the question and the approval, Reject ends with "not_approved",
+and stop works at any moment. HARNESS_FAKE_DELAY: seconds between steps (default 0.8).
 """
 import io
 import os
@@ -16,7 +12,9 @@ import threading
 from PIL import Image, ImageDraw
 
 from server import contract
+from server.legs import handoff
 from server.runner import jpeg
+from specialists.router import Leg, route
 
 PRESETS = [{"id": i, "app": "jobs", "task": t, "start_url": "", "scripted": True, "note": n} for i, t, n in (  # for the dev console
     ("fake_full", "Search React jobs on jobs.example.com", "a question, then an approval, then a result"),
@@ -97,6 +95,8 @@ class FakeRunner:
     def _run(self, record, state) -> None:
         try:
             self.hub.set_status(record.id, "running")
+            leg = route(record.task)[0]  # the fake plays every task as one leg, by the specialist of its first part
+            self.hub.publish(handoff(record.id, Leg(leg.specialist, record.task, leg.why), 1, 1, None))
             self._play(record, state)
         finally:
             state["stopped"].set()  # finished: later commands are answered "not running"

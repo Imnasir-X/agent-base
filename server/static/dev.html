@@ -256,17 +256,23 @@ function receive(msg) {
   // the same status rules as the server's hub
   if (msg.type === "approval" || msg.type === "question") task.status = "waiting";
   else if (msg.type === "done" || msg.type === "error") { task.status = msg.type; task.result = msg.result || msg.text || ""; }
-  else if (task.status === "waiting" || (task.status === "queued" && msg.type === "status" && msg.text !== "Queued")) task.status = "running";
+  // a screenshot or a handoff after a question does not mean it was answered: only a status line with no open card does
+  else if (msg.type === "status" && msg.text !== "Queued" && ["queued", "waiting"].includes(task.status) && !pendingCard(task)) task.status = "running";
   renderList();
   if (task.id === selected) renderThread();
 }
 const lastSeq = (task) => Math.max(0, ...task.msgs.keys());
 const ordered = (task) => [...task.msgs.values()].sort((a, b) => a.seq - b.seq);
-function activeCard(task) {
+// the last card while it still waits: nothing after it ended the task, and it was not answered here
+function pendingCard(task) {
   const cards = ordered(task).filter((m) => ["approval", "question", "done", "error"].includes(m.type));
   const last = cards[cards.length - 1];
-  return last && task.status === "waiting" && (last.type === "approval" || last.type === "question") ? last : null;
+  if (!last || (last.type !== "approval" && last.type !== "question")) return null;
+  // answered here, or a status line came after it (answered on another device): it no longer waits
+  if (ordered(task).some((m) => m.type === "status" && m.text !== "Queued" && m.seq > last.seq)) return null;
+  return decisions[task.id + ":" + last.id] || sentAnswers[task.id + ":" + last.id] ? null : last;
 }
+const activeCard = (task) => ["done", "error"].includes(task.status) ? null : pendingCard(task);
 
 // ---- rendering ----------------------------------------------------------------------
 function renderList() {
