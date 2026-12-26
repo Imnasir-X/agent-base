@@ -199,6 +199,7 @@
   .need .btns button { height: 44px; border-radius: var(--r-btn); font-weight: 600; font-size: 14.5px; }
   .need .no { background: var(--s2); } .need .no:hover { background: var(--s3); }
   .need .go { background: var(--accent); color: var(--on-accent); }
+  .need form.login { margin-top: 12px; } .need form.login .field { margin: 0 0 8px; }
   .need .advice { margin: 12px 0 0; padding: 11px 12px; border-radius: 12px; background: var(--warn-soft); border-left: 3px solid var(--warn); font-size: 14px; line-height: 1.45; }
   .need .advice b { display: block; font-weight: 600; }
   .need .advice p { margin: 4px 0 0; color: var(--text); }
@@ -418,6 +419,7 @@ function receive(msg, quiet) {
       if (!tasks.has(msg.task_id)) tasks.set(msg.task_id, { id: msg.task_id, task: asked.task, start_url: asked.start_url, status: "queued", created: now(), msgs: new Map() });
       focusTask = msg.task_id; if (!wide.matches && tab !== "chat") show("chat");
     } else if (!msg.ok || msg.task_id === FEED) toast(msg.text);
+    if (!msg.ok && loginSent[msg.task_id]) { delete sentAnswers[loginSent[msg.task_id]]; delete loginSent[msg.task_id]; }
     if (msg.task_id === FEED && msg.beliefs) proactive.beliefs = msg.beliefs;
     else if (msg.task_id === FEED && msg.ok) loadProactive().catch(() => {});
     render(); return;
@@ -573,6 +575,38 @@ function approvalCard(t, m, active) {
       el("button", { class: "go", onclick: () => decide("approve") }, m.mandate ? "Confirm" : adv ? "Do it anyway" : "Approve"))
       : el("div", { class: "decided" }, decided === "reject" ? [icon("close", "s"), "Not approved"] : [icon("check", "s"), decided === "approve" ? "Approved" : "Answered"]));
 }
+// a login card: the vault has nothing for this site. Saved once (laptop, or https), then the agent signs in by itself
+const safeOrigin = () => location.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const loginSent = {}, loginForms = {};  // task id -> card key (a refused save reopens it); card key -> its form, kept across redraws
+function loginCard(t, m, active) {
+  const key = t.id + ":" + m.id, host = m.login.host, said = sentAnswers[key];
+  const answer = (text, shown) => { if (send({ type: "answer", task_id: t.id, question_id: m.id, text })) { sentAnswers[key] = shown; delete loginForms[key]; store.setItem("ab.answers", JSON.stringify(sentAnswers)); render(); } };
+  if (active && !said && loginForms[key] && safeOrigin()) return loginForms[key];  // what you typed survives a redraw
+  const user = el("input", { class: "field", name: "username", autocomplete: "username", placeholder: "Email, phone or username", autocapitalize: "off", spellcheck: "false" });
+  const pass = el("input", { class: "field", name: "password", type: "password", autocomplete: "current-password", placeholder: "Password" });
+  const save = (e) => {
+    e.preventDefault();
+    if (!user.value.trim() || !pass.value) return toast("Fill in both, or log in yourself.");
+    const sent = send({ type: "login", task_id: t.id, question_id: m.id, username: user.value.trim(), password: pass.value });
+    pass.value = ""; user.value = "";  // never kept in the page
+    if (sent) { sentAnswers[key] = "(saved login)"; loginSent[t.id] = key; delete loginForms[key]; render(); }  // not stored: a refusal reopens it
+  };
+  const myself = el("button", { type: "button", class: "no", onclick: () => answer("done", "(logged in myself)") }, "I logged in myself");
+  const saved = said === "(saved login)" || ordered(t).some((x) => x.type === "status" && x.seq > m.seq && x.text.startsWith("Saved your login for"));
+  const body = !active || said ? el("div", { class: "decided" }, icon("check", "s"), saved ? "Saved in the vault" : said ? "You logged in" : "Answered")
+    : safeOrigin() ? el("form", { class: "login", onsubmit: save }, user, pass,
+      el("div", { class: "foot", style: "margin:0" }, "Or log in yourself in the browser on the laptop, then tap the button."),
+      el("div", { class: "btns" }, myself, el("button", { class: "go", type: "submit" }, "Save and log in")))
+    : el("div", {}, el("div", { class: "foot" }, "To save a password from this phone, start the server with --tls. For now, log in yourself in the browser on the laptop."),
+      el("div", { class: "btns", style: "grid-template-columns:1fr" }, myself));
+  const card = el("div", { class: "need" + (active && !said ? "" : " done"), "data-login": m.id },
+    el("div", { class: "kicker" }, icon("vault", "s"), "Login needed"),
+    el("h4", {}, "Log in to " + host),
+    el("div", { class: "sub" }, "I'll keep it in the vault on your computer and sign in by myself next time. The model never sees it; a one-time code is still asked each time."),
+    body);
+  if (active && !said && safeOrigin()) loginForms[key] = card;
+  return card;
+}
 function statusPill(t, card) {
   if (card && card.type === "approval") return el("span", { class: "status" }, icon("tri", "s tri"), el("span", { class: "t" }, "Action required"));
   if (live(t)) return el("span", { class: "status" }, el("span", { class: "dots" }, el("i"), el("i"), el("i"), el("i")), el("span", { class: "t" }, lastStatus(t) || "Working"));
@@ -609,6 +643,7 @@ function turn(t) {
     if (browser) nodes.push(browser);
     for (const m of leg.msgs) {
       if (m.type === "approval") nodes.push(approvalCard(t, m, active === m));
+      else if (m.type === "question" && m.login) nodes.push(loginCard(t, m, active === m || !!sentAnswers[t.id + ":" + m.id]));
       else if (m.type === "question") {
         nodes.push(el("div", { class: "bubble agent", "data-question": m.id }, m.text));
         const said = sentAnswers[t.id + ":" + m.id];
@@ -634,8 +669,10 @@ function renderChat() {
   if (wide.matches && tab === "projects" && project) rows = rows.filter((t) => t.id === project);
   const nodes = []; let last = "";
   for (const t of rows) { const label = dayLabel(t.created); if (label !== last) { nodes.push(el("div", { class: "day" }, label)); last = label; } nodes.push(turn(t)); }
+  const typing = document.activeElement, at = typing && typing.selectionStart;  // a login field keeps focus through the redraw
   box.replaceChildren(...(nodes.length ? nodes : [el("div", { class: "empty" }, el("div", { class: "mark" }, icon("hand")), el("h3", {}, "Hand it off."),
     "Tell me what to do. I'll work in a real browser while you watch, and ask before anything that sends, pays or deletes.")]));
+  if (typing && typing.isConnected && typing !== document.activeElement && box.contains(typing)) { typing.focus(); try { typing.setSelectionRange(at, at); } catch (e) { /* not a text field */ } }
   if (focusTask && $("t-" + focusTask)) { $("t-" + focusTask).scrollIntoView({ block: "end" }); focusTask = null; }
   else if (nearBottom) box.scrollTop = box.scrollHeight;
 }
@@ -678,7 +715,7 @@ function render() {
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   $("alert").classList.toggle("on", !!waitingApproval());
   const q = openQuestion();
-  $("text").placeholder = q ? "Answer: " + q[1].text : "Message agent-base";
+  $("text").placeholder = q ? (q[1].login ? "Answer: use the login card above, or type done" : "Answer: " + q[1].text) : "Message agent-base";
   setIcon($("lead"), wide.matches ? "home" : tab === "chat" ? "search" : "plus");
   $("lead").classList.toggle("on", wide.matches && tab === "chat");
   $("initial").textContent = (store.getItem("ab.name") || "You").trim().charAt(0).toUpperCase() || "Y";

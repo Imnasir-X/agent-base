@@ -34,7 +34,7 @@ from approver import is_risky
 from episode import COMPLETED, RUNNING, STOPPED, WAITING
 from events import EventLog
 from logger import scrub
-from server import contract
+from server import contract, login_card
 from server.legs import OfficeLeg, handoff
 from server.social_leg import MANDATE_KINDS, SocialGuard
 from specialists.note import Note
@@ -92,6 +92,7 @@ class Translator:
         self.on_mandated = None  # social legs: count the dictated commits that went out
         self.approved = False  # the next intent is the held step now running: its status line was already sent
         self.read_only = hub.get(task_id).read_only
+        self.login = ""  # the host of a login wall the vault has nothing for: the next question is a login card
 
     def send(self, kind: str, **data) -> None:
         self.hub.publish(contract.message(kind, self.task_id, **data))
@@ -138,6 +139,7 @@ class Translator:
         if raw and os.path.exists(raw):
             self.send("screenshot", image=jpeg(raw))
         self.question = data["question"]
+        self.login = data.get("host", "") if data.get("blocker") == "login" else ""
 
     def _safety(self, data, seq) -> None:
         reason = data.get("reason") or ""
@@ -176,8 +178,13 @@ class Translator:
     def _status(self, data, seq) -> None:
         status, reason = data.get("status"), data.get("reason")
         if status == WAITING and reason == "waiting_user" and not self.read_only:  # a watch never asks the app
-            self.pending.update(kind="question", id=f"q{seq}")
-            self.send("question", id=f"q{seq}", text=self.question or "I need more information to continue.")
+            self.pending.update(kind="question", id=f"q{seq}", login=self.login)
+            card = {}
+            if self.login:  # the app shows username and password fields; their names, never values, go with it
+                user, password = login_card.names(self.login)
+                card = {"login": {"host": self.login, "user": user, "password": password}}
+            self.send("question", id=f"q{seq}", text=self.question or "I need more information to continue.", **card)
+            self.login = ""
         elif status == RUNNING:
             self.pending.clear()
             self.approved = reason == "approved"
@@ -247,10 +254,20 @@ class RealRunner:
             active["inbox"].put(msg)
             return None
         pending = active["pending"]
-        wanted = {"approve": "approval", "reject": "approval", "answer": "question"}[msg["type"]]
+        wanted = {"approve": "approval", "reject": "approval", "answer": "question", "login": "question"}[msg["type"]]
         given = msg.get("approval_id") or msg.get("question_id")
         if pending.get("kind") != wanted or pending.get("id") != given:
             return f"Nothing is waiting for that {wanted} now."
+        if msg["type"] == "login":  # into the vault; only a "saved" answer goes on, the values stop here
+            host = pending.get("login")
+            if not host:
+                return "That question is not a login."
+            try:
+                login_card.save(host, msg["username"], msg["password"])
+            except ValueError as exc:
+                return str(exc)
+            self.hub.publish(contract.message("status", task_id, text=f"Saved your login for {host} in the vault. Signing in."))
+            msg = {"type": "answer", "task_id": task_id, "question_id": given, "text": f"Saved a login for {host}"}
         active["inbox"].put(msg)
         return None
 

@@ -2,13 +2,16 @@
 
 Server -> app (every message also carries task_id, seq and ts):
   status      {"text"}: what the agent is doing now      screenshot {"image"}: JPEG, base64, secret fields blacked out
-  approval {"id", "action", "fields", "url", "advice"?}: a risky step waits      question {"id", "text"}: the agent needs information
+  approval {"id", "action", "fields", "url", "advice"?}: a risky step waits
+  question {"id", "text", "login"?}: the agent needs information; with login {"host", "user", "password"} (secret names) it
+           is a login card: the vault has nothing for that site (server/login_card.py)
   done {"result", "verified", "checks"?}: finished (checks: the failed ones)    error {"text", "reason", "retryable"}: stopped
   suggestion  {"id", "text", "why", "auto", "status", "warning", ...}  on task_id "suggestions"; kind "question": "options", "belief"
   handoff {"specialist", "label", "leg", "legs", "task", "why", "files"?, "note"?}: a specialist takes over part of the task
 App -> server:
   start {"task", "start_url"?, "client_ref"?}    approve | reject {"task_id", "approval_id"}    stop {"task_id"}
   answer {"task_id", "question_id", "text"}    resume {"task_id", "after"}: resend everything after seq (a reconnect)
+  login {"task_id", "question_id", "username", "password"}: a login card filled in; straight into the vault, never kept
   suggestion_reply {"id", "reply": accept | dismiss | never | undo | stop (watch cards), "count"?: items seen}
   belief_reply {"id", "reply": forget | wrong}    question_reply {"id", "option"}    advance {"hours"}  (sandbox: move the proactive world's clock)
   watch {"task", "start_url", "every_hours", "report_first"?}     watch_stop | watch_run {"id"}"""
@@ -41,20 +44,22 @@ class Decide(BaseModel):
     type: Literal["approve", "reject"]
     task_id: str
     approval_id: str
-
-
 class Answer(BaseModel):
     type: Literal["answer"]
     task_id: str
     question_id: str
     text: str = Field(max_length=2000)
+class Login(BaseModel):  # only from this computer or over --tls (ws.handle); the values go to the vault, nowhere else
+    type: Literal["login"]
+    task_id: str
+    question_id: str
+    username: str = Field(min_length=1, max_length=200)
+    password: str = Field(min_length=1, max_length=512)
 
 
 class Stop(BaseModel):
     type: Literal["stop"]
     task_id: str
-
-
 class Resume(Stop):
     type: Literal["resume"]
     after: int = 0
@@ -69,14 +74,10 @@ class SuggestionReply(BaseModel):
 class Advance(BaseModel):
     type: Literal["advance"]
     hours: int = Field(default=1, ge=1, le=72)
-
-
 class BeliefReply(BaseModel):
     type: Literal["belief_reply"]
     id: str
     reply: Literal["forget", "wrong"]
-
-
 class QuestionReply(BaseModel):
     type: Literal["question_reply"]
     id: int
@@ -94,10 +95,8 @@ class Watch(BaseModel):
 class WatchId(BaseModel):
     type: Literal["watch_stop", "watch_run"]
     id: str
-
-
 INBOUND = TypeAdapter(
-    Start | Decide | Answer | Stop | Resume | SuggestionReply | BeliefReply | QuestionReply | Advance | Watch | WatchId)
+    Start | Decide | Answer | Login | Stop | Resume | SuggestionReply | BeliefReply | QuestionReply | Advance | Watch | WatchId)
 
 
 def message(kind: str, task_id: str, /, **data) -> dict:  # "kind" is also a card field

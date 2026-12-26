@@ -194,3 +194,41 @@ def test_the_vault_page_lists_adds_and_removes_logins_without_showing_a_value(br
     assert tab.locator("#vaultAdd").count() == 0
     context.close()
     assert errors == []
+
+
+def test_a_login_page_shows_a_login_card_in_the_chat(browser, site):  # noqa: F811
+    import os
+    for width, height, name in ((412, 880, "phone_14_login"), (1280, 820, "wide_14_login")):
+        context, tab, errors = _open(browser, site, width, height)
+        if width < 600:
+            tab.click("[data-tab=chat]")
+        tab.fill("#text", "Log in to jobs.example.com and search React jobs")
+        tab.click("#send")
+        card = tab.locator("[data-login]").last
+        card.wait_for()
+        assert "Log in to jobs.example.com" in card.inner_text() and "never sees it" in card.inner_text()
+        card.locator("input[name=username]").fill("me@exa")  # a message arriving mid-typing redraws the chat
+        tab.evaluate("render()")
+        assert tab.locator("[data-login] input[name=username]").last.input_value() == "me@exa"
+        tab.locator("[data-login] input[name=username]").last.fill("")
+        if os.environ.get("SAVE_UI_SHOTS"):
+            tab.evaluate("[...document.querySelectorAll('[data-login]')].pop().scrollIntoView({block: 'center'})")
+            tab.wait_for_timeout(600)
+            tab.screenshot(path=f"docs/ui/{name}.jpg", quality=82, type="jpeg")
+        if width < 600:
+            card.locator("input[name=username]").fill("me@example.com")
+            card.locator("input[name=password]").fill("s3cret-login")
+            card.get_by_role("button", name="Save and log in").click()
+            tab.locator("[data-login] .decided").last.wait_for()
+            assert "Saved in the vault" in tab.locator("[data-login]").last.inner_text()
+            tab.wait_for_function("document.querySelector('#text').placeholder.startsWith('Answer')")  # the task went on
+            assert "s3cret-login" not in tab.content()
+            tab.fill("#text", "Dhaka")  # answer the task's next question, so the composer starts a new task again
+            tab.click("#send")
+            tab.wait_for_selector(".need .go")
+        else:
+            card.get_by_role("button", name="I logged in myself").click()
+            tab.locator("[data-login] .decided").last.wait_for()
+            assert "You logged in" in tab.locator("[data-login]").last.inner_text()
+        context.close()
+        assert errors == []

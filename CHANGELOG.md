@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 — Log in once, from the chat
+
+- **A login card in the chat.** When a task reaches a login page and the vault has nothing for that site, the chat
+  shows "Log in to <site>" with username and password fields. Save once and the login goes into Windows Credential
+  Manager, tied to that site; the agent signs in with it now, and every later task on that site signs in without
+  asking. "I logged in myself" still works. The values go app -> server -> vault only: never into a message, the task
+  history, a log or the model, and only from the laptop or over `--tls`. A one-time code is still asked each time.
+  Contract: `question` gains `login`, and the app sends `login` (`server/login_card.py`). The fake server's
+  "Log in to jobs.example.com…" preset shows the card for app building.
+- What you type in the card survives the chat redrawing while you type.
+
 ## 2026-12-26 — A vault page in the app
 
 - **Accounts and vault** in Settings now lists every saved login by name, with its sites and when it was last

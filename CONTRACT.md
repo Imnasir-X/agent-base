@@ -69,7 +69,7 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 | `status` | `text` | the status line under the live browser card |
 | `screenshot` | `image`: base64 JPEG, 720 px wide | the live browser card; password fields come blacked out |
 | `approval` | `id`, `action`, `fields` {label: value}, `url`; optional `advice` | approval card: "<action>?", the fields as rows, Reject / Approve. With `advice`, the agent's view comes first (see "Advice before a social commit") |
-| `question` | `id`, `text` | question bubble; the next thing typed is the answer |
+| `question` | `id`, `text`, `login`? | question bubble; the next thing typed is the answer. With `login`, a login card (below) |
 | `done` | `result`, `verified` (bool), `checks`? (list) | result card; with `verified` false, add "not checked". In the sandbox, `checks` lists the preset's failed checks (empty when it passed) |
 | `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
 | `handoff` | `specialist`, `label`, `leg`, `legs`, `task`, `why`, `files`?, `note`? | the specialist chip; with `legs` > 1, "leg of legs", the part of the task and what was handed over (see below) |
@@ -104,6 +104,30 @@ Examples:
 - `server_restart`
 
 `domain_blocked`, `file_missing` and `office_unsupported` are not retryable.
+
+### A login page: the login card (`question` with `login`)
+
+When a task reaches a login page and the vault holds nothing for that site, the question carries
+`"login": {"host", "user", "password"}`: the site, and the names its username and password will have in the vault
+(never values). Show a card with two fields and two buttons:
+
+- **Save and log in** sends `{"type": "login", "task_id", "question_id", "username", "password"}`. The server saves
+  both in the OS store (Windows Credential Manager), tied to that site and its www twin, sends the status
+  "Saved your login for <host> in the vault. Signing in.", and the agent signs in with them. Every later task on that
+  site finds them and is not asked again. Clear both fields once sent; never store them in the app.
+- **I logged in myself** sends an ordinary `answer` with `"done"` after the person logged in in the browser.
+
+Send `login` only from the laptop itself (`localhost`) or over `--tls` (`https`/`wss`): from another device on
+plain http the server refuses it with a `notice` (and the card should show only "I logged in myself"). A refused or
+failed save (`notice` with `ok: false`) leaves the question waiting: open the card again. A wrong password saved
+this way is removed in Settings → Accounts and vault (`DELETE /vault/{name}`); the card then appears again.
+A one-time code is never saved: it is new each time, so it comes as a plain `question`.
+
+```json
+{"type": "question", "task_id": "2e691de5d5", "seq": 9, "ts": 1797375864.02, "id": "q9",
+ "text": "Please log in to www.bdjobs.com in the browser, then reply done.",
+ "login": {"host": "www.bdjobs.com", "user": "BDJOBS_USER", "password": "BDJOBS_PASSWORD"}}
+```
 
 ### Dictated commits: one confirmation card (`mandate`)
 
@@ -203,6 +227,7 @@ into a **new version** of plan.xlsx (`plan.v2.xlsx`; the original is never writt
 | `start` | `task`, `start_url`?, `client_ref`? | Send in the chat input. `start_url` is the page to open first. `client_ref` is any id of yours; it comes back in the reply. |
 | `approve` / `reject` | `task_id`, `approval_id` | the approval card's buttons (`approval_id` = the approval's `id`; ids are opaque strings) |
 | `answer` | `task_id`, `question_id`, `text` | the reply to a question bubble |
+| `login` | `task_id`, `question_id`, `username`, `password` | a login card filled in: saved in the vault, never kept anywhere else (laptop or `--tls` only) |
 | `stop` | `task_id` | the Stop button. It works at any moment; a running step finishes first. |
 | `resume` | `task_id`, `after` | after a reconnect: the server resends every message with `seq > after` |
 

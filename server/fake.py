@@ -1,44 +1,23 @@
 """The fake runner: plays a believable task with made-up screenshots, for building the app without a browser or model.
 
 Every task asks a question, shows progress with screenshots, asks for one approval, then finishes. "fail" in the
-task ends it with a retryable error, "quick" skips the question and the approval, Reject ends with "not_approved",
-and stop works at any moment. HARNESS_FAKE_DELAY: seconds between steps (default 0.8).
+task ends it with a retryable error, "quick" skips the question and the approval, "log in" first shows a login card
+(nothing is saved), Reject ends with "not_approved", and stop works at any moment. HARNESS_FAKE_DELAY (default 0.8 s).
 """
-import io
 import os
 import queue
 import threading
 
-from PIL import Image, ImageDraw
-
 from server import contract
 from server.legs import handoff
-from server.runner import jpeg
+from server.fake_screens import frame
 from specialists.router import Leg, route
 
 PRESETS = [{"id": i, "app": "jobs", "task": t, "start_url": "", "scripted": True, "note": n} for i, t, n in (  # for the dev console
     ("fake_full", "Search React jobs on jobs.example.com", "a question, then an approval, then a result"),
     ("fake_quick", "quick search for Python jobs", "no question, no approval"),
+    ("fake_login", "Log in to jobs.example.com and search React jobs", "a login card first"),
     ("fake_fail", "quick search that will fail", "ends with a retryable error"))]
-
-
-def frame(title: str, lines: list[str], step: int) -> str:
-    """A fake browser screenshot: address bar, a heading, a few lines, a highlighted box."""
-    image = Image.new("RGB", (720, 450), (246, 247, 249))
-    pen = ImageDraw.Draw(image)
-    pen.rectangle([0, 0, 720, 36], fill=(29, 35, 48))
-    pen.rounded_rectangle([12, 7, 600, 29], 8, fill=(58, 66, 82))
-    pen.text((24, 12), "https://jobs.example.com/search", fill=(220, 226, 236))
-    pen.text((24, 56), title, fill=(29, 35, 48))
-    for i, line in enumerate(lines):
-        y = 96 + i * 44
-        pen.rounded_rectangle([24, y, 696, y + 34], 6, fill=(255, 255, 255), outline=(227, 230, 234))
-        pen.text((36, y + 11), line, fill=(60, 66, 80))
-    highlight = 96 + (step % max(1, len(lines))) * 44
-    pen.rounded_rectangle([22, highlight - 2, 698, highlight + 36], 7, outline=(232, 93, 63), width=3)
-    out = io.BytesIO()
-    image.save(out, "PNG")
-    return jpeg(out.getvalue())
 
 
 class FakeRunner:
@@ -69,7 +48,7 @@ class FakeRunner:
         given = msg.get("approval_id") or msg.get("question_id")
         if state["pending"].get("kind") != wanted or state["pending"].get("id") != given:
             return f"Nothing is waiting for that {wanted} now."
-        state["inbox"].put(msg)
+        state["inbox"].put({"type": "answer", "text": "saved"} if msg["type"] == "login" else msg)  # fake: nothing kept
         return None
 
     def close(self) -> None:
@@ -82,15 +61,18 @@ class FakeRunner:
     def _send(self, task_id: str, kind: str, **data) -> None:
         self.hub.publish(contract.message(kind, task_id, **data))
 
-    def _pause(self, state) -> bool:
-        """Wait between steps; False when the task was stopped meanwhile."""
+    def _pause(self, state) -> bool:  # wait between steps; False when the task was stopped meanwhile
         return not state["stopped"].wait(self.delay)
 
     def _wait(self, state, kind: str, ident: str):
         state["pending"] = {"kind": kind, "id": ident}
-        msg = state["inbox"].get()
-        state["pending"] = {}
+        msg, state["pending"] = state["inbox"].get(), {}
         return msg
+
+    def _ask(self, tid: str, state, ident: str, text: str, **card) -> dict | None:  # None: stopped while waiting
+        self._send(tid, "question", id=ident, text=text, **card)
+        msg = self._wait(state, "question", ident)
+        return None if msg["type"] == "stop" else msg
 
     def _run(self, record, state) -> None:
         try:
@@ -117,10 +99,14 @@ class FakeRunner:
             jobs = "\n".join(f"React Developer #{i} - Acme Ltd" for i in range(n, n + 3))
             return self._send(tid, "done", result=jobs, verified=False) if self._pause(state) else self._stop(tid)
         city = "Dhaka"
+        if "log in" in words:  # a login card; the fake keeps nothing
+            if not (msg := self._ask(tid, state, "q0", "Please log in to jobs.example.com in the browser, then reply done.",
+                                     login={"host": "jobs.example.com", "user": "JOBS_USER", "password": "JOBS_PASSWORD"})):
+                return self._stop(tid)
+            self._send(tid, "status", text="Saved your login for jobs.example.com in the vault. Signing in."
+                       if msg["text"] == "saved" else "Signing in to jobs.example.com")
         if "quick" not in words:
-            self._send(tid, "question", id="q1", text="Which city should I search in?")
-            msg = self._wait(state, "question", "q1")
-            if msg["type"] == "stop":
+            if not (msg := self._ask(tid, state, "q1", "Which city should I search in?")):
                 return self._stop(tid)
             city = msg["text"].strip() or city
             self._send(tid, "status", text=f"Choosing '{city}'")

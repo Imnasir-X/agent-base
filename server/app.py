@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 
 import vault_store
 from social.review import SAMPLE_WEEK
-from server import vault_api
+from server import login_card, vault_api
 from server.ws import handle, pump
 
 
@@ -138,7 +138,7 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
         sender = asyncio.create_task(pump(ws, outbox))
         try:
             while True:
-                await handle(await ws.receive_json(), outbox, hub, runner, feed, watches)
+                await handle(await ws.receive_json(), outbox, hub, runner, feed, watches, login_card.secure(ws))
         except (WebSocketDisconnect, RuntimeError):
             pass
         finally:

@@ -4,7 +4,7 @@ import asyncio
 from fastapi import WebSocket
 from pydantic import ValidationError
 
-from server import contract
+from server import contract, login_card
 
 
 async def pump(ws: WebSocket, outbox: asyncio.Queue) -> None:
@@ -17,7 +17,7 @@ def notice(text: str, task_id: str | None, ok: bool = False, **extra) -> dict:
     return {"type": "notice", "ok": ok, "text": text, "task_id": task_id, **extra}
 
 
-async def handle(raw, outbox: asyncio.Queue, hub, runner, feed=None, watches=None) -> None:
+async def handle(raw, outbox: asyncio.Queue, hub, runner, feed=None, watches=None, secure: bool = True) -> None:
     try:
         msg = contract.INBOUND.validate_python(raw).model_dump()
     except ValidationError as exc:
@@ -42,6 +42,8 @@ async def handle(raw, outbox: asyncio.Queue, hub, runner, feed=None, watches=Non
         return await asyncio.to_thread(runner.submit, record)
     if not hub.get(msg["task_id"]):
         return outbox.put_nowait(notice("No such task.", msg["task_id"]))
+    if msg["type"] == "login" and not secure:  # a password must not cross the Wi-Fi in plain text
+        return outbox.put_nowait(notice(login_card.REFUSED, msg["task_id"]))
     if msg["type"] == "resume":
         for old in hub.since(msg["task_id"], msg["after"]):
             outbox.put_nowait(old)
