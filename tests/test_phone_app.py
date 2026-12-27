@@ -234,7 +234,7 @@ def test_a_login_page_shows_a_login_card_in_the_chat(browser, site):  # noqa: F8
         assert errors == []
 
 
-def test_the_timeline_shows_each_step_and_the_receipt_shows_the_proof(browser, site):  # noqa: F811
+def test_a_task_shows_the_live_window_while_it_runs_and_a_receipt_when_done(browser, site):  # noqa: F811
     import os
     from server import contract
     from server.fake_screens import frame
@@ -243,8 +243,6 @@ def test_the_timeline_shows_each_step_and_the_receipt_shows_the_proof(browser, s
         record = hub.create("Reply to Karim's invoice email")
         say = lambda kind, **data: hub.publish(contract.message(kind, record.id, **data))  # noqa: E731
         shot = lambda n: say("screenshot", image=frame("Inbox", [f"Invoice INV-2291 ({n})", "Reply", "Send"], n % 3))  # noqa: E731
-        goals = ["Open the email", "Write the reply", "Send it"]
-        say("plan", steps=[{"goal": g, "status": s} for g, s in zip(goals, ("done", "active", "todo"))])
         shot(0)
         for n, text in enumerate(("Opening the inbox", "Clicking 'Invoice INV-2291'", "Typing the reply"), 1):
             say("status", text=text)
@@ -258,36 +256,28 @@ def test_the_timeline_shows_each_step_and_the_receipt_shows_the_proof(browser, s
         tab.click("[data-tab=chat]") if width < 900 else tab.locator(".pulse .pc.hot").click()
         turn = tab.locator("#t-" + record.id)
         turn.locator(".need .go").wait_for()
-        assert "Step 2 of 3" in turn.locator(".planbar").inner_text() and "Write the reply" in turn.locator(".planbar").inner_text()
-        steps = turn.locator(".trail .st")
-        assert steps.count() == 3 and "wait" in steps.last.get_attribute("class")  # the step that waits on you
+        assert turn.locator(".browser").count() == 1  # the live window shows what it is doing: no list of steps
+        assert "Step" not in turn.inner_text() and "Opening the inbox" not in turn.inner_text()
         assert turn.locator(".need .hold").inner_text() == "Nothing happens until you approve."
-        if os.environ.get("SAVE_UI_SHOTS"):
-            turn.locator(".planbar").scroll_into_view_if_needed()
-            tab.wait_for_timeout(400)  # the tab pill's transition
-            tab.screenshot(path=f"docs/ui/{name}_timeline.jpg", quality=82, type="jpeg")
         turn.locator(".need .go").click()
         turn.locator("[data-approval=a1] .decided").wait_for()
         assert "Approved" in turn.locator("[data-approval=a1]").inner_text()
         say("status", text="Clicking 'Send'")
         shot(4)
-        say("plan", steps=[{"goal": g, "status": "done"} for g in goals])
         say("done", result="Replied to Karim: payment goes out on Monday.", verified=True)
         receipt = turn.locator("[data-receipt]")
         receipt.wait_for()
         text = receipt.inner_text()
         assert "Checked on the page" in text and "Send" in text and "karim@supplier.example.com" in text
+        assert "step" not in text.lower()
         assert receipt.locator("figure").all_inner_texts()[0].startswith("Before") and receipt.locator("figure").count() == 2
-        assert turn.locator(".trail").count() == 0 and "4 steps" in receipt.locator(".rfoot").inner_text()  # finished: folded
-        receipt.get_by_role("button", name="See the steps").click()
-        assert receipt.locator(".trail .st").count() == 4
         if os.environ.get("SAVE_UI_SHOTS"):
             receipt.scroll_into_view_if_needed()
             tab.wait_for_timeout(3300)  # the toast ("not running": this test has no runner) goes
             tab.screenshot(path=f"docs/ui/{name}_receipt.jpg", quality=82, type="jpeg")
-        receipt.locator(".trail .st").nth(1).click()  # that moment, not the live page
+        receipt.locator("figure").first.click()  # the page before, not the live one
         tab.locator("#viewer.on").wait_for()
-        assert "Clicking 'Invoice INV-2291'" in tab.inner_text("#viewerBar")
+        assert "Before" in tab.inner_text("#viewerBar")
         tab.click("#closeViewer")
         context.close()
         assert errors == []

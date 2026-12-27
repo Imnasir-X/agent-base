@@ -258,34 +258,6 @@
   .empty h3 { color: var(--text); font-size: 22px; font-weight: 600; letter-spacing: -.015em; margin: 0 0 8px; }
   .empty .mark { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; margin: 0 auto 16px; background: var(--s3); color: var(--text); }
 
-  /* the timeline: each thing the agent did, with the page right after it; tap one to see that moment */
-  .planbar { align-self: stretch; padding: 12px 14px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); }
-  .planbar .segs { display: flex; gap: 4px; }
-  .planbar .segs i { flex: 1; height: 4px; border-radius: 4px; background: var(--s3); }
-  .planbar .segs i.done { background: var(--ok); } .planbar .segs i.failed { background: var(--bad); }
-  .planbar .segs i.active { background: #7aa7ff; animation: pulse 1.4s infinite; }
-  .planbar .pl { margin-top: 8px; font-size: 13.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .planbar .pl b { color: var(--text); font-weight: 600; }
-  .trail { align-self: stretch; margin: 0 2px; }
-  .trail ol { list-style: none; margin: 0; padding: 0; position: relative; }
-  .trail ol::before { content: ""; position: absolute; left: 10px; top: 20px; bottom: 20px; width: 2px; border-radius: 2px; background: var(--line-2); }
-  .trail .st { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0; }
-  .trail .st.has { cursor: zoom-in; }
-  .trail .mk { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--bg-b); color: var(--text-2); z-index: 1;
-    border: 2px solid var(--line-2); }
-  .trail .mk svg { width: 12px; height: 12px; stroke-width: 2.6; }
-  .trail .done .mk { border-color: color-mix(in srgb, var(--ok) 55%, transparent); color: var(--ok); }
-  .trail .now .mk { border-color: #7aa7ff; background: #7aa7ff; animation: ring 1.6s infinite; }
-  .trail .wait .mk { border-color: var(--warn); color: var(--warn); }
-  .trail .bad .mk { border-color: color-mix(in srgb, var(--bad) 60%, transparent); color: var(--bad); }
-  .trail .tx { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .trail .done .tx { color: var(--text-2); } .trail .now .tx, .trail .wait .tx { font-weight: 600; }
-  .trail .tm { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; flex: none; }
-  .trail .th { width: 46px; height: 30px; border-radius: 7px; object-fit: cover; object-position: top; border: 1px solid var(--line-2); flex: none; background: #fff; }
-  .trail .more { font-size: 13px; font-weight: 600; color: var(--text-2); padding: 2px 0 6px 32px; }
-  .trail .more:hover { color: var(--text); }
-  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(122, 167, 255, .55); } 100% { box-shadow: 0 0 0 9px rgba(122, 167, 255, 0); } }
-
   /* the receipt: what was done, when, and the proof; never just "Done." */
   .receipt { align-self: stretch; border-radius: 22px; padding: 16px; background: var(--s1); border: 1px solid var(--line); }
   .receipt .rhead { display: flex; align-items: center; gap: 10px; }
@@ -306,8 +278,6 @@
   .receipt figure { margin: 0; cursor: zoom-in; }
   .receipt figure img { display: block; width: 100%; height: 96px; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .receipt figcaption { font-size: 12px; color: var(--text-3); margin-top: 4px; }
-  .receipt .rfoot { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: 12.5px; color: var(--text-3); }
-  .receipt .rfoot .grow { flex: 1; }
 
   /* Projects */
   .group { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 18px 4px 8px; }
@@ -626,14 +596,12 @@ function reviewCard(r) {
     el("p", { class: "finding" + (r.reach ? "" : " none") }, r.finding),
     r.nudge ? el("div", { class: "nudge" }, icon("spark", "s"), r.nudge) : null);
 }
-const planOf = (msgs) => msgs.filter((m) => m.type === "plan").pop();
 function runCard(t) {
-  const shots = shotsOf(t), card = activeCard(t), who = ordered(t).filter((m) => m.type === "handoff").pop(), plan = planOf(ordered(t));
-  const at = plan ? plan.steps.findIndex((s) => s.status === "active") : -1;
+  const shots = shotsOf(t), card = activeCard(t), who = ordered(t).filter((m) => m.type === "handoff").pop();
   const state = card && card.type === "approval" ? el("div", { class: "s need-you" }, icon("tri", "s"), "Needs your OK")
     : card ? el("div", { class: "s need-you" }, icon("info", "s"), card.login ? "Needs your login" : "Waiting for your answer")
     : el("div", { class: "s" }, el("span", { class: "live-dot" }), lastStatus(t) || "Starting…");
-  const where = [who ? who.label + (who.legs > 1 ? " · " + who.leg + " of " + who.legs : "") : "", at >= 0 ? `Step ${at + 1} of ${plan.steps.length}` : ""].filter(Boolean);
+  const where = who ? [who.label + (who.legs > 1 ? " · " + who.leg + " of " + who.legs : "")] : [];
   return el("div", { class: "card glass run", onclick: () => openTask(t.id) },
     shots.length ? el("img", { src: img(shots[shots.length - 1].image), alt: "" }) : el("div", { class: "ph" }),
     el("div", { style: "min-width:0;flex:1" }, el("div", { class: "t" }, clean(t.task)), state,
@@ -757,59 +725,16 @@ function handoffChip(h, t) {
     el("span", {}, el("b", {}, "From the " + note.source + " specialist: "), note.found ? "“" + note.found + "”" : note.done)));
   return out;
 }
-// ---- the timeline: each status line with the page right after it, and the planner's steps when there is a plan ----
-const openTrails = new Set();  // legs whose every step is shown
 const clock = (ts) => new Date(ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-const took = (s) => s < 60 ? Math.max(1, Math.round(s)) + " s" : s < 3600 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h";
-function trailOf(msgs) {
-  const out = [];
-  for (const m of msgs) {
-    if (m.type === "status" && m.text !== "Queued") out.push({ m, shot: null });
-    else if (m.type === "screenshot" && m.image && out.length) out[out.length - 1].shot = m;  // the last page before the next step
-  }
-  return out;
-}
-function planBar(msgs) {
-  const p = planOf(msgs); if (!p) return null;
-  const steps = p.steps, n = steps.length, at = steps.findIndex((s) => s.status === "active"), done = steps.filter((s) => s.status === "done").length;
-  return el("div", { class: "planbar", "data-plan": `${at + 1}/${n}`, title: steps.map((s, i) => `${i + 1}. ${s.goal}`).join("\n") },
-    el("div", { class: "segs" }, ...steps.map((s) => el("i", { class: s.status }))),
-    el("div", { class: "pl" }, at >= 0 ? [el("b", {}, `Step ${at + 1} of ${n}`), " · " + steps[at].goal] : el("b", {}, done === n ? `All ${n} steps done` : `${done} of ${n} steps done`)));
-}
-function trail(t, leg, current, finished) {
-  const steps = trailOf(leg.msgs), key = t.id + ":" + (leg.h ? leg.h.seq : 0);
-  if (!steps.length) return null;
-  const all = openTrails.has(key), running = current && live(t), card = current && activeCard(t);
-  if (finished) return null;  // a finished leg: its steps open inside its receipt
-  const shown = all ? steps : running ? steps.slice(-3) : [], hidden = steps.length - shown.length;
-  const toggle = () => { if (all) openTrails.delete(key); else openTrails.add(key); render(); };
-  const rows = shown.map((s) => {
-    const n = steps.indexOf(s), end = n === steps.length - 1;
-    const state = end && card ? "wait" : end && running ? "now" : /^(Refused|Skipped)/.test(s.m.text) ? "bad" : "done";
-    return el("li", { class: "st " + state + (s.shot ? " has" : ""), "data-step": n, onclick: s.shot ? () => zoom(t, s.shot, s.m.text) : null },
-      el("span", { class: "mk" }, state === "done" ? icon("check") : state === "wait" ? icon("tri") : state === "bad" ? icon("close") : null),
-      el("span", { class: "tx", title: s.m.text }, s.m.text), el("span", { class: "tm" }, clock(s.m.ts)),
-      s.shot ? el("img", { class: "th", src: img(s.shot.image), alt: "" }) : null);
-  });
-  return el("div", { class: "trail", "data-trail": key },
-    all ? null : hidden ? el("button", { class: "more", onclick: toggle }, running ? `${hidden} earlier step${hidden > 1 ? "s" : ""}` : `See all ${steps.length} steps`) : null,
-    rows.length ? el("ol", {}, ...rows) : null,
-    all ? el("button", { class: "more", onclick: toggle }, "Show fewer steps") : null);
-}
 // the end of a task: what it found, what it did with your OK and when, the proof, and the page before and after
 function receipt(t, m, leg) {
-  const all = ordered(t), shots = shotsOf(t), steps = trailOf(leg.msgs), key = t.id + ":" + (leg.h ? leg.h.seq : 0);
+  const all = ordered(t), shots = shotsOf(t);
   const next = (a) => all.find((x) => x.type === "status" && x.seq > a.seq);
   const did = all.filter((a) => { if (a.type !== "approval" || a.mandate) return false;
     const d = decisions[t.id + ":" + a.id]; return d === "approve" || (!d && next(a) && !/^Skipped/.test(next(a).text)); });
   const office = leg.h && leg.h.specialist === "office", bad = !m.verified && m.checks && m.checks.length;
   const before = shots.length > 1 ? shots[0] : null, after = shots[shots.length - 1];
   const fig = (label, shot) => el("figure", { onclick: () => zoom(t, shot, label) }, el("img", { src: img(shot.image), alt: label + ": the page" }), el("figcaption", {}, label + " · " + clock(shot.ts)));
-  const open = openTrails.has(key);
-  const list = open ? el("div", { class: "trail", "data-trail": key, style: "margin:12px 0 0" }, el("ol", {}, ...steps.map((s, n) =>
-    el("li", { class: "st " + (/^(Refused|Skipped)/.test(s.m.text) ? "bad" : "done") + (s.shot ? " has" : ""), "data-step": n, onclick: s.shot ? () => zoom(t, s.shot, s.m.text) : null },
-      el("span", { class: "mk" }, icon(/^(Refused|Skipped)/.test(s.m.text) ? "close" : "check")), el("span", { class: "tx", title: s.m.text }, s.m.text),
-      el("span", { class: "tm" }, clock(s.m.ts)), s.shot ? el("img", { class: "th", src: img(s.shot.image), alt: "" }) : null)))) : null;
   return el("div", { class: "receipt", "data-receipt": t.id },
     el("div", { class: "rhead" }, el("span", { class: "seal " + (m.verified ? "ok" : bad ? "bad" : "") }, icon(bad ? "tri" : "check", "s")),
       el("b", {}, bad ? "Done, but a check failed" : "Done"), el("span", { class: "tm" }, clock(m.ts))),
@@ -818,10 +743,7 @@ function receipt(t, m, leg) {
       el("span", { class: "tx" }, el("b", {}, a.action || "Approved"), " " + Object.values(a.fields || {}).join(" · ")), el("span", { class: "tm" }, clock((next(a) || a).ts)))),
     m.verified ? el("div", { class: "proof ok" }, icon("check", "s"), office ? "Checked in the file" : "Checked on the page")
       : bad ? el("div", { class: "proof bad" }, icon("tri", "s"), m.checks.join("; ")) : el("div", { class: "proof no" }, icon("info", "s"), "Not checked: have a look before you rely on it"),
-    after ? el("div", { class: "ba", style: before ? null : "grid-template-columns:1fr" }, before ? fig("Before", before) : null, fig(before ? "After" : "The page at the end", after)) : null,
-    el("div", { class: "rfoot" }, el("span", { class: "grow" }, [steps.length ? `${steps.length} step${steps.length === 1 ? "" : "s"}` : "", t.created ? took(m.ts - t.created) : ""].filter(Boolean).join(" · ")),
-      steps.length ? el("button", { class: "link", onclick: () => { if (open) openTrails.delete(key); else openTrails.add(key); render(); } }, open ? "Hide the steps" : "See the steps") : null),
-    list);
+    after ? el("div", { class: "ba", style: before ? null : "grid-template-columns:1fr" }, before ? fig("Before", before) : null, fig(before ? "After" : "The page at the end", after)) : null);
 }
 function turn(t) {
   const active = activeCard(t), legs = legsOf(t), last = legs.length - 1;
@@ -832,9 +754,6 @@ function turn(t) {
     const shots = leg.msgs.filter((m) => m.type === "screenshot" && m.image);
     const browser = browserCard(t, shots, i === last, leg.h && leg.h.specialist);
     if (browser) nodes.push(browser);
-    const plan = planBar(leg.msgs), steps = trail(t, leg, i === last, leg.msgs.some((m) => m.type === "done"));
-    if (plan) nodes.push(plan);
-    if (steps) nodes.push(steps);
     for (const m of leg.msgs) {
       if (m.type === "approval") nodes.push(approvalCard(t, m, active === m));
       else if (m.type === "question" && m.login) nodes.push(loginCard(t, m, active === m || !!sentAnswers[t.id + ":" + m.id]));

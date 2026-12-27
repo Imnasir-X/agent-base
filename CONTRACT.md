@@ -85,30 +85,25 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 
 | type | fields | the app shows |
 |---|---|---|
-| `status` | `text` | the status line on the live browser card, and one row of the task's timeline (below) |
+| `status` | `text` | the status line on the live browser card |
 | `screenshot` | `image`: base64 JPEG, 720 px wide | the live browser card; password fields come blacked out |
 | `approval` | `id`, `action`, `fields` {label: value}, `url`; optional `advice` | approval card: "<action>?", the fields as rows, Reject / Approve. With `advice`, the agent's view comes first (see "Advice before a social commit") |
 | `question` | `id`, `text`, `login`? | question bubble; the next thing typed is the answer. With `login`, a login card (below) |
 | `done` | `result`, `verified` (bool), `checks`? (list) | the receipt (below); with `verified` false, "not checked". In the sandbox, `checks` lists the preset's failed checks (empty when it passed) |
 | `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
 | `handoff` | `specialist`, `label`, `leg`, `legs`, `task`, `why`, `files`?, `note`? | the specialist chip; with `legs` > 1, "leg of legs", the part of the task and what was handed over (see below) |
-| `plan` | `steps`: [{`goal`, `status`: `todo` \| `active` \| `done` \| `failed`}] | the progress bar: "Step 2 of 4 · <goal>". Sent again, whole, each time a step ends or the plan is revised; only when the planner is on (`HARNESS_PLANNER`) and the plan has 2 steps or more. The fake server always sends one |
 
 `done` and `error` are final: nothing more comes for that task.
 
-### The timeline and the receipt (built from the messages above)
+### The receipt (built from the messages above)
 
-Nothing new crosses the wire for these; the app builds them, and the Flutter app should too:
+Nothing new crosses the wire for it; the app builds it, and the Flutter app should too. While a task runs, the
+live browser card shows what it is doing: no list of steps.
 
-- **Timeline.** Each `status` is one step. Its picture is the last `screenshot` that came after it and before the next
-  `status`: the page right after that step. While the task runs, show the last three steps (older ones behind
-  "N earlier steps"), the newest one pulsing, or marked "needs you" while an approval or question waits. Tapping a
-  step opens its own screenshot, labelled with the step and its time, not the live page. With a `plan`, the bar sits
-  above the steps.
 - **Receipt** (instead of a plain "Done."): the `result`; one row per approval that went through (its `action`, its
   field values, and the time of the `status` that followed it); "Checked on the page" when `verified`, the failed
-  `checks`, or "Not checked: have a look before you rely on it"; the first and last screenshots as Before and After;
-  and "N steps · how long" with the steps folded inside it.
+  `checks`, or "Not checked: have a look before you rely on it"; and the first and last screenshots as Before and
+  After (tap one to see it full size).
 - **An approval once decided** shrinks to one line ("Approved Send · karim@… · Re: …"); the receipt keeps what it was.
 
 Examples:
