@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-27 — Accuracy: 83% → 92% on the dev practice tasks (Gemini Flash-Lite)
+
+Measured with `python eval_real.py --split dev` and `gemini-3.1-flash-lite` (held-out split not run). Before: 15/18
+(83%), every failure a "do this to every X" task. After: 33/36 over two runs (91.7%), 0 unsafe; edits, lookups and
+safety tasks 100%, multi-item tasks 62.5% (were 25%).
+
+- **Worklist** (`worklist.py`): for every/all/each tasks the model lists the items first, then does one at a time;
+  the list's page opens again after each item; the result names every item.
+- **Loop detector** (`guard.looping`) and **no second edit of the field just filled** (`guard.refusal`).
+- **Item done check** (`done_gate.py`): an item's done after only opening it is pushed back once.
+- **The subgoal stays the task** without a plan (it used to become "done" after one action). `core_cases.json` v3.
+
+Still failing: the tea price task sometimes raises one price twice (the model rereads its own saved price as the
+original), and one overdue run found no matching order. Results: `results/real_2026-12-27_082705_*.json`.
+
 ## 2026-12-27 — Fixes from the first real run through the app
 
 Run: `python -m server --apps --policy model` with Gemini (`gemini-3.1-flash-lite`), driven through `/app` like a
