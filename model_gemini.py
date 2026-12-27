@@ -46,6 +46,8 @@ def _prompt(observation, state) -> str:
         "plan": hints.get("plan", []),
         "current_step": hints.get("step"),
         "page_state": [name for name, on in (getattr(observation, "state", None) or {}).items() if on],
+        "answers": [{"question": (rec.get("params") or {}).get("question"), "answer": (rec.get("params") or {}).get("answer")}
+                    for rec in state.completed if rec.get("type") == "ask_user" and "answer" in (rec.get("params") or {})],
         "saved_logins": vault.names_for((urlparse(getattr(observation, "url", "") or "").hostname or "").lower()),
     }
     elements = [
@@ -61,7 +63,10 @@ def _prompt(observation, state) -> str:
         "Return exactly one next action, for current_step when there is one. Use an element id from the list. "
         "Do not repeat last_failure. "
         "If requires_approval is true, return approval_needed instead of click_element. "
-        "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, done, approval_needed, fill_secret. "
+        "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, done, approval_needed, fill_secret, ask_user. "
+        "If the task needs something only the person knows (what a message should say, which option to pick, a missing "
+        "detail), return ask_user with params {\"question\": ...}; never guess it, and never put a question in done. "
+        "The person's replies are in answers: use them exactly as given. "
         "For a username or password field, use fill_secret with params {\"id\": ..., \"secret_name\": ...} and a name "
         "from saved_logins; never type a password yourself. "
         "When the task asks a question, finish with done and params {\"answer\": ...}. "

@@ -42,6 +42,13 @@ class TestSchema(unittest.TestCase):
             with self.assertRaises(InvalidAction, msg=str(raw)):
                 validate(raw)
 
+    def test_the_type_written_as_the_key_is_read(self):  # what a small model returned in a real run
+        self.assertEqual(validate({"done": {"answer": "8 unread"}}), Action("done", {"answer": "8 unread"}))
+        self.assertEqual(validate({"click": {"id": 3}}).type, "click_element")
+        for bad in ({"done": "8"}, {"nope": {}}, {"done": {}, "extra": 1}, {"click_element": {}}):
+            with self.assertRaises(InvalidAction):
+                validate(bad)
+
     def test_registered_extension_passes(self):
         from vault import install
         install()

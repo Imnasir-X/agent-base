@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-27 — Fixes from the first real run through the app
+
+Run: `python -m server --apps --policy model` with Gemini (`gemini-3.1-flash-lite`), driven through `/app` like a
+person. Three tasks, all three done and checked on the page after these fixes: reply to Karim (asks what to say,
+shows the email, sends after Approve), mark order #1007 shipped (after Approve), and count the unread emails.
+
+- **The model could not ask you anything.** The Gemini prompt never listed `ask_user`, so on "Ask me what the reply
+  should say" it put its question in `done` and the task ended. It may now ask, is told never to guess what only you
+  know, and sees every answer you gave (`answers`), not only while it is among the last three actions.
+- **An action in the wrong shape stopped the task.** A small model returned `{"done": {"answer": ...}}` instead of
+  `{"type": "done", "params": {...}}`; the harness now reads that shape (`action_schema.validate`). Anything else
+  malformed is still refused.
+- Note: `gemini-3.5-flash-lite`'s free daily quota was used up; the free per-minute limit can also make one step
+  wait up to about two minutes while the harness retries.
+
 ## 2026-12-26 — A receipt, cards you can tell apart, and a clearer Home
 
 - **A receipt instead of "Done."** What it found, each step you approved and when ("Send · karim@… · 2:14 PM"), the

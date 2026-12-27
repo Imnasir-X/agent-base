@@ -118,6 +118,16 @@ def test_the_model_is_told_which_saved_logins_fit_this_site(server):
     assert "fill_secret" in prompt
 
 
+def test_the_model_may_ask_and_sees_every_answer():  # a real run: without ask_user it put its question in done
+    observation = SimpleNamespace(url="http://127.0.0.1/mail", elements=[], text="", state={}, hints={})
+    asked = [{"type": "ask_user", "params": {"question": "What should the reply say?", "answer": "Payment goes out Monday."}}]
+    filler = [{"type": "click_element", "params": {"id": i}} for i in range(5)]  # pushed out of last_3_actions
+    state = SimpleNamespace(task="Reply to Karim", subgoal="", completed=asked + filler, last_failure=None, hints={})
+    prompt = model_gemini._prompt(observation, state)
+    assert "ask_user" in prompt and "never put a question in done" in prompt
+    assert '"answers": [{"question": "What should the reply say?", "answer": "Payment goes out Monday."}]' in prompt
+
+
 def test_the_status_line_hides_a_code_you_gave_the_agent(tmp_path):
     hub = Hub(tmp_path)
     record = hub.create("Log in to the shop")

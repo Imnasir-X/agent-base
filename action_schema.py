@@ -123,6 +123,8 @@ def validate(raw) -> Action:
         kind = str(raw["type"])
         nested = isinstance(raw.get("params"), dict) and set(raw) <= {"type", "params"}
         params = dict(raw["params"]) if nested else {k: v for k, v in raw.items() if k != "type"}
+    elif isinstance(raw, dict) and len(raw) == 1 and ALIASES.get(*raw, *raw) in KNOWN and isinstance(next(iter(raw.values())), dict):
+        kind, params = next(iter(raw)), dict(next(iter(raw.values())))  # {"done": {...}}: small models put the type as the key
     else:
         raise InvalidAction(f"not an action: {str(raw)[:120]}")
     kind = ALIASES.get(kind, kind)
