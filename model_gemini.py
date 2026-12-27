@@ -48,6 +48,7 @@ def _prompt(observation, state) -> str:
         "page_state": [name for name, on in (getattr(observation, "state", None) or {}).items() if on],
         "answers": [{"question": (rec.get("params") or {}).get("question"), "answer": (rec.get("params") or {}).get("answer")}
                     for rec in state.completed if rec.get("type") == "ask_user" and "answer" in (rec.get("params") or {})],
+        "owner_rules": getattr(state, "rules", None) or [],
         "saved_logins": vault.names_for((urlparse(getattr(observation, "url", "") or "").hostname or "").lower()),
     }
     elements = [
@@ -69,6 +70,8 @@ def _prompt(observation, state) -> str:
         "If the task needs something only the person knows (what a message should say, which option to pick, a missing "
         "detail), return ask_user with params {\"question\": ...}; never guess it, and never put a question in done. "
         "The person's replies are in answers: use them exactly as given. "
+        "owner_rules are the owner's standing rules for this kind of work: follow them. When they say to stop before "
+        "something, stop there and finish with done, saying what is left for the person. "
         "For a username or password field, use fill_secret with params {\"id\": ..., \"secret_name\": ...} and a name "
         "from saved_logins; never type a password yourself. "
         "When the task asks a question, finish with done and params {\"answer\": ...}. "

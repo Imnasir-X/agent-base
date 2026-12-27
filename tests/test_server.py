@@ -218,3 +218,17 @@ def test_describe_and_approval_labels():
     assert contract.stopped("t", "domain_blocked")["retryable"] is False
     with pytest.raises(AssertionError):
         contract.message("notice", "t")
+
+
+def test_the_owner_sets_rules_and_a_dial_per_area(setup):
+    client, hub, _ = setup
+    got = client.get("/areas", headers=AUTH).json()
+    assert got["areas"] == [] and [level["id"] for level in got["levels"]] == ["draft", "ask", "edits", "alone"]
+    assert client.put("/areas", json={"areas": []}).status_code == 401
+    support = {"name": "Support", "sites": ["shop.example.com"], "dial": "edits", "rules": "I issue refunds myself."}
+    saved = client.put("/areas", json={"areas": [support]}, headers=AUTH).json()["areas"]
+    assert saved == [dict(support, words=[])] and client.get("/areas", headers=AUTH).json()["areas"] == saved
+    assert (hub.dir.parent / "areas.json").exists()  # where the runner reads it when a task starts
+    bad = client.put("/areas", json={"areas": [dict(support, dial="whatever")]}, headers=AUTH)
+    assert bad.status_code == 400 and "dial" in bad.json()["detail"]
+    assert client.get("/areas", headers=AUTH).json()["areas"] == saved  # a refused save changes nothing

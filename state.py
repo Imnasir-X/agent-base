@@ -36,6 +36,7 @@ class TaskState:
     batch: bool = False  # the task changes every/all/each of something: run it item by item (worklist.py)
     worklist: list | None = None  # [{item, status: todo|done, at: the list's url}] once the policy listed the items
     visited: list = field(default_factory=list)  # the page url of the last turns (guard.looping)
+    rules: list = field(default_factory=list)  # [{area, dial, rules}]: the owner's words for this work (areas.py)
 
     @classmethod
     def new(cls, task: str, model_name: str = "") -> "TaskState":

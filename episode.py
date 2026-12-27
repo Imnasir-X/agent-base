@@ -67,9 +67,10 @@ class Episode:
 
 
 def start(state: TaskState, settings: Settings | None = None, log: EventLog | None = None,
-          mirror: bool = True, mandate: list | None = None) -> Episode:
+          mirror: bool = True, mandate: list | None = None, rules: list | None = None) -> Episode:
     """A new episode from a caller's TaskState. With mirror, that object tracks the episode's state.
-    mandate: dictated commits the person already confirmed (mandate.parse), bound to their exact text."""
+    mandate: dictated commits the person already confirmed (mandate.parse), bound to their exact text.
+    rules: the owner's rules and dial for the task's areas (areas.brief), shown to the policy every turn."""
     begin = replace(state, status=CREATED, stop_reason=None, proposed=[])
     episode = Episode(begin, log or EventLog(), settings or Settings())
     if mirror:
@@ -77,6 +78,8 @@ def start(state: TaskState, settings: Settings | None = None, log: EventLog | No
         copy_into(state, episode.state)
     if mandate:
         episode.emit("mandate", items=mandate)
+    if rules:
+        episode.emit("rules", areas=rules)
     return episode
 
 

@@ -354,3 +354,42 @@ def test_money_and_deletes_are_approved_with_a_slide_not_a_tap(browser, site):  
     assert "Approved" in second.inner_text()
     assert not errors
     context.close()
+
+
+def test_rules_and_trust_per_area(browser, site):  # noqa: F811
+    import json
+    import os
+    hub = site[1]
+    path = hub.dir.parent / "areas.json"
+    path.unlink(missing_ok=True)
+    context, tab, errors = _open(browser, site, 412, 880)
+    tab.click("#me")
+    tab.get_by_text("Rules and trust").click()
+    tab.get_by_role("button", name="Support", exact=True).click()
+    card = tab.locator("[data-area='0']")
+    assert card.locator("input").first.input_value() == "Support"
+    assert card.locator(".dial button.on").inner_text() == "Ask every time"  # a new area starts careful
+    card.locator("input").nth(1).fill("127.0.0.1/shop, shop.example.com")
+    card.locator("[data-level=edits]").click()
+    card = tab.locator("[data-area='0']")  # a tap redraws the sheet
+    assert card.locator(".dial button.on").inner_text() == "Changes alone"
+    assert card.locator(".told").inner_text() == "Changes inside these sites run on their own. Sends, payments and deletes wait for your OK."
+    assert card.locator("input").nth(1).input_value() == "127.0.0.1/shop, shop.example.com"  # typed text survives the redraw
+    assert "always ask, whatever the dial says" in tab.locator(".floor").inner_text()
+    if os.environ.get("SAVE_UI_SHOTS"):
+        tab.wait_for_timeout(300)
+        tab.screenshot(path="docs/ui/phone_17_areas.jpg", quality=82, type="jpeg")
+    tab.click("#areasSave")
+    tab.wait_for_function("document.getElementById('toast').textContent.startsWith('Saved')")
+    saved = json.loads(path.read_text())["areas"][0]
+    assert (saved["name"], saved["sites"], saved["dial"]) == ("Support", ["127.0.0.1/shop", "shop.example.com"], "edits")
+    assert saved["rules"].startswith("Draft replies for my review.") and "refund" in saved["words"]
+
+    tab.get_by_role("button", name="Finance", exact=True).click()
+    tab.locator("[data-area='1'] input").first.fill("Support")  # the same name twice: refused, with the reason
+    tab.click("#areasSave")
+    tab.wait_for_function("document.getElementById('toast').textContent.includes('same name')")
+    assert len(json.loads(path.read_text())["areas"]) == 1
+    assert not errors
+    context.close()
+    path.unlink(missing_ok=True)

@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-27 — Rules and trust per area
+
+The owner splits their work into areas (Support, Content, Sales, Research, Finance, or their own). Each has its own
+rules in plain words and a trust dial. The idea is from a "one-person company" setup with departments of bots; only the
+part that fits a GUI agent was taken (no standing bots, no team map).
+
+- **`areas.py`**: `DATA/areas.json`, written only by the owner through the app. An area is a name, its sites, optional
+  task words, a dial and rules. A broken file reads as no areas, so everything asks.
+- **The dial is enforced** by the server's approver, on the page the step is on: Draft only (every commit refused,
+  nobody asked), Ask every time (the default), Changes alone (Save, Mark as shipped run; sends ask), Works alone
+  (changes and sends the task asked for run). **The floor:** money and deletes always get the slide card, and so does
+  any step whose kind can't be read. It is checked after the out-of-scope refusal, the watch rule and social advice,
+  so it can only take a card away from a commit the task asked for. Two areas on one page: the task's words choose,
+  otherwise the more careful dial.
+- **The rules go to the model** every turn (`owner_rules` for Gemini, lines after the task for the local model),
+  together with what the dial lets run, so it does not keep pressing a button that won't run. Rules are guidance;
+  only the dial is a lock.
+- **App**: Settings → Rules and trust. Starter areas (Support, Content, Sales, Research, Finance) come with sample
+  rules and a careful dial; a four-way dial with one line saying what it means; "Payments, refunds, transfers and
+  deletes always ask, whatever the dial says."
+- **API**: `GET` / `PUT /areas`, 400 with a reason. Status lines: "Going ahead without asking: Shop is set to Changes
+  alone", "Left it for you: Mail is set to Draft only".
+- Tested in Chromium with the practice apps: Mark as shipped runs without a card under Changes alone; Send is refused
+  and nothing reaches Karim under Draft only; a refund still asks under Works alone.
+- Screenshot: `docs/ui/phone_17_areas.jpg`.
+
 ## 2026-12-27 — Slide to confirm money and deletes
 
 The idea is from the open-source Liquid Glass kit's `GlassSlideToConfirm` (MIT, React + WebGL2). The kit itself

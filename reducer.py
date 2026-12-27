@@ -1,16 +1,13 @@
 """The one place episode state changes: reduce(state, event) -> a new TaskState.
 
-Pure: no browser, no files, no clock, and the input state is never mutated
-(lists are copied, dataclasses.replace builds the new state). Replaying the
-same events from the same start always rebuilds the same state, which is what
-makes replay, crash recovery and a live UI possible.
+Pure: no browser, no files, no clock, and the input state is never mutated (lists are copied, dataclasses.replace
+builds the new state). The same events from the same start rebuild the same state: replay, crash recovery, a live UI.
 
 Events (kind -> effect):
   context      hints for the policy (skills, memory, lessons); batch: run the task item by item (worklist.py)
   intent       the turn's grounded actions become `proposed`
   handoff      the harness asks the person; its reply is kept in `handoffs`, not as a completed action
-  user_answer  an ask_user reply: annotates the in-flight action, or, when the
-               episode is waiting, records the answered question as completed
+  user_answer  an ask_user reply: annotates the in-flight action, or (episode waiting) records the answered question
   approval_resolved  a person decided on a held approval: nothing is pending now
   outcome      results land in completed/failures; step + 1 (not for a guard stop); a held turn
                (not_approved, waiting_user, waiting_approval) sets pending_approval
@@ -20,6 +17,7 @@ Events (kind -> effect):
   step_failed  the active step ran out of turns (a replan follows)
   status       the lifecycle status (episode.py checks the transition first)
   mandate      the person confirmed these dictated commits; a "mandated" safety event spends their uses
+  rules        the owner's rules and trust dial for the task's areas (areas.py), read by the policy every turn
 Unknown kinds (targets, safety, verify, recovery, ...) are audit records.
 """
 from dataclasses import replace
@@ -62,6 +60,8 @@ def reduce(state, event):
         return _step(state, int(data["index"]), "failed")
     if kind == "mandate":
         return replace(state, mandate=[dict(item, used=0) for item in data.get("items") or []])
+    if kind == "rules":
+        return replace(state, rules=[dict(rule) for rule in data.get("areas") or []])
     if kind == "safety" and data.get("reason") == "mandated":
         spent = [dict(item) for item in state.mandate]
         for index in data.get("items") or []:

@@ -213,6 +213,37 @@ Show `lines` as written, then `finding` in a quieter style, then `nudge` if it i
 account's measured posts on busy days (past the line) with the other days over the last 4 weeks, only when there are
 at least 2 on each side; otherwise it is `null` and `finding` says there is not enough data yet. Nothing is praised or
 blamed, and no number comes from outside the account.
+
+### Rules and trust per area (`GET` / `PUT /areas`)
+
+The owner splits their work into areas (Support, Content, Sales, Research, Finance, or their own), each with:
+
+- `name`, and `sites`: host names, or a host and a path (`shop.example.com`, `127.0.0.1/shop`). A subdomain counts;
+  the port does not.
+- `words` (optional): task words that mean this area (`refund`, `invoice`). They pick between two areas on one site,
+  and bring an area's rules to a task that names no site.
+- `rules`: the owner's own words, up to 1500 characters. The model reads them every turn. They guide it; they do not
+  lock anything.
+- `dial`: what may run without an approval card. This is enforced by the server, on the page the step is on:
+
+| `dial` | Label | What runs without asking |
+|---|---|---|
+| `draft` | Draft only | nothing: every commit is refused, no card. Status: "Left it for you: Support is set to Draft only" |
+| `ask` | Ask every time | nothing: every commit gets a card (the default, and the answer on a page no area covers) |
+| `edits` | Changes alone | a change inside the site (Save, Mark as shipped, Update); a send asks |
+| `alone` | Works alone | changes and sends the task asked for |
+
+A step that runs this way sends the status "Going ahead without asking: Shop is set to Changes alone".
+**The floor, whatever the dial:** pay, buy, refund, transfer, place order and delete always get a card (the slide);
+so does a step whose kind can't be read (a raw screen point, a skill, a site-flagged button). A commit the task never
+asked for is still refused, a watch still only reads, and social advice still comes on its card. A task in a
+Draft-only area gets no mandate card. Two areas on one page: the task's words choose, otherwise the more careful dial.
+
+`GET /areas` → `{"areas": [...], "levels": [{"id", "label", "says"}]}`; `says` is the line to show under the dial.
+`PUT /areas` with `{"areas": [...]}` → the same shape, saved; 400 with a reason to show (a missing name, two areas with
+one name, a bad site, an unknown dial). The file is `DATA/areas.json`; new tasks read it when they start. Only the
+owner changes it: the agent has no way to.
+
 ## Specialists and handoff (`handoff`)
 
 Each task is done by specialists, and every part of a task starts with a `handoff` message naming who takes over:
@@ -435,6 +466,7 @@ All REST endpoints except `/health` need `Authorization: Bearer <token>`.
   400 never repeats the value. Clear the password field after sending, whatever the answer.
 - `DELETE /vault/{name}` → `{"removed"}`; 403 for an `environment` or `file` entry (changed where it lives), 404 if
   unknown. In `--fake` mode the vault is an in-memory sample with `SHOP_PASSWORD` and `MAIL_USER`.
+- `GET /areas`, `PUT /areas` → rules and trust per area (see "Rules and trust per area").
 - `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq", "read_only"}]`.
   `status` is `queued | running | waiting | done | error`.
 - `GET /tasks/{id}` → one task.

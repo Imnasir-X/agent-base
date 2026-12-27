@@ -345,6 +345,13 @@
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-btn); background: var(--s2); margin-top: 8px; }
   .seg button { flex: 1; height: 34px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--text-2); }
   .seg button.on { background: var(--s1); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+  .seg.dial button { height: auto; min-height: 40px; padding: 6px 4px; font-size: 12.5px; line-height: 1.25; }
+  .area .head { display: flex; align-items: center; gap: 8px; } .area .head .field { flex: 1; margin-bottom: 6px; font-weight: 600; }
+  .area .told { font-size: 13px; color: var(--text-2); margin: 8px 2px 12px; line-height: 1.4; }
+  .area textarea.field { min-height: 92px; resize: vertical; line-height: 1.45; }
+  .starts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .starts button { height: 34px; padding: 0 14px; border-radius: 999px; background: var(--s2); font-weight: 600; font-size: 13.5px; }
+  .floor { display: flex; gap: 8px; align-items: flex-start; color: var(--text-2); font-size: 13px; line-height: 1.45; margin-top: 10px; }
   .signout { width: 100%; height: 52px; padding: 0 16px; border-radius: var(--r-card); font-size: 15px; font-weight: 600; color: var(--bad); display: flex; gap: 10px; align-items: center; }
   .viewer { position: fixed; inset: 0; z-index: 30; display: none; background: linear-gradient(172deg, var(--bg-a), var(--bg-b)); }
   .viewer.on { display: block; }
@@ -966,6 +973,56 @@ async function openVault(note) {
       el("div", { class: "foot" }, "Or on the laptop: python -m vault_store add NAME --hosts site.com")));
   if (note) toast(note);
 }
+// the owner's rules and trust dial per area (GET / PUT /areas, areas.py): rules guide the model, the dial is enforced
+const STARTS = {
+  Support: ["ask", ["refund", "ticket", "customer", "order"], "Draft replies for my review. For each refund request, give the order, the amount and the policy that applies. I issue refunds myself."],
+  Content: ["draft", ["post", "caption", "content"], "Write in my voice and check every fact against its source. Leave posts as drafts for me."],
+  Sales: ["ask", ["offer", "lead", "discount", "quote"], "Never promise a discount over 10%. Draft offers for my review."],
+  Research: ["alone", ["price", "compare", "research"], "Only read and note what you find. Name the page each number came from."],
+  Finance: ["ask", ["invoice", "bill", "payment", "expense"], "Never pay or refund on your own. List what is due, with the amount and the date."],
+};
+async function openAreas(note) {
+  let got;
+  try { got = await api("/areas"); } catch (e) { toast(String(e.message || e)); return; }
+  const list = got.areas, levels = got.levels;
+  const draw = () => {
+    const keep = $("sheet").classList.contains("on") && $("sheetIn").querySelector(".area, .starts") ? $("sheetIn").scrollTop : 0;
+    const card = (a, i) => {
+      const told = el("div", { class: "told" }, (levels.find((l) => l.id === a.dial) || levels[1]).says);
+      return el("div", { class: "card glass area", "data-area": String(i) },
+        el("div", { class: "head" }, el("input", { class: "field", "aria-label": "Area name", value: a.name, placeholder: "Area, like Support", oninput: (e) => { a.name = e.target.value; } }),
+          el("button", { class: "btn quiet", "aria-label": "Remove " + (a.name || "area"), onclick: () => { list.splice(i, 1); draw(); } }, "Remove")),
+        el("div", { class: "label" }, "Sites"),
+        el("input", { class: "field", value: a.sites.join(", "), placeholder: "shop.example.com, 127.0.0.1/shop", autocapitalize: "off", spellcheck: "false",
+          oninput: (e) => { a.sites = e.target.value.split(",").map((x) => x.trim()).filter(Boolean); } }),
+        el("div", { class: "label" }, "What can run on its own?"),
+        el("div", { class: "seg dial", role: "radiogroup", "aria-label": "Trust for " + (a.name || "this area") },
+          ...levels.map((l) => el("button", { class: a.dial === l.id ? "on" : "", role: "radio", "aria-checked": String(a.dial === l.id), "data-level": l.id,
+            onclick: () => { a.dial = l.id; draw(); } }, l.label))), told,
+        el("div", { class: "label" }, "Rules, in your words"),
+        el("textarea", { class: "field", placeholder: "Draft replies for my review. I issue refunds myself.", oninput: (e) => { a.rules = e.target.value; } }, a.rules),
+        el("div", { class: "label" }, "Task words that mean this area (optional)"),
+        el("input", { class: "field", value: (a.words || []).join(", "), placeholder: "refund, ticket", autocapitalize: "off",
+          oninput: (e) => { a.words = e.target.value.split(",").map((x) => x.trim()).filter(Boolean); } }));
+    };
+    const save = async () => {
+      try { const r = await api("/areas", { method: "PUT", body: JSON.stringify({ areas: list }) }); list.splice(0, list.length, ...r.areas); toast("Saved. New tasks follow it."); draw(); }
+      catch (e) { toast(String(e.message || e)); }
+    };
+    const add = (name) => { const t = STARTS[name] || ["ask", [], ""]; list.push({ name: name || "", sites: [], words: t[1], dial: t[0], rules: t[2] }); draw(); };
+    const unused = Object.keys(STARTS).filter((n) => !list.some((a) => a.name.toLowerCase() === n.toLowerCase()));
+    sheet(closeBtn(() => openSettings()), el("h2", {}, "Rules and trust"),
+      el("div", { class: "card glass" }, el("div", {}, "Each part of your work gets its own rules and a dial. The agent reads the rules every turn; the dial decides what runs without asking you."),
+        el("div", { class: "floor" }, icon("shield", "s"), el("span", {}, "Payments, refunds, transfers and deletes always ask, whatever the dial says. A task that would do something you never asked for is refused."))),
+      ...list.map(card),
+      unused.length ? el("div", { class: "card glass" }, el("div", { class: "label" }, list.length ? "Add another area" : "Start with an area"),
+        el("div", { class: "starts" }, ...unused.map((n) => el("button", { onclick: () => add(n) }, n)), el("button", { onclick: () => add("") }, "Other"))) : null,
+      el("button", { class: "wide-btn", id: "areasSave", style: "background:var(--accent);color:var(--on-accent)", onclick: save }, "Save"));
+    $("sheetIn").scrollTop = keep;  // a dial tap redraws the sheet: stay where you were
+  };
+  draw();
+  if (note) toast(note);
+}
 function openSettings(why) {
   if (why) toast(why);
   const name = store.getItem("ab.name") || "You", pick = store.getItem("ab.theme") || "dark";
@@ -986,7 +1043,8 @@ function openSettings(why) {
         el("button", { class: "wide-btn", onclick: () => { store.setItem("ab.name", $("nameIn").value.trim() || "You"); render(); openSettings(); } }, "Save")))),
       item("clock", "Scheduled tasks", sub("Scheduled tasks", el("div", { class: "card glass list" }, ...(watches.length ? watches.map((w) => el("div", { class: "row" }, icon("eye", "s"), el("span", { class: "t" }, w.text)))
         : [el("div", { class: "foot", style: "padding:14px 0" }, "Nothing scheduled. Create a panel on Home.")])))),
-      item("vault", "Accounts and vault", () => openVault())),
+      item("vault", "Accounts and vault", () => openVault()),
+      item("spark", "Rules and trust", () => openAreas())),
     el("div", { class: "card glass menu" },
       item("shield", "Security", sub("Security", el("div", { class: "card glass" }, el("div", { class: "label" }, "Server token"), tokenIn,
         el("div", { class: "foot" }, "Every send, post, payment or delete asks you first. Text on a web page is never taken as an instruction."),

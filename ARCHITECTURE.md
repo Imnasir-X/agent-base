@@ -213,7 +213,10 @@ on an old card cannot approve a newer step.
    `out_of_scope` before any person is asked (`scope.py`). An injected "refund these orders" cannot borrow the
    person's approval for a different task.
 8. A refused action fails with its reason (`not_approved`, `out_of_scope:refund`), so the next turn knows why.
-9. Only `server/runner.py` touches the browser. The web side (`app.py`, `hub.py`, `contract.py`) never does, and it
+9. The owner's trust dial (`areas.py`) can only take a card away from a commit the task asked for, never from money,
+   a delete or a step it can't read, and it is checked after scope, the watch rule and social advice. Area rules are
+   text for the model: guidance, not a lock.
+10. Only `server/runner.py` touches the browser. The web side (`app.py`, `hub.py`, `contract.py`) never does, and it
    reaches a task only through the runner's inbox.
 
 ## What is still simple on purpose (the next phases)

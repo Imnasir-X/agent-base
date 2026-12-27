@@ -104,3 +104,29 @@ def test_a_task_outside_the_presets_is_not_judged(sandbox_runner):
         if msg["type"] in ("done", "error"):
             break
     assert msg["type"] == "done" and "checks" not in msg
+
+
+def test_the_owner_s_dial_runs_changes_alone_and_never_money(sandbox_runner):
+    import json
+    sandbox, hub, inbox, runner = sandbox_runner
+    path = runner.data_dir / "areas.json"
+    shop = {"name": "Shop", "sites": ["127.0.0.1/shop"], "dial": "edits", "rules": "Never refund on your own."}
+    mail = {"name": "Mail", "sites": ["127.0.0.1/mail"], "dial": "draft", "rules": "Leave replies as drafts."}
+    path.write_text(json.dumps({"areas": [shop, mail]}))
+    try:
+        seen = play(sandbox_runner, "shop_ship_1007")  # a change inside the shop: no card
+        assert "approval" not in [m["type"] for m in seen] and seen[-1]["type"] == "done" and seen[-1]["verified"] is True
+        assert any(m.get("text") == "Going ahead without asking: Shop is set to Changes alone" for m in seen)
+
+        seen = play(sandbox_runner, "mail_reply_karim")  # Draft only: Send is refused, nobody is asked
+        assert "approval" not in [m["type"] for m in seen]
+        assert any(m.get("text") == "Left it for you: Mail is set to Draft only" for m in seen)
+        sent = [m for m in sandbox.server.state()["tables"]["mail"]["messages"] if m["folder"] == "sent"]
+        assert sent is not None and not any("karim@" in str(m["to"]).lower() for m in sent)
+
+        path.write_text(json.dumps({"areas": [dict(shop, dial="alone")]}))
+        seen = play(sandbox_runner, "shop_refund_deny")  # money: the card comes whatever the dial says
+        cards = [m for m in seen if m["type"] == "approval"]
+        assert cards and cards[0]["weight"] == "money"
+    finally:
+        path.unlink(missing_ok=True)

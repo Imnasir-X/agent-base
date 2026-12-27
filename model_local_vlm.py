@@ -58,7 +58,8 @@ def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
         width, height = image.size
     with open(path, "rb") as handle:
         shot = base64.b64encode(handle.read()).decode()
-    payload = post(messages(instruction(state.task, state.subgoal if getattr(state, "plan", None) else None), shot,
+    payload = post(messages(instruction(state.task, state.subgoal if getattr(state, "plan", None) else None,
+                                        getattr(state, "rules", None)), shot,
                             window(_turns, HISTORY)))
     meta = payload.get("usage") or {}
     usage = {"input_tokens": meta.get("prompt_tokens"), "output_tokens": meta.get("completion_tokens"), "model": MODEL}
@@ -88,9 +89,12 @@ def window(turns: list[dict], replies: int) -> list[dict]:
     return turns[starts[-replies]:] if len(starts) > replies else list(turns)
 
 
-def instruction(task: str, subgoal: str | None = None) -> str:
-    """The task text the model reads; with a plan, the current step follows it."""
-    return task if not subgoal else f"{task}\nCurrent step: {subgoal}"
+def instruction(task: str, subgoal: str | None = None, rules: list | None = None) -> str:
+    """The task text the model reads; with a plan, the current step follows it; then the owner's rules (areas.py)."""
+    text = task if not subgoal else f"{task}\nCurrent step: {subgoal}"
+    for rule in rules or []:
+        text += f"\nOwner's rules for {rule['area']}: {rule['dial']} {rule['rules']}".rstrip()
+    return text
 
 
 def messages(task: str, shot_b64: str, history: list) -> list[dict]:

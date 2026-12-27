@@ -5,6 +5,7 @@ that header or ?token=<token>. Without it anyone on the network could drive your
 
   GET  /health                        no token; {"ok": true, "mode": "real" | "fake" | "sandbox"}
   GET, POST /vault; DELETE /vault/{name}  saved logins: names and sites, never values (server/vault_api.py)
+  GET, PUT /areas                     the owner's rules and trust dial per area (server/areas_api.py, areas.py)
   GET  /dev                           no token; the dev console (it asks for the token)
   GET  /app                           no token; the phone app in the browser (Home, Chat, Projects)
   GET  /presets                       ready-made tasks: [{"id", "app", "task", "start_url", "scripted", "note"}]
@@ -29,7 +30,7 @@ from pydantic import BaseModel, Field
 
 import vault_store
 from social.review import SAMPLE_WEEK
-from server import login_card, vault_api
+from server import areas_api, login_card, vault_api
 from server.ws import handle, pump
 
 
@@ -63,6 +64,7 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
         return record
 
     vault_api.mount(app, check, vault_api.FakeStore() if mode == "fake" else vault_store)
+    areas_api.mount(app, check, Path(hub.dir).parent / "areas.json")  # the runner reads it when each task starts
 
     @app.get("/health")
     def health():

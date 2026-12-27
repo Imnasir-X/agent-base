@@ -24,6 +24,7 @@ from urllib.parse import urlparse
 
 from PIL import Image
 
+import areas
 import episode as episodes
 import guard
 import mandate
@@ -323,12 +324,13 @@ class RealRunner:
             self.policy = load_decide()
         return self.policy
 
-    def _mandate(self, record, pending, inbox) -> list | None:
+    def _mandate(self, record, pending, inbox, draft: bool = False) -> list | None:
         """What the person dictated (post 'X', reply 'Y' to Z), confirmed once on one approval card.
 
         Approve: those commits run without new cards, bound to the exact text (mandate.py). Reject: every
-        commit asks as usual. Stop: None. HARNESS_TRUST_DICTATION=1 skips the card. A watch is never mandated."""
-        items = [] if record.read_only else mandate.parse(record.task)
+        commit asks as usual. Stop: None. HARNESS_TRUST_DICTATION=1 skips the card. A watch is never mandated,
+        and neither is a task in a Draft-only area (draft): nothing is sent there, dictated or not."""
+        items = [] if record.read_only or draft else mandate.parse(record.task)
         social = any(leg.specialist == "social" for leg in route(record.task)) if items else False
         trusted = os.environ.get("HARNESS_TRUST_DICTATION") == "1"
         items, warnings = self.social.mandate(items, not trusted) if social else (items, {})  # advice first, on the card
@@ -366,7 +368,9 @@ class RealRunner:
         stand_in = SimpleNamespace(stop_requested=False)
         with self.lock:  # a stand-in episode, so Stop works while the mandate card waits and between legs
             self.active = {"task_id": record.id, "episode": stand_in, "pending": pending, "inbox": inbox}
-        items = self._mandate(record, pending, inbox)
+        owner = areas.load(Path(self.data_dir) / "areas.json")  # read once per task, like Settings
+        draft = any(area["dial"] == "draft" for area in areas.named(owner, record.task, start))
+        items = self._mandate(record, pending, inbox, draft)
         if items is None:
             self.hub.publish(contract.stopped(record.id, "user_stop"))
             return
@@ -388,7 +392,7 @@ class RealRunner:
                     elif start != "about:blank":
                         page.goto(start)
                     result = self._browse(page, record, leg.task if len(legs) > 1 else record.task, items, pending, inbox,
-                                          final, stand_in, leg.specialist)
+                                          final, stand_in, leg.specialist, owner)
                 if result is None:  # the leg ended the task: its error, stop or done was sent
                     return
                 note = Note(leg.specialist, found=result.get("answer", ""), where=result.get("where", ""),
@@ -412,13 +416,15 @@ class RealRunner:
         return next((v for v in (site.judge(record, answer, events) for site in self.sites) if v is not None), None)
 
     def _browse(self, page, record, task: str, items: list, pending: dict, inbox, final: bool, stand_in,
-                specialist: str = "browser") -> dict | None:
-        """One browser (or social) leg through the GUI harness. Its result when it completed and is not the last leg."""
+                specialist: str = "browser", owner: list = ()) -> dict | None:
+        """One browser (or social) leg through the GUI harness. Its result when it completed and is not the last leg.
+        owner: the owner's areas (areas.py). Their rules go to the model; their dial may run a commit without a card."""
         log = EventLog(self.data_dir / "tasks" / f"{record.id}.episode.jsonl")
         translator = Translator(self.hub, record.id, page, pending, lambda answer: self._judge(record, answer, log), final)
         log.subscribe(translator)
         steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
-        episode = episodes.start(TaskState.new(task, "server"), Settings.from_env(steps), log, mandate=items)
+        episode = episodes.start(TaskState.new(task, "server"), Settings.from_env(steps), log, mandate=items,
+                                 rules=areas.brief(areas.named(owner, task, page.url)))
         with self.lock:
             self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
         if specialist == "social":
@@ -442,6 +448,18 @@ class RealRunner:
                     self.social.drop(record.id)
                     translator.advice = None
                     self.social.count(*commit)
+                return True
+            level, name = areas.dial(owner, snap.url, record.task)  # the owner's dial for this page (areas.py)
+            verdict = areas.decide(level, areas.kind(actions, snap))
+            if verdict is False:
+                self.social.drop(record.id)
+                translator.advice, translator.refusal = None, f"Left it for you: {name} is set to Draft only"
+                return False
+            if verdict and not translator.advice:  # advice the person should see still comes on a card
+                if commit:
+                    self.social.drop(record.id)
+                    self.social.count(*commit)
+                translator.send("status", text=f"Going ahead without asking: {name} is set to {areas.LABELS[level]}")
                 return True
             return None
         while True:
