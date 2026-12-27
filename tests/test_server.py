@@ -92,6 +92,18 @@ def test_question_approval_done(setup):
     assert record["status"] == "done" and "Found 3 jobs" in record["result"]
 
 
+def test_a_payment_card_asks_for_a_slide(setup):  # for building the slide-to-confirm widget against the fake server
+    client, _, _ = setup
+    with client.websocket_connect(f"/ws?token={TOKEN}") as ws:
+        tid = start(ws, "Pay for a premium listing on jobs.example.com")
+        until(ws, "question", tid)
+        ws.send_json({"type": "answer", "task_id": tid, "question_id": "q1", "text": "Dhaka"})
+        approval = until(ws, "approval", tid)[-1]
+        assert (approval["action"], approval["weight"], approval["fields"]["Amount"]) == ("Pay $9.00", "money", "$9.00")
+        ws.send_json({"type": "reject", "task_id": tid, "approval_id": "a1"})
+        assert until(ws, "error", tid)[-1]["text"] == "You rejected 'Pay $9.00', so I stopped there."
+
+
 def test_reject_ends_with_a_retryable_error(setup):
     client, _, _ = setup
     with client.websocket_connect(f"/ws?token={TOKEN}") as ws:

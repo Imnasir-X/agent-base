@@ -64,3 +64,17 @@ def commits(text: str) -> set[str]:
 def outside(task: str, text: str) -> set[str]:
     """Commit kinds named by a control but not asked for by the task."""
     return commits(text) - authorized(task)
+
+
+MONEY, GONE = {"pay", "buy", "refund", "transfer"}, {"delete"}
+_PLACE_ORDER = re.compile(r"\b(place|confirm|complete|submit)\s+(your\s+)?order\b", re.I)
+
+
+def weight(label: str) -> str | None:
+    """How heavy an approval is, from its button: "money" (pay, buy, refund, transfer, place order), "delete", or
+    None. The app asks for a slide, not a tap, for these: they always ask and cannot be taken back."""
+    kinds = commits(label) | {kind for kind, stems in BANGLA.items() if kind in ("pay", "buy", "delete")
+                              and any(stem in str(label or "") for stem in stems)}
+    if kinds & MONEY or _PLACE_ORDER.search(str(label or "")):
+        return "money"
+    return "delete" if kinds & GONE else None

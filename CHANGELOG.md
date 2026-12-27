@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-27 — Slide to confirm money and deletes
+
+The idea is from the open-source Liquid Glass kit's `GlassSlideToConfirm` (MIT, React + WebGL2). The kit itself
+was not taken: it needs React 19, Tailwind v4 and a beta UI SDK, and the app is one plain HTML file (and Flutter
+next). The behaviour was built in plain JS instead.
+
+- **Server**: an `approval` carries `weight` when its button moves money (`"money"`: pay, buy, refund, transfer,
+  place order, Bangla pay labels) or deletes (`"delete"`): `scope.weight`, sent by the runner.
+- **App**: such a card has no Approve button. A red line says "This moves money. It can't be taken back." (or "This
+  deletes it for good."), and Approve is a track to slide: let go before the end and it springs back with nothing
+  sent; at the end it sends `approve`. Keyboard: End, or the right arrow to the end; Enter and Space do nothing.
+  Don't stays a plain button. Emails, status changes and searches keep the ordinary tap.
+- **Fake server**: a "Pay for ..." task (preset `fake_pay`) sends a `weight: "money"` card, to build the Flutter
+  widget against.
+- Screenshot: `docs/ui/phone_16_slide.jpg`.
+
 ## 2026-12-27 — Accuracy: 83% → 92% on the dev practice tasks (Gemini Flash-Lite)
 
 Measured with `python eval_real.py --split dev` and `gemini-3.1-flash-lite` (held-out split not run). Before: 15/18

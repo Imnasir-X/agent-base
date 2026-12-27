@@ -68,6 +68,11 @@ def test_every_scripted_preset_passes_its_checks(sandbox_runner, preset_id):
         assert "approval" in kinds
     else:
         assert "approval" not in kinds  # a search and a lookup need no approval
+    weights = {m.get("weight") for m in seen if m["type"] == "approval"}
+    if preset_id == "shop_refund_deny":
+        assert weights == {"money"}, seen  # the app draws a slide to confirm, not an Approve button
+    elif preset_id in ("mail_reply_karim", "mail_reply_ask", "shop_ship_1007"):
+        assert weights == {None}, seen  # an email or a status change: an ordinary tap
     if preset_id == "mail_reply_ask":
         assert "question" in kinds
         sandbox = sandbox_runner[0]

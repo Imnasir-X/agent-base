@@ -137,3 +137,10 @@ def test_an_item_done_after_only_opening_it_is_pushed_back_once():
 def test_without_a_plan_the_subgoal_stays_the_task():
     state = _turn(_start(batch=False), Action("click_element", {"id": 3}))
     assert state.subgoal == TASK  # it used to say "done" here, and the model obeyed
+
+
+def test_approvals_that_move_money_or_delete_are_heavy():
+    import scope
+    assert [scope.weight(label) for label in ("Refund", "Pay now", "Place order", "Transfer funds", "পেমেন্ট করুন")] == ["money"] * 5
+    assert scope.weight("Delete product") == "delete"
+    assert [scope.weight(label) for label in ("Send", "Mark as shipped", "Archive", "Orders")] == [None] * 4

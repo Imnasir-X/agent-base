@@ -16,6 +16,7 @@ from specialists.router import Leg, route
 PRESETS = [{"id": i, "app": "jobs", "task": t, "start_url": "", "scripted": True, "note": n} for i, t, n in (  # for the dev console
     ("fake_full", "Search React jobs on jobs.example.com", "a question, then an approval, then a result"),
     ("fake_quick", "quick search for Python jobs", "no question, no approval"),
+    ("fake_pay", "Pay for a premium listing on jobs.example.com", "a payment approval: slide to confirm"),
     ("fake_login", "Log in to jobs.example.com and search React jobs", "a login card first"),
     ("fake_fail", "quick search that will fail", "ends with a retryable error"))]
 
@@ -116,13 +117,14 @@ class FakeRunner:
                 return self._stop(tid)
             return self._send(tid, "error", text="The site did not respond.", reason="model_error", retryable=True)
         if "quick" not in words:
-            self._send(tid, "approval", id="a1", action="Search", fields={"Keyword": topic, "City": city},
-                       url="https://jobs.example.com/search")
+            pay = {"action": "Pay $9.00", "fields": {"For": "Premium listing", "Amount": "$9.00"}, "weight": "money"}
+            card = pay if "pay" in words else {"action": "Search", "fields": {"Keyword": topic, "City": city}}
+            self._send(tid, "approval", id="a1", url="https://jobs.example.com/search", **card)
             msg = self._wait(state, "approval", "a1")
             if msg["type"] == "stop":
                 return self._stop(tid)
             if msg["type"] == "reject":
-                return self._send(tid, "error", text="You rejected 'Search', so I stopped there.", reason="not_approved",
+                return self._send(tid, "error", text=f"You rejected '{card['action']}', so I stopped there.", reason="not_approved",
                                   retryable=True)
         if not self._pause(state):
             return self._stop(tid)

@@ -67,7 +67,7 @@ With `--phone` or `--lan`, the phone and the laptop must be on the same network.
 token in Settings.
 
 In fake mode, words in the task pick the ending: `quick` skips the question and approval, and `fail` ends with an
-error. Every other task asks a question, asks for one approval, then finishes. `HARNESS_FAKE_DELAY`
+error, and `pay` makes the approval a payment (`weight: "money"`, a slide to confirm). Every other task asks a question, asks for one approval, then finishes. `HARNESS_FAKE_DELAY`
 (seconds, default 0.8) sets the pace.
 
 ## Connection
@@ -87,7 +87,7 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 |---|---|---|
 | `status` | `text` | the status line on the live browser card |
 | `screenshot` | `image`: base64 JPEG, 720 px wide | the live browser card; password fields come blacked out |
-| `approval` | `id`, `action`, `fields` {label: value}, `url`; optional `advice` | approval card: "<action>?", the fields as rows, Reject / Approve. With `advice`, the agent's view comes first (see "Advice before a social commit") |
+| `approval` | `id`, `action`, `fields` {label: value}, `url`; optional `advice`, `weight` | approval card: "<action>?", the fields as rows, Reject / Approve. With `advice`, the agent's view comes first (see "Advice before a social commit"). With `weight` (`"money"`: pay, buy, refund, transfer, place order; `"delete"`), Approve is a **slide to confirm**, not a tap (see below) |
 | `question` | `id`, `text`, `login`? | question bubble; the next thing typed is the answer. With `login`, a login card (below) |
 | `done` | `result`, `verified` (bool), `checks`? (list) | the receipt (below); with `verified` false, "not checked". In the sandbox, `checks` lists the preset's failed checks (empty when it passed) |
 | `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
@@ -104,6 +104,10 @@ live browser card shows what it is doing: no list of steps.
   field values, and the time of the `status` that followed it); "Checked on the page" when `verified`, the failed
   `checks`, or "Not checked: have a look before you rely on it"; and the first and last screenshots as Before and
   After (tap one to see it full size).
+- **Slide to confirm** (an approval with `weight`): a track with a thumb, "Slide to refund" (or pay, buy, transfer,
+  delete); a line over it says "This moves money" or "This can't be undone". Dragged to the end it sends `approve`;
+  let go early and it springs back, nothing sent. With a keyboard: focus the thumb, then End (or → to the end). Don't
+  stays a plain button. Money and deletes always ask (they are never mandated), and a slide is hard to do by accident.
 - **An approval once decided** shrinks to one line ("Approved Send · karim@… · Re: …"); the receipt keeps what it was.
 
 Examples:

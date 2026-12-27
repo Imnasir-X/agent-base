@@ -29,6 +29,7 @@ import guard
 import mandate
 import human
 import runtime
+import scope
 import worklist
 from actions import locate
 from approver import is_risky
@@ -173,10 +174,11 @@ class Translator:
             except Exception:
                 fields = {}
         self.pending.update(kind="approval", id=f"a{seq}")
+        label = contract.approval_label(self.labelled(actions))
         extra = {"advice": self.advice} if self.advice else {}
+        extra.update({"weight": scope.weight(label)} if scope.weight(label) else {})  # money or delete: slide, not tap
         self.advice = None
-        self.send("approval", id=f"a{seq}", action=contract.approval_label(self.labelled(actions)), fields=fields,
-                  url=data.get("url", ""), **extra)
+        self.send("approval", id=f"a{seq}", action=label, fields=fields, url=data.get("url", ""), **extra)
 
     def _status(self, data, seq) -> None:
         status, reason = data.get("status"), data.get("reason")

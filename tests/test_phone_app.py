@@ -303,3 +303,54 @@ def test_a_suggestion_is_two_lines_and_a_swipe_left_is_not_now(browser, site):  
     tab.wait_for_function(f"!document.querySelector('[data-suggestion=\"{ident}\"]')")
     context.close()
     assert errors == []
+
+
+def test_money_and_deletes_are_approved_with_a_slide_not_a_tap(browser, site):  # noqa: F811
+    import os
+    from server import contract
+    hub = site[1]
+    record = hub.create("Refund order #1015 and delete the old draft")
+    say = lambda kind, **data: hub.publish(contract.message(kind, record.id, **data))  # noqa: E731
+    say("approval", id="a1", action="Refund", url="http://127.0.0.1/shop/orders/1015/refund",
+        fields={"Order": "#1015", "Amount": "$42.00"}, weight="money")
+    hub.set_status(record.id, "waiting")
+    context, tab, errors = _open(browser, site, 412, 880)
+    tab.click("[data-tab=chat]")
+    card = tab.locator("#t-" + record.id + " [data-approval=a1]")
+    card.locator("[data-slide]").wait_for()
+    assert card.locator(".go").count() == 0  # no Approve button to tap
+    assert card.locator(".heavy").inner_text() == "This moves money. It can't be taken back."
+    assert card.locator(".slide .say").inner_text() == "Slide to refund" and card.locator(".no").inner_text() == "Don't"
+    if os.environ.get("SAVE_UI_SHOTS"):
+        card.scroll_into_view_if_needed()
+        tab.wait_for_timeout(500)  # the tab bar settles
+        tab.screenshot(path="docs/ui/phone_16_slide.jpg", quality=82, type="jpeg")
+    thumb, track = card.locator(".thumb"), card.locator(".slide").bounding_box()
+    box = thumb.bounding_box()
+    y, x0 = box["y"] + box["height"] / 2, box["x"] + box["width"] / 2
+    tab.mouse.move(x0, y)
+    tab.mouse.down()
+    tab.mouse.move(x0 + track["width"] * 0.5, y, steps=8)  # half way, then let go
+    tab.mouse.up()
+    tab.wait_for_timeout(600)
+    assert card.locator(".decided").count() == 0 and thumb.get_attribute("aria-valuenow") == "0"  # sprang back, nothing sent
+    tab.mouse.move(x0, y)
+    tab.mouse.down()
+    tab.mouse.move(x0 + track["width"], y, steps=12)
+    tab.mouse.up()
+    card.locator(".decided").wait_for()
+    assert "Approved" in card.inner_text()
+
+    say("approval", id="a2", action="Delete draft", url="http://127.0.0.1/mail/drafts/3", fields={}, weight="delete")
+    second = tab.locator("#t-" + record.id + " [data-approval=a2]")
+    second.locator("[data-slide]").wait_for()
+    assert second.locator(".heavy").inner_text() == "This deletes it for good."
+    second.locator(".thumb").focus()
+    tab.keyboard.press("Enter")  # a tap's key does nothing here
+    tab.wait_for_timeout(300)
+    assert second.locator(".decided").count() == 0
+    tab.keyboard.press("End")
+    second.locator(".decided").wait_for()
+    assert "Approved" in second.inner_text()
+    assert not errors
+    context.close()

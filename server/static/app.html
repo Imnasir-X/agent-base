@@ -241,6 +241,21 @@
     background: color-mix(in srgb, var(--warn) 6%, var(--bg-b)); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .need.approve h4 { font-size: 20px; margin-top: 4px; }
   .need.approve .hold { margin-top: 12px; font-size: 12.5px; color: var(--text-3); display: flex; align-items: center; gap: 6px; }
+  .need.approve .heavy { margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--bad); display: flex; align-items: center; gap: 6px; }
+  .slide { position: relative; height: 54px; margin-top: 12px; border-radius: 999px; background: var(--s2); border: 1px solid var(--line-2);
+    overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .slide .fill { position: absolute; inset: 0 auto 0 0; width: 54px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 24%, transparent); }
+  .slide .say { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 40px; font-size: 14.5px; font-weight: 600;
+    color: var(--text-2); pointer-events: none; }
+  .slide .thumb { position: absolute; left: 4px; top: 4px; width: 46px; height: 44px; border-radius: 999px; display: grid; place-items: center;
+    background: var(--accent); color: var(--on-accent); cursor: grab; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+  .slide .thumb:active { cursor: grabbing; }
+  .slide .thumb:focus-visible { outline: 2px solid var(--warn); outline-offset: 2px; }
+  .slide.back .thumb, .slide.back .fill { transition: transform .45s cubic-bezier(.3, 1.5, .5, 1), width .45s cubic-bezier(.3, 1.5, .5, 1); }
+  .slide.back .say { transition: opacity .3s; }
+  .slide.sent { border-color: var(--ok); } .slide.sent .thumb { background: var(--ok); }
+  .need .btns.one { grid-template-columns: 1fr; margin-top: 8px; }
+  @media (prefers-reduced-motion: reduce) { .slide.back .thumb, .slide.back .fill, .slide.back .say { transition: none; } }
   .need.small { padding: 11px 16px; border-radius: 16px; }
   .need.small .decided { margin: 0; color: var(--text-2); }
   .need.small .what { font-weight: 500; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -649,6 +664,7 @@ function approvalCard(t, m, active) {
   const key = t.id + ":" + m.id, decided = decisions[key];
   const decide = (kind) => { if (send({ type: kind, task_id: t.id, approval_id: m.id })) { decisions[key] = kind; store.setItem("ab.decisions", JSON.stringify(decisions)); render(); } };
   const rows = Object.entries(m.fields || {}), adv = m.advice;  // advice: the social specialist's view, before the buttons
+  const heavy = !m.mandate && !adv && ["money", "delete"].includes(m.weight) ? m.weight : "";  // slide, not tap
   const advice = adv ? el("div", { class: "advice" }, el("b", {}, adv.title),
     ...(adv.reasons || []).filter((r) => r !== adv.title).map((r) => el("p", {}, r)),
     adv.evidence ? el("p", { class: "ev" }, adv.evidence) : null,
@@ -664,9 +680,41 @@ function approvalCard(t, m, active) {
     rows.length ? el("div", { class: "rows" }, ...rows.map(([k, v]) => el("div", {}, el("span", {}, k), el("span", {}, v)))) : null,
     advice,
     site ? el("div", { class: "url", title: m.url }, icon("eye", "s"), el("span", {}, "On " + site)) : null,
-    m.mandate || adv ? null : el("div", { class: "hold" }, icon("shield", "s"), "Nothing happens until you approve."),
-    el("div", { class: "btns" }, el("button", { class: "no", onclick: () => decide("reject") }, m.mandate ? "Ask me each time" : adv ? "Take advice" : "Don't"),
-      el("button", { class: "go", onclick: () => decide("approve") }, m.mandate ? "Confirm" : adv ? "Do it anyway" : "Approve")));
+    heavy ? el("div", { class: "heavy" }, icon("tri", "s"), heavy === "money" ? "This moves money. It can't be taken back." : "This deletes it for good.")
+      : m.mandate || adv ? null : el("div", { class: "hold" }, icon("shield", "s"), "Nothing happens until you approve."),
+    heavy ? slideToConfirm("Slide to " + (m.action || "confirm").toLowerCase().slice(0, 28), () => decide("approve")) : null,
+    el("div", { class: heavy ? "btns one" : "btns" }, el("button", { class: "no", onclick: () => decide("reject") }, m.mandate ? "Ask me each time" : adv ? "Take advice" : "Don't"),
+      heavy ? null : el("button", { class: "go", onclick: () => decide("approve") }, m.mandate ? "Confirm" : adv ? "Do it anyway" : "Approve")));
+}
+// money or a delete (the server's `weight`): approve with a deliberate slide, not a tap. Let go early and it springs
+// back with nothing sent. Keyboard: focus the thumb, then End, or the right arrow to the end. Enter and Space do nothing.
+function slideToConfirm(label, done) {
+  const thumb = el("div", { class: "thumb", role: "slider", tabindex: "0", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": "100",
+    "aria-valuenow": "0", "aria-valuetext": "not confirmed" }, icon("chev"));
+  const fill = el("div", { class: "fill" }), say = el("div", { class: "say" }, label);
+  const track = el("div", { class: "slide", "data-slide": "" }, fill, say, thumb);
+  let start = null, x = 0, sent = false;
+  const room = () => track.clientWidth - thumb.offsetWidth - 8;
+  const show = (to) => {
+    x = Math.max(0, Math.min(to, room()));
+    const share = room() > 0 ? x / room() : 0;
+    thumb.style.transform = `translateX(${x}px)`; fill.style.width = (54 + x) + "px"; say.style.opacity = String(1 - share * 1.4);
+    thumb.setAttribute("aria-valuenow", String(Math.round(share * 100)));
+    thumb.setAttribute("aria-valuetext", share >= 1 ? "confirmed" : Math.round(share * 100) + "%");
+  };
+  const finish = () => { if (sent) return; sent = true; show(room()); track.classList.add("sent"); setTimeout(done, 220); };
+  const release = () => { track.classList.add("back"); show(0); setTimeout(() => track.classList.remove("back"), 460); };
+  thumb.addEventListener("pointerdown", (e) => { if (sent) return; start = e.clientX - x; track.classList.remove("back"); thumb.setPointerCapture(e.pointerId); e.preventDefault(); });
+  thumb.addEventListener("pointermove", (e) => { if (start !== null) show(e.clientX - start); });
+  const up = () => { if (start === null) return; start = null; x >= room() * 0.92 ? finish() : release(); };
+  thumb.addEventListener("pointerup", up); thumb.addEventListener("pointercancel", () => { start = null; release(); });
+  thumb.addEventListener("keydown", (e) => {
+    if (sent) return;
+    if (e.key === "End") { e.preventDefault(); finish(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); show(x + room() / 4); if (x >= room() - 1) finish(); }
+    else if (e.key === "ArrowLeft" || e.key === "Home") { e.preventDefault(); e.key === "Home" ? show(0) : show(x - room() / 4); }
+  });
+  return track;
 }
 // a login card: the vault has nothing for this site. Saved once (laptop, or https), then the agent signs in by itself
 const safeOrigin = () => location.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
