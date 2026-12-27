@@ -17,6 +17,8 @@ settings, and returns a decision. The runtime turns it into events.
 """
 from dataclasses import dataclass
 
+from worklist import todo
+
 GUARD_STOPS = ("step_limit", "repeated_failure", "domain_blocked")
 
 
@@ -50,6 +52,8 @@ def decide(state, actions, results, error, settings) -> Next:
     if state.plan:
         return _with_plan(state, actions, results, error, settings)
     if finished(actions, results):
+        if todo(state):
+            return Next("continue", "next_item")  # the done closed one worklist item (worklist.py)
         if settings.replan and not state.replanned and not _progress_made(state):
             return Next("replan", "done_without_progress")
         return Next("complete", "done")

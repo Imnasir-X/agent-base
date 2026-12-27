@@ -29,6 +29,7 @@ import guard
 import mandate
 import human
 import runtime
+import worklist
 from actions import locate
 from approver import is_risky
 from episode import COMPLETED, RUNNING, STOPPED, WAITING
@@ -86,7 +87,7 @@ class Translator:
 
     def __init__(self, hub, task_id: str, page, pending: dict, judge=None, final: bool = True):
         self.hub, self.task_id, self.page, self.pending = hub, task_id, page, pending
-        self.answer, self.question, self.judge = None, "", judge  # judge(answer) -> (passed, failures) or None
+        self.answer, self.question, self.judge, self.items = None, "", judge, []  # judge(answer) -> (passed, failures) or None
         self.final, self.result = final, None  # a leg before the last one hands its result on instead of sending done
         self.advice, self.refusal = None, ""  # social legs: advice for the next approval card, or why a step was refused
         self.on_mandated = None  # social legs: count the dictated commits that went out
@@ -121,7 +122,9 @@ class Translator:
             self.send("screenshot", image=jpeg(raw))
         for action in data.get("actions") or []:
             if action["type"] == "done" and (action.get("params") or {}).get("answer"):
-                self.answer = action["params"]["answer"]
+                self.answer = worklist.summary(self.items, action["params"]["answer"])
+            if action["type"] == "worklist" and worklist.items_of(action.get("params") or {}):
+                self.items = worklist.items_of(action["params"])
             if action["type"] == "ask_user":
                 self.question = str((action.get("params") or {}).get("question") or "")
         if data.get("actions") and not self.approved:

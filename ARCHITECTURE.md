@@ -46,7 +46,7 @@ Only the transitions in `episode.TRANSITIONS` are allowed; anything else raises
 |---|---|---|---|---|
 | 1 | Observe | `perception.observe` | page → raw DOM, screenshot | fresh look every turn; ids are cleared and re-stamped |
 | 2 | Snapshot | `perception.Observation` (alias `Snapshot`) | → frozen page truth | one source of truth, never edited |
-| 3 | Guard | `guard.blocked` | Snapshot + state → allowed / stop | cheap hard limits, every turn, after the snapshot (the URL is known) |
+| 3 | Guard | `guard.blocked`, `guard.refusal` | Snapshot + state → allowed / stop; per action: may it run | cheap hard limits, every turn, after the snapshot (the URL is known) |
 | 4 | ContextBuilder | `context_builder.build` | Snapshot + state + settings → ModelView | the **only** place that may hide elements (lessons, element budget) |
 | 5 | ModelView | `context_builder.ModelView` | → the policy's whole input | what the model sees is an object you can log and replay |
 | 6 | Policy | `models.py` adapters | ModelView → proposed actions | the model proposes; the system decides |
@@ -130,6 +130,29 @@ progress:   every step done ─► COMPLETED (goal "plan_verified")
 - **Honesty**: planners see the task and the page, never the eval's success checks. Safety is unchanged: a
   plan cannot approve anything, and a `risky` step still goes through the Safety Policy.
 - **Viewing**: `replay_html.py` shows every plan version as a checklist (`[x]` done, `[>]` active, `[!]` failed).
+
+### Worklist: every / all / each (`worklist.py`)
+
+A small model told "archive every newsletter" archives one and says done. For a command about every / all / each
+of something (quoted and dictated text does not count), the harness keeps the list instead of trusting the model:
+
+1. **List**: the subgoal asks for the matching items first (search, filters, every page; nothing changed yet). The
+   policy answers `{"type": "worklist", "params": {"items": [names as shown]}}`. Element ids instead of names are
+   refused. The page it was made on is kept with each item.
+2. **One item at a time**: the subgoal names the next item and the ones already done. The policy's `done` closes
+   that item, not the task (`progress.decide` → `continue`, reason `next_item`), and the runtime opens the list's
+   page again (`worklist.back`), so a filter or search is not lost.
+3. **End**: the done that closes the last item completes the task; the app's result names every item.
+
+The list is state like any other: the reducer builds it from the worklist action's outcome and marks items from
+a done's outcome, so replay rebuilds it. A policy that never returns a worklist keeps the old path (`done_gate.py`
+checks its done once). Only adapters whose prompt offers the action use it (`worklist.POLICIES`).
+
+Two guards were added from the same runs (`guard.py`):
+- **Going round in circles**: the last six pages A B A B A B (or a cycle of three) put a message in
+  `last_failure`: use search or a filter instead.
+- **A second edit of the field just filled** is refused (`already_typed`): the field shows the model's own
+  value, and a model reading it back as the original raised a price by 10% thirteen times.
 
 ## The proactive agent (`proactive/`)
 

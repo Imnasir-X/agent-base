@@ -1,9 +1,7 @@
-"""The turn loop of the architecture (ARCHITECTURE.md). No Playwright or model imports.
-
-One turn, stage by stage (the page and the policy are passed in):
+"""The turn loop of the architecture (ARCHITECTURE.md). No Playwright or model imports. One turn, stage by stage:
   1-2 observe -> Snapshot            3 guard, then handoff (the page needs the person), every turn
   4-5 context_builder -> ModelView   6 the policy proposes   7 validate   8 ground on the Snapshot
-  9 safety on the Snapshot: allow | ask | deny   10 execute (stop after a navigation)   11 verify   12 progress
+  9 safety on the Snapshot: allow | ask | deny   10 execute (stop after a navigation)   11 verify   12 progress (worklist.back)
 Every stage appends events through episode.emit; the reducer is the only writer of state; the status machine decides.
 """
 import time
@@ -18,6 +16,7 @@ import progress
 import recovery
 import safety
 import verifier
+import worklist
 from action_schema import validate_all
 from actions import ActionResult, execute_turn
 from context_builder import build
@@ -58,7 +57,7 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
     if handoff_rules.hand_over(episode, snap, answerer):
         return
     if episode.state.hints is None:
-        episode.emit("context", hints=planner.context(episode.state.task, snap.url))
+        episode.emit("context", hints=planner.context(episode.state.task, snap.url), batch=planner.batch(episode.state.task))
     if episode.settings.planner != "off" and not episode.state.plan:
         planner.start(episode, snap)
     view = build(snap, episode.state, episode.settings)
@@ -85,7 +84,7 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
 def _act(episode, page, snap, actions, approver, answerer, criteria):
     if any(action.type == "ask_user" for action in actions):
         return human.ask(episode, actions, snap, answerer)
-    refused = [action.params.get("grounded_by") == "dom_missing" for action in actions]
+    refused = [guard.refusal(action, episode.state) for action in actions]  # "" or why it may not run
     live = [action for action, bad in zip(actions, refused) if not bad]
     verdict = safety.check(live, snap, approver, episode.state.task, episode.state)
     if live:
@@ -106,7 +105,7 @@ def execute(episode, page, snap, actions, refused, risky) -> list[ActionResult]:
     before_url, out = page.url, []
     for action, bad in zip(actions, refused):
         if bad:
-            out.append(ActionResult(False, "no_element_found"))  # grounding: not on the snapshot
+            out.append(ActionResult(False, bad if isinstance(bad, str) else "no_element_found"))
         elif page.url != before_url and action.type not in FREE_AFTER_NAV:
             out.append(ActionResult(False, "stale_after_navigation"))  # its target was on the old page
         else:
@@ -128,6 +127,7 @@ def _next(episode, page, snap, actions, results, error, goal) -> None:
         episode.move(STOPPED if decision.kind == "stop" else WAITING, decision.reason)
     else:
         episode.emit("progress", next=decision.kind, reason=decision.reason)
+        worklist.back(page, episode.state, decision.reason)
         if decision.reason == "done_without_progress":
             episode.emit("replan", why=decision.reason, step=episode.state.step)
             page.wait_for_timeout(1500)  # look again after delayed content has had time to appear

@@ -33,6 +33,9 @@ class TaskState:
     handoff_open: str = ""  # the handoff question waiting for its reply
     mandate: list = field(default_factory=list)  # dictated commits the person confirmed once (mandate.py)
     risky_turns: int = 0  # turns the safety layer saw as risky (approved, refused or mandated), for done_gate.py
+    batch: bool = False  # the task changes every/all/each of something: run it item by item (worklist.py)
+    worklist: list | None = None  # [{item, status: todo|done, at: the list's url}] once the policy listed the items
+    visited: list = field(default_factory=list)  # the page url of the last turns (guard.looping)
 
     @classmethod
     def new(cls, task: str, model_name: str = "") -> "TaskState":

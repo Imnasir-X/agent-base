@@ -15,12 +15,15 @@ The planner only ever writes events; the reducer applies them.
 
 
 def next_subgoal(state, observation) -> str:
-    """With a plan: the active step's goal ("done" once every step is). Without: the task, then done."""
+    """With a plan: the active step's goal ("done" once every step is). Without: the task. (It used to turn into
+    "done" after the first action, and a small model read that as an order to finish: a real run answered a phone
+    number lookup from the customer list without opening the customer.)"""
+    import worklist
+    if (item := worklist.subgoal(state)) is not None:
+        return item
     if getattr(state, "plan", None):
         steps, index = state.plan, state.step_index
         return steps[index]["goal"] if index < len(steps) else "done"
-    if state.completed:
-        return "done"
     return state.task
 
 
@@ -29,6 +32,11 @@ def context(task: str, url: str) -> dict:
     import skills
     memory = agent_memory.hints(task, url) if agent_memory.enabled() else []
     return {"skills": skills.for_task(task), "memory": memory}
+
+
+def batch(task: str) -> bool:
+    import worklist
+    return worklist.enabled(task)
 
 
 def make_plan(task: str, snapshot, settings):

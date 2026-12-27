@@ -6,7 +6,7 @@ same events from the same start always rebuilds the same state, which is what
 makes replay, crash recovery and a live UI possible.
 
 Events (kind -> effect):
-  context      hints for the policy (skills, memory, lessons)
+  context      hints for the policy (skills, memory, lessons); batch: run the task item by item (worklist.py)
   intent       the turn's grounded actions become `proposed`
   handoff      the harness asks the person; its reply is kept in `handoffs`, not as a completed action
   user_answer  an ask_user reply: annotates the in-flight action, or, when the
@@ -25,6 +25,8 @@ Unknown kinds (targets, safety, verify, recovery, ...) are audit records.
 from dataclasses import replace
 
 from actions import ActionResult
+import worklist as work
+from guard import LOOP, looping
 from planner import next_subgoal
 
 HELD = ("not_approved", "waiting_user", "waiting_approval")
@@ -34,9 +36,11 @@ GUARD_STOPS = ("step_limit", "repeated_failure", "domain_blocked")
 def reduce(state, event):
     kind, data = event.kind, event.data
     if kind == "context":
-        return replace(state, hints=data.get("hints") or {})
+        new = replace(state, hints=data.get("hints") or {}, batch=bool(data.get("batch")))
+        return replace(new, subgoal=next_subgoal(new, None)) if new.batch else new
     if kind == "intent":
-        return replace(state, proposed=[_copy(a) for a in data.get("actions") or []])
+        url = str((data.get("observation") or {}).get("url") or "")
+        return replace(state, proposed=[_copy(a) for a in data.get("actions") or []], visited=(state.visited + [url])[-8:])
     if kind == "handoff":
         key = f"{data['blocker']}|{data['page']}"
         asks = (state.handoffs.get(key) or {}).get("asks", 0) + 1
@@ -96,7 +100,9 @@ def _outcome(state, data: dict):
         state = replace(state, pending_approval=[_copy(a) for a in state.proposed])
     if state.plan:
         state = replace(state, step_turns=state.step_turns + 1)
-    return apply_results(state, state.proposed, results)
+    new = apply_results(state, state.proposed, results)
+    pages = looping(new.visited) if not new.last_failure else None  # a loop the guard would not stop: say so
+    return replace(new, last_failure={"action": None, "reason": LOOP.format(pages=pages)}) if pages else new
 
 
 def _activate(steps: list[dict], index: int) -> list[dict]:
@@ -125,12 +131,14 @@ def apply_results(state, actions: list[dict], results: list[ActionResult]):
     """Record results, keep last_failure, step + 1, then the next subgoal. Returns a new state."""
     padded = list(results) + [ActionResult(False, "exception")] * max(0, len(actions) - len(results))
     completed, failures, last_failure = list(state.completed), list(state.failures), state.last_failure
+    items = state.worklist
     saw_failure = False
     for action, result in zip(actions, padded):
         action = _copy(action)
         record = {**action, "success": result.success, "reason": result.reason}
         if result.success:
             completed.append(record)
+            items = work.record(items, action, state.visited[-1] if state.visited else "") if state.batch else items
         else:
             failures.append(record)
             last_failure = {"action": action, "reason": result.reason}
@@ -138,5 +146,5 @@ def apply_results(state, actions: list[dict], results: list[ActionResult]):
     if padded and not saw_failure:
         last_failure = None
     new = replace(state, completed=completed, failures=failures, last_failure=last_failure,
-                  step=state.step + 1, proposed=[])
+                  step=state.step + 1, proposed=[], worklist=items)
     return replace(new, subgoal=next_subgoal(new, None))

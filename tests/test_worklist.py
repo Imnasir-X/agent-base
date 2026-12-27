@@ -1,0 +1,139 @@
+"""Worklist: a task about every/all/each item runs one item at a time. No browser, no model."""
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import done_gate
+import guard
+import worklist
+from action_schema import validate
+from actions import Action, ActionResult
+from events import Event
+from progress import decide
+from reducer import reduce
+from settings import Settings
+from state import TaskState
+
+TASK = "Archive every newsletter email in the inbox."
+
+
+def _turn(state, *actions, ok=True, url="http://shop/list"):
+    proposed = [{"type": a.type, "params": dict(a.params)} for a in actions]
+    state = reduce(state, Event("intent", {"actions": proposed, "observation": {"url": url}}))
+    results = [{"success": ok, "reason": "" if ok else "worklist_needs_items"} for _ in actions]
+    return reduce(state, Event("outcome", {"results": results}))
+
+
+def _start(batch=True):
+    return reduce(TaskState.new(TASK), Event("context", {"hints": {}, "batch": batch}))
+
+
+def test_only_a_command_about_every_item_is_a_batch():
+    assert worklist.is_batch(TASK)
+    assert worklist.is_batch("Raise the price of every product in the Tea category by 10%.")
+    assert not worklist.is_batch("Reply to Mei Chen's email 'Wholesale price list' with: Thank you, all clear on my side.")
+    assert not worklist.is_batch("Are all orders shipped?")
+    assert not worklist.is_batch("Archive the email from Karim.")
+
+
+def test_the_policy_lists_first_then_does_one_item_at_a_time():
+    state = _start()
+    assert "worklist" in state.subgoal and "change nothing yet" in state.subgoal
+    listed = validate({"type": "worklist", "params": {"items": ["TechWeekly", "Daily Deals", "Book Club", "TechWeekly"]}})
+    state = _turn(state, listed)
+    assert [e["item"] for e in state.worklist] == ["TechWeekly", "Daily Deals", "Book Club"]  # repeats dropped
+    assert state.subgoal.startswith("Item 1 of 3: TechWeekly.")
+
+    done = Action("done", {"answer": "Archived TechWeekly."})
+    state = _turn(state, Action("click_element", {"id": 4}))
+    state = _turn(state, done)
+    assert state.subgoal.startswith("Item 2 of 3: Daily Deals.") and "['TechWeekly']" in state.subgoal
+    assert decide(state, [done], [ActionResult(True)], None, Settings()).kind == "continue"  # not the end of the task
+
+    state = _turn(_turn(state, done), done)
+    assert not worklist.todo(state) and state.subgoal == "done"
+    assert decide(state, [done], [ActionResult(True)], None, Settings()).kind == "complete"
+
+
+def test_an_empty_list_finishes_at_once_and_a_bad_list_is_refused():
+    state = _turn(_start(), Action("worklist", {"items": "all of them"}), ok=False)
+    assert state.worklist is None and state.last_failure["reason"] == "worklist_needs_items"
+    assert worklist._run(None, {"items": "all of them"}).reason.startswith("worklist_needs_items")
+    assert worklist._run(None, {"items": [10, 12, 16]}).reason.endswith("not an element id")  # a real run sent ids
+    state = _turn(state, Action("worklist", {"items": []}))
+    assert state.worklist == [] and "No item matches" in state.subgoal
+
+
+def test_without_a_worklist_the_old_path_holds():
+    state = _start(batch=False)  # a policy that does not know the worklist action
+    assert state.subgoal == TASK and worklist.subgoal(state) is None
+    assert done_gate.push_back(state).startswith("done_check:batch")  # its done is still checked once
+    listed = _turn(_start(), Action("worklist", {"items": ["A"]}))
+    assert not done_gate.push_back(listed).startswith("done_check:batch")  # with a list, the list is the check
+
+
+class _Page:
+    def __init__(self, url):
+        self.url, self.opened = url, []
+
+    def goto(self, url):
+        self.opened.append(url)
+        self.url = url
+
+
+def test_after_an_item_the_list_page_opens_again():
+    state = _turn(_start(), Action("worklist", {"items": ["#1017", "#1012"]}), url="http://shop/orders?status=pending")
+    state = _turn(state, Action("done", {}), url="http://shop/orders/1017")
+    page = _Page("http://shop/orders/1017")
+    worklist.back(page, state, "next_item")
+    assert page.opened == ["http://shop/orders?status=pending"]  # a real run lost the filter here and went in circles
+    worklist.back(page, state, "goal_not_met")
+    assert len(page.opened) == 1  # only after a done that closed an item
+
+
+def test_going_round_in_circles_is_told_to_the_policy():
+    assert guard.looping(["a", "b", "a", "b", "a", "b"]) == "a, b"
+    assert guard.looping(["a", "b", "c", "a", "b", "c"]) == "a, b, c"
+    assert guard.looping(["a", "b", "a", "c", "a", "b"]) is None and guard.looping(["a"] * 6) is None
+    state = _start(batch=False)
+    for url in ["p1", "p2"] * 3:
+        state = _turn(state, Action("click_element", {"id": 3}), url=url)
+    assert state.last_failure["reason"].startswith("You are going round in circles between the same pages (p1, p2)")
+
+
+def test_the_result_names_every_item():
+    assert worklist.summary(["Assam Tea", "Green Tea"], "Raised Green Tea.") == "Done for all 2: Assam Tea, Green Tea."
+    assert worklist.summary([], "Sent.") == "Sent." and worklist.summary(["A"], "Raised A.") == "Raised A."
+
+
+def test_a_second_edit_of_the_field_just_filled_is_refused():
+    # a real run typed 6.60, read 6.60 back as the price, typed 7.26, 7.99 ... thirteen times before saving
+    state = _turn(_start(batch=False), Action("type", {"id": 7, "text": "6.60"}), url="http://shop/products/1")
+    state = reduce(state, Event("intent", {"actions": [], "observation": {"url": "http://shop/products/1"}}))
+    assert guard.refusal(Action("type", {"id": 7, "text": "7.26"}), state).startswith("already_typed: the last turn typed '6.60'")
+    assert guard.refusal(Action("type", {"id": 8, "text": "x"}), state) == ""  # another field
+    assert guard.refusal(Action("click_element", {"id": 9}), state) == ""  # save
+    elsewhere = reduce(state, Event("intent", {"actions": [], "observation": {"url": "http://shop/products/2"}}))
+    assert guard.refusal(Action("type", {"id": 7, "text": "9.35"}), elsewhere) == ""  # the next product's page
+    assert guard.refusal(Action("click_element", {"id": 3, "grounded_by": "dom_missing"}), state) == "no_element_found"
+
+
+def test_an_item_done_after_only_opening_it_is_pushed_back_once():
+    state = _turn(_start(), Action("worklist", {"items": ["#1017", "#1012"]}))
+    state = _turn(state, Action("click_element", {"id": 10}))  # opened the order, pressed nothing
+    reason = done_gate.push_back(state)
+    assert reason.startswith("done_check:item #1017: You only opened this item")
+    state = _turn(state, Action("done", {}), ok=False)
+    state = reduce(state, Event("outcome", {"results": []}))
+    state = replace(state, failures=state.failures + [{"type": "done", "reason": reason}])
+    assert done_gate.push_back(state) is None  # a second done is believed
+    worked = _turn(_turn(_turn(_start(), Action("worklist", {"items": ["#1017"]})), Action("click_element", {"id": 10})),
+                   Action("click_element", {"id": 7}))  # opened it and pressed "Mark as overdue"
+    assert done_gate.push_back(worked) is None
+
+
+def test_without_a_plan_the_subgoal_stays_the_task():
+    state = _turn(_start(batch=False), Action("click_element", {"id": 3}))
+    assert state.subgoal == TASK  # it used to say "done" here, and the model obeyed
