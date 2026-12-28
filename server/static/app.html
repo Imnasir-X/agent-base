@@ -1020,7 +1020,7 @@ function startTask(text, startUrl, files) { const ref = "c" + Math.random().toSt
   if (startUrl) msg.start_url = startUrl; if (files && files.length) msg.files = files;
   if (send(msg)) { refs.set(ref, { task: text, start_url: startUrl || "", files: files || [] }); return true; } return false; }
 function submit() {
-  const text = $("text").value.trim(), q = openQuestion();
+  const text = $("text").value.trim(), q = attached.length ? null : openQuestion();  // files start a new task; an answer can't carry them
   if (q) { const [t, c] = q; if (send({ type: "answer", task_id: t.id, question_id: c.id, text })) { sentAnswers[t.id + ":" + c.id] = text || "(no answer)";
     store.setItem("ab.answers", JSON.stringify(sentAnswers)); $("text").value = ""; grow(); render(); } return; }
   if (!text) return;

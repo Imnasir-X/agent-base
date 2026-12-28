@@ -12,7 +12,8 @@
   converted file), shown as a card with Open. `GET /files/{name}` serves pictures and PDFs inline and the rest as a
   download, with nosniff and a sandbox CSP, and only from directly inside the files folder.
 - **App**: the tray of attached files (tap one to put its name in your message), pictures and files under your
-  message, made-file cards, and Settings → Files.
+  message, made-file cards, and Settings → Files. With files in the tray, Send always starts a new task, even
+  while a question is open: an answer can't carry files.
 - **Fake server**: reads attachments and sends back `jobs.csv` for a "report" task (preset `fake_report`).
 - Fixed in passing: the send helpers took the message type as `kind`, so a message with its own `kind` field broke them.
 - Screenshots: `docs/ui/phone_18_attach.jpg`, `docs/ui/phone_19_made.jpg`.
