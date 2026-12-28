@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-28 — Accuracy: unsaved forms, saved values, lists across pages
+
+From the three dev failures in `results/real_2026-12-27_082705` (all hard, multi-item; 91.7% overall, multi 62.5%):
+
+- **The model sees what a field holds.** Elements now carry `value` (`chosen` for a list) and, when the agent changed
+  it, `saved`: the value the page loaded with (`defaultValue` / `defaultSelected`). A run typed 9.35, read it back as
+  the price, and raised it 10% again (8.50 → 10.28). The prompt says to start any calculation from `saved` and to
+  press the form's button instead of setting a field again.
+- **No done or worklist over an unsaved form** (`done_gate.unsaved`): while a form or filter on the page has changes
+  never saved or applied, done and worklist are pushed back once per page, naming the fields and the button. A run
+  typed a price and said done without saving; another chose "Pending" and never pressed Filter. A person's "no" skips
+  it, and saying it again goes through (a draft left on purpose).
+- **Setting a field to what it already shows** now fails with `already_set: ... press 'Filter'` instead of
+  `no_screen_change`; a run re-chose "Pending" four times.
+- **Lists across pages** (`worklist.more_pages`): a worklist made on a page with a next page is that page's share. The
+  harness opens the next page and the policy lists it too; the list is final on the last page (at most 10 pages).
+- Tests: `tests/test_unsaved.py` (the real Shop app in Chromium), `tests/test_worklist.py`.
+- Gemini 3.1 Flash-Lite: `shop_price_tea` 3/3 (was 0/2), `shop_overdue` 3/3 (was 1/2). A full dev run stopped at the
+  daily API quota after 17 of 36 episodes, all 17 passed; the full dev score and the one-time held-out score are
+  still to run.
+
 ## 2026-12-28 — Files both ways in the app
 
 - **Attach**: a paperclip in the chat box. Pictures, PDFs, Word, Excel, PowerPoint, text, CSV and JSON, up to 10 a
