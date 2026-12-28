@@ -1,5 +1,5 @@
-"""The DeepSeek adapter against a fake API that refuses what the real one refuses, then a whole Shop task through it
-in Chromium. No key, no network."""
+"""The Chat Completions adapter (DeepSeek, AMD, Z.AI) against a fake API that refuses what DeepSeek's real one refuses,
+then a whole Shop task through it in Chromium. No key, no network."""
 import base64
 import json
 import re
@@ -14,7 +14,7 @@ from test_attachments import png
 import attachments
 import config
 import doctor
-import model_deepseek
+import model_chat
 import model_http
 import models
 import plan_model
@@ -47,6 +47,9 @@ def api(monkeypatch):
                 status = 400
             self.send_response(status)
             self.end_headers()
+            if status == 429:
+                self.wfile.write(content.encode())
+                return
             self.wfile.write(json.dumps({"choices": [{"message": {"content": content}, "finish_reason": "stop"}], "usage": {
                 "prompt_tokens": 3000, "completion_tokens": 20, "prompt_cache_hit_tokens": 700}}).encode())
 
@@ -55,13 +58,14 @@ def api(monkeypatch):
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setattr(model_deepseek, "URL", f"http://127.0.0.1:{server.server_address[1]}/chat/completions")
+    for name, host in model_chat.HOSTS.items():
+        monkeypatch.setitem(model_chat.HOSTS, name, replace(host, url=f"http://127.0.0.1:{server.server_address[1]}/{name}"))
+        monkeypatch.setenv(host.key, "sk-test")
+        monkeypatch.delenv(f"{name.upper()}_EFFORT", raising=False)
     monkeypatch.setattr(model_http, "sleep", lambda seconds: None)
     monkeypatch.setattr(config, "MODEL", "deepseek")
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     monkeypatch.setenv("no_proxy", "127.0.0.1")
-    monkeypatch.delenv("DEEPSEEK_EFFORT", raising=False)
     monkeypatch.delenv("HARNESS_PLANNER_MODEL", raising=False)
     yield replies, seen
     server.shutdown()
@@ -95,21 +99,43 @@ def test_it_sends_the_shared_rules_first_then_the_pictures_and_this_turn(api, sc
 def test_thinking_gets_room_and_a_wrong_effort_is_named(api, monkeypatch):
     _, seen = api
     monkeypatch.setenv("DEEPSEEK_EFFORT", "high")
-    model_deepseek.chat("json", max_tokens=400)
-    assert seen[0]["reasoning_effort"] == "high" and seen[0]["max_tokens"] == 400 + model_deepseek.THINKING_TOKENS
+    model_chat.chat("deepseek", "json", max_tokens=400)
+    assert seen[0]["reasoning_effort"] == "high" and seen[0]["max_tokens"] == 400 + model_chat.THINKING_TOKENS
     monkeypatch.setenv("DEEPSEEK_EFFORT", "medium")
     with pytest.raises(RuntimeError, match="none, low, high, max"):
-        model_deepseek.chat("json")
+        model_chat.chat("deepseek", "json")
+
+
+def test_every_host_gets_the_same_help_in_its_own_dialect(api, screen):
+    _, seen = api
+    for name in model_chat.HOSTS:
+        assert models.load(name)(screen, TaskState.new("Check it", "t"))[0].type == "done"
+    deepseek, amd, zai = seen
+    assert deepseek["messages"] == amd["messages"] == zai["messages"]
+    assert [body["model"] for body in seen] == ["deepseek-flash", "DeepSeek-V4.1-Flash", "glm-4.6v-flash"]
+    assert amd["reasoning_effort"] == "none" and amd["response_format"] == {"type": "json_object"} and "thinking" not in amd
+    assert zai["thinking"] == {"type": "disabled"} and "reasoning_effort" not in zai and "response_format" not in zai
+
+
+def test_a_boxed_or_thought_out_answer_is_read(api, screen):
+    replies, _ = api
+    replies.append((200, f"<think>hm</think><|begin_of_box|>{DONE}<|end_of_box|>"))
+    actions, usage = model_chat.decide_with_usage("zai", screen, TaskState.new("t", "t"))
+    assert actions[0].type == "done" and "fallback" not in usage
+
+
+def test_hosts_and_models_are_the_same_list():
+    assert set(model_chat.HOSTS) == set(config.CHAT_MODELS) <= set(models.PROVIDERS)
 
 
 def test_a_blank_reply_is_asked_again_once(api, screen):
     replies, seen = api
     replies += [(200, "   "), (200, DONE)]
-    actions, usage = model_deepseek.decide_with_usage(screen, TaskState.new("t", "t"))
+    actions, usage = model_chat.decide_with_usage("deepseek", screen, TaskState.new("t", "t"))
     assert actions[0].type == "done" and usage["input_tokens"] == 6000 and usage["fallback"].startswith("asked again")
     replies += [(200, ""), (200, '{"actions": [')]
     with pytest.raises(ValueError):
-        model_deepseek.decide_with_usage(screen, TaskState.new("t", "t"))
+        model_chat.decide_with_usage("deepseek", screen, TaskState.new("t", "t"))
     assert len(seen) == 4  # never a third try
 
 
@@ -117,20 +143,23 @@ def test_an_empty_account_stops_the_run_and_is_not_the_agent_failing(api, screen
     replies, seen = api
     replies.append((402, ""))
     with pytest.raises(model_http.ModelUnavailable, match="no balance left"):
-        model_deepseek.decide(screen, TaskState.new("t", "t"))
+        model_chat.decide_with_usage("deepseek", screen, TaskState.new("t", "t"))
     assert len(seen) == 1
+    replies.append((429, '{"error":{"code":"1113","message":"Insufficient balance or no resource package."}}'))
+    with pytest.raises(model_http.ModelUnavailable, match="no balance left"):  # how Z.AI says it
+        model_chat.decide_with_usage("zai", screen, TaskState.new("t", "t"))
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-wrong")
     with pytest.raises(RuntimeError, match="deepseek 401"):
-        model_deepseek.decide(screen, TaskState.new("t", "t"))
+        model_chat.decide_with_usage("deepseek", screen, TaskState.new("t", "t"))
     monkeypatch.delenv("DEEPSEEK_API_KEY")
     with pytest.raises(RuntimeError, match="DEEPSEEK_API_KEY is not set"):
-        model_deepseek.decide(screen, TaskState.new("t", "t"))
+        model_chat.decide_with_usage("deepseek", screen, TaskState.new("t", "t"))
 
 
 def test_the_rest_of_the_harness_knows_it(api, monkeypatch, capsys):
     replies, _ = api
     assert worklist.enabled("Archive every newsletter email in the inbox.") and config.model_name() == "deepseek-flash"
-    assert plan_model.transport() is plan_model._deepseek
+    assert plan_model.transport()("Reply with JSON") == DONE
     monkeypatch.setenv("HARNESS_TEXT_MODEL", "deepseek")
     replies += [(200, ""), (200, '{"done": "json"}')]
     assert text_model.configured()("Reply in JSON.", "hello") == '{"done": "json"}'

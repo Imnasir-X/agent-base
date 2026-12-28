@@ -9,7 +9,7 @@ the plan's note ("fallback: ..."): the agent never runs without a plan.
 
 HARNESS_PLANNER_MODEL picks the transport (stdlib urllib, no SDK):
   gemini  generateContent, text only, GEMINI_API_KEY and GEMINI_MODEL
-  deepseek  Chat Completions, text only, DEEPSEEK_API_KEY (the default when HARNESS_MODEL=deepseek)
+  deepseek, amd, zai  a host of model_chat.py, text only (the default when HARNESS_MODEL is one of them)
   local   an OpenAI-compatible /chat/completions server at HARNESS_VLM_URL
 The planner never sees the eval's success checks; expect comes from the task
 and the page.
@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 
 import config
+import model_chat
 import plan_rules
 import plan_steps
 from plan import Plan, PlanError, checklist, plan_from
@@ -86,14 +87,14 @@ def revise(state, snapshot, reason: str, call=None) -> Plan:
 
 
 def transport():
-    kind = os.environ.get("HARNESS_PLANNER_MODEL") or ("deepseek" if config.MODEL == "deepseek" else "gemini")
+    kind = os.environ.get("HARNESS_PLANNER_MODEL") or (config.MODEL if config.MODEL in config.CHAT_MODELS else "gemini")
     if kind == "local":
         return _local
     if kind == "gemini":
         return _gemini
-    if kind == "deepseek":
-        return _deepseek
-    raise PlanError(f"HARNESS_PLANNER_MODEL must be gemini, deepseek or local, not {kind!r}")
+    if kind in config.CHAT_MODELS:
+        return lambda prompt: model_chat.text_of(model_chat.chat(kind, prompt, max_tokens=800, timeout=60))
+    raise PlanError(f"HARNESS_PLANNER_MODEL must be gemini, {', '.join(config.CHAT_MODELS)} or local, not {kind!r}")
 
 
 def _open(request, timeout: float, direct: bool = False):
@@ -114,11 +115,6 @@ def _gemini(prompt: str) -> str:
     payload = _open(request, 60)
     parts = ((payload.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
     return "".join(part.get("text") or "" for part in parts)
-
-
-def _deepseek(prompt: str) -> str:
-    import model_deepseek
-    return model_deepseek.text_of(model_deepseek.chat(prompt, max_tokens=800, timeout=60))
 
 
 def _local(prompt: str) -> str:

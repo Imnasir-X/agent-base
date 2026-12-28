@@ -1,5 +1,5 @@
 """What a hosted vision model is told each turn, and how its reply is read. Shared by model_gemini.py and
-model_deepseek.py, so every such model works to the same rules and gets the same help.
+model_chat.py, so every such model works to the same rules and gets the same help.
 
   RULES         the fixed instructions (the same every turn, so an API can cache them)
   turn()        this turn: task state, elements with their values, page text

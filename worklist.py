@@ -14,6 +14,7 @@ the old path: its done is checked once by done_gate.py.
 """
 import re
 
+import config
 from actions import ActionResult, register_action
 
 MAX_ITEMS = 50
@@ -24,7 +25,7 @@ _DOING = re.compile(_LEAD + r"(mark|archive|raise|lower|update|change|set|move|l
                     r"add|apply|approve|close|cancel|ship|publish|forward)\b", re.I)
 _EVERY = re.compile(r"\b(every|all|each)\b", re.I)
 _DICTATED = re.compile(r"'[^']*'|\"[^\"]*\"|\u2018[^\u2019]*\u2019|\u201c[^\u201d]*\u201d|(?::|\bwith\b|\bsaying\b)\s.*$", re.S)
-POLICIES = ("gemini", "deepseek")  # adapters whose prompt offers the worklist action (policy_prompt.py)
+POLICIES = ("gemini", *config.CHAT_MODELS)  # adapters whose prompt offers the worklist action (policy_prompt.py)
 
 
 def is_batch(task: str) -> bool:
@@ -34,7 +35,6 @@ def is_batch(task: str) -> bool:
 
 
 def enabled(task: str) -> bool:
-    import config
     return config.MODEL in POLICIES and is_batch(task)
 
 

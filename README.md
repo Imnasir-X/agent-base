@@ -54,25 +54,31 @@ pytest -q tests                                        # everything, including b
 |---|---|---|
 | `stub` (default) | `model_stub.py`, text heuristic over the page's elements | nothing |
 | `gemini` | `model_gemini.py`, Gemini (default `gemini-3.6-flash`, override with `GEMINI_MODEL`) | `GEMINI_API_KEY` |
-| `deepseek` | `model_deepseek.py`, DeepSeek V4.1 Flash (`deepseek-flash`, override with `DEEPSEEK_MODEL`); `DEEPSEEK_EFFORT` none (default), low, high or max turns thinking on | `DEEPSEEK_API_KEY` |
+| `deepseek` | `model_chat.py`, DeepSeek V4.1 Flash (`deepseek-flash`), paid | `DEEPSEEK_API_KEY` |
+| `amd` | `model_chat.py`, AMD Token Factory (`DeepSeek-V4.1-Flash`), free with a daily limit | `AMD_API_KEY` |
+| `zai` | `model_chat.py`, Z.AI (`glm-4.6v-flash`), free | `ZAI_API_KEY` |
 | `local` (alias `mai-ui`) | `model_local_vlm.py` + `mai_ui.py`, MAI-UI-2B (or another VLM) on a local OpenAI-compatible server | a running `llama-server`; see below |
 
 The unscored xAI adapter (`model_real.py`) was removed on 2026-12-08. A new provider is one function registered in `models.PROVIDERS` that returns `(actions, usage)`.
 
-**DeepSeek.** One paid account, one variable; the office specialist uses it too when `HARNESS_TEXT_MODEL=deepseek`:
+**DeepSeek, AMD and Z.AI** share one adapter, `model_chat.py`; a new OpenAI-style host is one row there and one in
+`config.CHAT_MODELS`. The office specialist and the planner can use them too (`HARNESS_TEXT_MODEL`, `HARNESS_PLANNER_MODEL`):
 
 ```bash
 HARNESS_MODEL=deepseek python -m doctor --ping                       # is the key good?
 HARNESS_MODEL=deepseek python eval_real.py --split dev --runs 1      # 18 practice tasks; prints the tokens used
 ```
 
-Screenshots and page text go to DeepSeek's servers. Turning thinking on raises the output tokens, and so the price.
+`<NAME>_MODEL` picks another model of that host (it must read images); `<NAME>_EFFORT` (`none` by default, `low`, `high`,
+`max`) turns thinking on, which costs time and tokens; Z.AI only knows on and off. **Screenshots and page text go to
+that company's servers** (AMD's Token Factory is its China site): use the free ones for the practice apps, not for
+your real accounts. AMD offers it for trying things out, not for production.
 
 `HARNESS_STUB_MODE` sets the stub's behaviour: `heuristic` (default), `random` (clicks a real element; should score near zero) or `done` (always stops; must fail every task). Other knobs: `HARNESS_MAX_STEPS` (default 8), `HARNESS_ALLOW_DOMAINS` (default `127.0.0.1,localhost`), and `HARNESS_MEMORY=1` (episodic memory, off by default; `HARNESS_MEMORY_PATH` moves the store).
 
 ### Planning
 
-`HARNESS_PLANNER=rules` (or `python eval_runner.py --planner rules`) makes a plan on the first turn: steps with an expected result each, checked by the verifier after every turn; the task completes when every step is verified, not when the policy says done. `HARNESS_PLANNER=model` asks a model for the plan (`HARNESS_PLANNER_MODEL=gemini`, `deepseek` or `local`) and falls back to the rules plan on any error. `HARNESS_MAX_REPLANS` (default 2) caps new plan versions. Details in [`ARCHITECTURE.md`](ARCHITECTURE.md#planning-planpy-plan_rulespy-plan_modelpy-plannerpy).
+`HARNESS_PLANNER=rules` (or `python eval_runner.py --planner rules`) makes a plan on the first turn: steps with an expected result each, checked by the verifier after every turn; the task completes when every step is verified, not when the policy says done. `HARNESS_PLANNER=model` asks a model for the plan (`HARNESS_PLANNER_MODEL=gemini`, `deepseek`, `amd`, `zai` or `local`) and falls back to the rules plan on any error. `HARNESS_MAX_REPLANS` (default 2) caps new plan versions. Details in [`ARCHITECTURE.md`](ARCHITECTURE.md#planning-planpy-plan_rulespy-plan_modelpy-plannerpy).
 
 ### Run locally with MAI-UI-2B
 
@@ -363,7 +369,7 @@ models.py         model adapter interface (stub, gemini, local) with latency/tok
 model_stub.py     text heuristic / random / done policies
 policy_prompt.py  the rules, turn state and reply parser every hosted model shares
 model_gemini.py   Gemini policy
-model_deepseek.py DeepSeek policy
+model_chat.py     DeepSeek, AMD and Z.AI policy
 model_local_vlm.py local VLM policy over an OpenAI-compatible server (llama.cpp)
 mai_ui.py         MAI-UI prompt, output parser, 0-999 grid to page pixels
 action_schema.py  typed, validated action schema (pydantic)

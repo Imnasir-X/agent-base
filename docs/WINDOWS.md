@@ -66,6 +66,9 @@ Or use **DeepSeek** (paid; key from platform.deepseek.com, after adding a small 
 [Environment]::SetEnvironmentVariable("HARNESS_MODEL", "deepseek", "User")
 ```
 
+For the free ones use `AMD_API_KEY` with `amd`, or `ZAI_API_KEY` with `zai`: good for the practice apps, not for your real
+accounts, because the screenshots go to their servers.
+
 Close PowerShell and open it again so the new settings are read. Never paste the key into a chat or a file in this
 folder.
 

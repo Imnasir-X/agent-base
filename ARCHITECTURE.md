@@ -124,7 +124,7 @@ progress:   every step done ─► COMPLETED (goal "plan_verified")
 - **Rules planner**: splits the task on "then" and on commas before a verb, joins "and submit" to the step
   before it, and derives `expect` from the words ("type 'X' into Y" → `field_value`). Revise retries the
   failed step with one more turn; finished steps stay done.
-- **Model planner**: one call with the task and the visible labels (`HARNESS_PLANNER_MODEL=gemini|deepseek|local`);
+- **Model planner**: one call with the task and the visible labels (`HARNESS_PLANNER_MODEL=gemini|deepseek|amd|zai|local`);
   revise sends the checklist, the failed step and why, and asks only for the remaining steps. Any error
   (no key, timeout, bad JSON, invalid plan) falls back to the rules plan, with the reason in the plan's `note`.
 - **Honesty**: planners see the task and the page, never the eval's success checks. Safety is unchanged: a

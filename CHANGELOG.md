@@ -1,8 +1,16 @@
 # Changelog
 
+## 2026-12-28 — AMD and Z.AI adapters
+
+- **`HARNESS_MODEL=amd`** (AMD Token Factory, `DeepSeek-V4.1-Flash`) and **`HARNESS_MODEL=zai`** (`glm-4.6v-flash`), both
+  free. `model_deepseek.py` became `model_chat.py`: one adapter, one row per host, the same prompt and help for all.
+- Each host's dialect: Z.AI gets a thinking switch and no JSON mode (its docs do not confirm it for this model), and an
+  answer in GLM's "box" or after `<think>` is read. Z.AI's "insufficient balance" (429, code 1113) stops a run at once.
+- Tests in `tests/test_model_chat.py`, against a fake API. **Neither has run against the real service yet.**
+
 ## 2026-12-28 — DeepSeek adapter
 
-- **`HARNESS_MODEL=deepseek`** (`model_deepseek.py`): DeepSeek V4.1 Flash over its Chat Completions API, stdlib only.
+- **`HARNESS_MODEL=deepseek`** (now `model_chat.py`): DeepSeek V4.1 Flash over its Chat Completions API, stdlib only.
   `DEEPSEEK_MODEL`, `DEEPSEEK_EFFORT` (none by default). The rules go first as the system message, so its prompt cache
   can serve them; a blank or cut JSON reply is asked again once.
 - **Same help as Gemini**: the prompt, element values, attachments and reply parser moved to `policy_prompt.py`, shared
@@ -10,7 +18,7 @@
   office specialist (`HARNESS_TEXT_MODEL=deepseek`) work with it too, and `python -m doctor --ping` checks its key.
 - An empty account (402) stops a run as "no balance left" instead of scoring every later task as failed.
 - `eval_real.py` reports the tokens used (input, from cache, output), per episode and in total.
-- Tests: `tests/test_deepseek.py`, against a fake API that refuses what the real one refuses, including one whole Shop
+- Tests: `tests/test_model_chat.py`, against a fake API that refuses what the real one refuses, including one whole Shop
   task in Chromium. The real API accepted the key and answered 402 (no balance): **no real task has run on it yet.**
 
 ## 2026-12-28 — Accuracy: unsaved forms, saved values, lists across pages

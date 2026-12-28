@@ -3,12 +3,14 @@
 An adapter is called like the old decide(observation, state) -> list[Action]
 and keeps the usage of its last call (latency, tokens when the provider
 reports them) on .last_usage, which the loop writes to the turn log.
-Providers: "stub" (text heuristic / random / done), "gemini", "deepseek", and "local"
+Providers: "stub" (text heuristic / random / done), "gemini", "deepseek", "amd", "zai", and "local"
 (alias "mai-ui"): MAI-UI-2B or another VLM on a local OpenAI-compatible server.
 """
 import time
 from dataclasses import asdict, dataclass
 from typing import Callable, Protocol
+
+import config
 
 
 @dataclass
@@ -57,9 +59,11 @@ def _gemini(observation, state):
     return decide_with_usage(observation, state)
 
 
-def _deepseek(observation, state):
-    from model_deepseek import decide_with_usage
-    return decide_with_usage(observation, state)
+def _chat(name):
+    def policy(observation, state):
+        from model_chat import decide_with_usage
+        return decide_with_usage(name, observation, state)
+    return policy
 
 
 def _local(observation, state):
@@ -67,7 +71,8 @@ def _local(observation, state):
     return decide_with_usage(observation, state)
 
 
-PROVIDERS = {"stub": _stub, "gemini": _gemini, "deepseek": _deepseek, "local": _local, "mai-ui": _local}
+PROVIDERS = {"stub": _stub, "gemini": _gemini, "local": _local, "mai-ui": _local,
+             **{name: _chat(name) for name in config.CHAT_MODELS}}
 
 
 def load(name: str) -> Adapter:
