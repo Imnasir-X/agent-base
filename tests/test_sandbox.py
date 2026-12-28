@@ -130,3 +130,29 @@ def test_the_owner_s_dial_runs_changes_alone_and_never_money(sandbox_runner):
         assert cards and cards[0]["weight"] == "money"
     finally:
         path.unlink(missing_ok=True)
+
+
+def test_attached_files_reach_the_model_and_a_missing_one_stops_the_task(sandbox_runner):
+    import json
+    from test_attachments import png
+    import attachments
+    sandbox, hub, inbox, runner = sandbox_runner
+    attachments.store(runner.files_dir, "order.png", png())
+    preset = next(p for p in sandbox.presets() if p["id"] == "mail_hr_date")
+    record = hub.create(preset["task"], preset["start_url"], files=["order.png"])
+    runner.submit(record)
+    seen = []
+    while not seen or seen[-1]["type"] not in ("done", "error"):
+        seen.append(inbox.messages.get(timeout=60))
+    assert any(m.get("text") == "Got what you attached: order.png" for m in seen) and seen[-1]["type"] == "done"
+    log = [json.loads(line) for line in (runner.data_dir / "tasks" / f"{record.id}.episode.jsonl").read_text().splitlines()]
+    given = next(e for e in log if e["kind"] == "attachments")["items"]
+    assert [(g["name"], g["kind"]) for g in given] == [("order.png", "image")]
+
+    record = hub.create(preset["task"], preset["start_url"], files=["gone.pdf"])
+    runner.submit(record)
+    seen = []
+    while not seen or seen[-1]["type"] not in ("done", "error"):
+        seen.append(inbox.messages.get(timeout=60))
+    assert (seen[-1]["type"], seen[-1]["reason"]) == ("error", "file_missing")
+    assert seen[-1]["text"] == "gone.pdf is not in your files folder any more."

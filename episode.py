@@ -67,10 +67,12 @@ class Episode:
 
 
 def start(state: TaskState, settings: Settings | None = None, log: EventLog | None = None,
-          mirror: bool = True, mandate: list | None = None, rules: list | None = None) -> Episode:
+          mirror: bool = True, mandate: list | None = None, rules: list | None = None,
+          attachments: list | None = None) -> Episode:
     """A new episode from a caller's TaskState. With mirror, that object tracks the episode's state.
     mandate: dictated commits the person already confirmed (mandate.parse), bound to their exact text.
-    rules: the owner's rules and dial for the task's areas (areas.brief), shown to the policy every turn."""
+    rules: the owner's rules and dial for the task's areas (areas.brief), shown to the policy every turn.
+    attachments: files the person attached (attachments.for_model): pictures and document excerpts for the policy."""
     begin = replace(state, status=CREATED, stop_reason=None, proposed=[])
     episode = Episode(begin, log or EventLog(), settings or Settings())
     if mirror:
@@ -79,7 +81,9 @@ def start(state: TaskState, settings: Settings | None = None, log: EventLog | No
     if mandate:
         episode.emit("mandate", items=mandate)
     if rules:
-        episode.emit("rules", areas=rules)
+        episode.emit("rules", items=rules)
+    if attachments:
+        episode.emit("attachments", items=attachments)
     return episode
 
 

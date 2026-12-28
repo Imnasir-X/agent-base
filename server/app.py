@@ -1,24 +1,22 @@
 """FastAPI app: REST for task lists and replay, one WebSocket for live messages and commands.
 
-Every request needs the server token: "Authorization: Bearer <token>" on REST, and on the WebSocket
-that header or ?token=<token>. Without it anyone on the network could drive your logged-in browser.
+Every request needs the server token: "Authorization: Bearer <token>" on REST, and on the WebSocket that header or
+?token=<token>. Without it anyone on the network could drive your logged-in browser.
 
   GET  /health                        no token; {"ok": true, "mode": "real" | "fake" | "sandbox"}
   GET, POST /vault; DELETE /vault/{name}  saved logins: names and sites, never values (server/vault_api.py)
   GET, PUT /areas                     the owner's rules and trust dial per area (server/areas_api.py, areas.py)
+  GET, POST /files; GET /files/{name}  the files folder: attach, list, open (server/files_api.py, attachments.py)
   GET  /dev                           no token; the dev console (it asks for the token)
   GET  /app                           no token; the phone app in the browser (Home, Chat, Projects)
   GET  /presets                       ready-made tasks: [{"id", "app", "task", "start_url", "scripted", "note"}]
-  GET  /proactive                     {"enabled", "clock", "mail", "shop", "beliefs": [{"id", "confidence", "text"}]}
-  GET  /watches                       [{"id", "task", "start_url", "every_hours", "status", "last_run", "created", "seen"}]
+  GET  /proactive, /watches           what the agent learned about you; the watches (CONTRACT.md)
   GET  /tasks                         newest first
-  POST /tasks       {"task", "start_url"?}  -> the task record (same as WebSocket start)
-  GET  /tasks/{id}
-  GET  /tasks/{id}/events?after=0     replay: every message after seq
-  POST /tasks/{id}/stop
+  POST /tasks       {"task", "start_url"?, "files"?}  -> the task record (same as WebSocket start)
+  GET  /tasks/{id}; POST /tasks/{id}/stop; GET /tasks/{id}/events?after=0  replay: every message after seq
   WS   /ws                            send any command of CONTRACT.md; receive every task's messages
-A start is answered {"type": "notice", "ok": true, "text": "started", "task_id", "client_ref"} before the task's
-first message; a refused command gets a notice with ok false (409 on REST) and never ends a task.
+A start is answered {"type": "notice", "ok": true, "text": "started", "task_id", "client_ref"} before the task's first
+message; a refused command gets a notice with ok false (409 on REST) and never ends a task.
 """
 import asyncio
 import secrets
@@ -30,13 +28,14 @@ from pydantic import BaseModel, Field
 
 import vault_store
 from social.review import SAMPLE_WEEK
-from server import areas_api, login_card, vault_api
+from server import areas_api, files_api, login_card, vault_api
 from server.ws import handle, pump
 
 
 class StartBody(BaseModel):
     task: str = Field(min_length=1, max_length=2000)
     start_url: str | None = None
+    files: list[str] = Field(default_factory=list, max_length=10)
 
 
 CONSOLE = Path(__file__).resolve().parent / "static" / "dev.html"
@@ -58,13 +57,14 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
             raise HTTPException(404, "no such task")
         return record
 
-    def start(task: str, start_url: str | None):
-        record = hub.create(task, start_url or "")
+    def start(task: str, start_url: str | None, files=()):
+        record = hub.create(task, start_url or "", files=files)
         runner.submit(record)
         return record
 
     vault_api.mount(app, check, vault_api.FakeStore() if mode == "fake" else vault_store)
     areas_api.mount(app, check, Path(hub.dir).parent / "areas.json")  # the runner reads it when each task starts
+    files_api.mount(app, check, getattr(runner, "files_dir", None) or Path(hub.dir).parent / "files")
 
     @app.get("/health")
     def health():
@@ -106,7 +106,7 @@ def create_app(hub, runner, token: str, mode: str = "real", presets: list[dict] 
     @app.post("/tasks")
     def new_task(body: StartBody, authorization: str | None = Header(default=None)):
         check(authorization)
-        return start(body.task, body.start_url).summary()
+        return start(body.task, body.start_url, body.files).summary()
 
     @app.get("/tasks/{task_id}")
     def one(task_id: str, authorization: str | None = Header(default=None)):

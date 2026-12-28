@@ -69,6 +69,9 @@ def test_the_browser_specialist_hands_the_date_to_the_office_specialist(world):
     assert openpyxl.load_workbook(files / "plan.xlsx")["Plan"]["B2"].value is None
     office_shots = [m for m in seen[seen.index(handoffs[1]):] if m["type"] == "screenshot"]
     assert office_shots and office_shots[-1]["image"]
+    made = [m for m in seen if m["type"] == "file"]  # the new version, to open from the app
+    assert [(m["name"], m["kind"], m["made"]) for m in made] == [("plan.v2.xlsx", "sheet", True)]
+    assert seen.index(made[0]) < len(seen) - 1  # before the done card
 
 
 def test_the_demo_starts_from_a_fresh_file_each_run(world):

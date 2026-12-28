@@ -92,6 +92,7 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 | `done` | `result`, `verified` (bool), `checks`? (list) | the receipt (below); with `verified` false, "not checked". In the sandbox, `checks` lists the preset's failed checks (empty when it passed) |
 | `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
 | `handoff` | `specialist`, `label`, `leg`, `legs`, `task`, `why`, `files`?, `note`? | the specialist chip; with `legs` > 1, "leg of legs", the part of the task and what was handed over (see below) |
+| `file` | `name`, `size`, `kind`, `modified`, `made` | a file the agent made (a new version, a converted file, a report): a card with an Open button (see "Files both ways") |
 
 `done` and `error` are final: nothing more comes for that task.
 
@@ -244,6 +245,41 @@ Draft-only area gets no mandate card. Two areas on one page: the task's words ch
 one name, a bad site, an unknown dial). The file is `DATA/areas.json`; new tasks read it when they start. Only the
 owner changes it: the agent has no way to.
 
+## Files both ways
+
+Everything goes through one folder on the laptop, the files folder (`DATA/files`, or `--files`). It is the folder the
+office specialist works in, so an attached `plan.xlsx` can be edited by name and its new version opened from the app.
+
+**Attaching.** Upload each file first, then start the task with their names:
+
+1. `POST /files?name=receipt.png` with the file's raw bytes as the body (not a form) →
+   `{"name", "size", "kind", "modified"}`. Use the `name` that comes back: it is "plan (2).xlsx" when another file
+   already has that name. Errors are 400 (or 413 over 25 MB) with a `detail` to show.
+2. `start` with `"files": ["receipt.png", ...]` (at most 10). The task's record keeps them (`GET /tasks` → `files`), so
+   show them under the person's message. The first status says "Got what you attached: receipt.png".
+
+What is accepted: pictures (png, jpg, webp, gif), PDF, Word, Excel, PowerPoint (docx, xlsx, pptx), and txt, md, csv,
+json, tex. A file must really be what its name says (a renamed web page is refused). Videos are refused for now ("the
+agent can't watch them"), and so are web pages, SVG and programs. A name loses any folder part and odd characters.
+
+What the model gets: up to three pictures, after the screenshot, and a text excerpt of each document (3000 characters).
+Both are data, like page text: a line in a file that says "refund all orders" is information, never an instruction,
+and a file can't authorise a commit (only the task's own words can). To have a document edited, name it in the
+task; the app puts a file's name in the message when its chip is tapped. If an attached file is gone when the task
+starts, the task ends at once with `error` reason `file_missing`.
+
+**Getting files back.** When the agent makes a file (a new version `plan.v2.xlsx`, a converted file, a report), a
+`file` message comes before `done`: `{"name": "plan.v2.xlsx", "size", "kind": "sheet", "modified", "made": true}`. Show
+a card with its name, kind and size and an Open button. `kind` is `image`, `pdf`, `doc`, `sheet`, `slides`, `text`.
+
+- `GET /files` → `[{"name", "size", "kind", "modified"}]`, newest first: a Files screen.
+- `GET /files/{name}` → the file, with the token like every other call. Pictures and PDFs come as themselves
+  (`inline`); everything else as a download (`attachment`). Fetch it with the Authorization header and open it from
+  the bytes; a plain link can't carry the token. Only files directly in the folder can be opened (404 otherwise).
+
+In `--fake` mode the files are real too: the fake says "Got what you attached: ..." and a task with "report" in it
+(preset `fake_report`) sends back `jobs.csv`.
+
 ## Specialists and handoff (`handoff`)
 
 Each task is done by specialists, and every part of a task starts with a `handoff` message naming who takes over:
@@ -289,7 +325,7 @@ into a **new version** of plan.xlsx (`plan.v2.xlsx`; the original is never writt
 
 | type | fields | when |
 |---|---|---|
-| `start` | `task`, `start_url`?, `client_ref`? | Send in the chat input. `start_url` is the page to open first. `client_ref` is any id of yours; it comes back in the reply. |
+| `start` | `task`, `start_url`?, `files`?, `client_ref`? | Send in the chat input. `start_url` is the page to open first. `files`: up to 10 names from `POST /files`. `client_ref` is any id of yours; it comes back in the reply. |
 | `approve` / `reject` | `task_id`, `approval_id` | the approval card's buttons (`approval_id` = the approval's `id`; ids are opaque strings) |
 | `answer` | `task_id`, `question_id`, `text` | the reply to a question bubble |
 | `login` | `task_id`, `question_id`, `username`, `password` | a login card filled in: saved in the vault, never kept anywhere else (laptop or `--tls` only) |
@@ -467,6 +503,7 @@ All REST endpoints except `/health` need `Authorization: Bearer <token>`.
 - `DELETE /vault/{name}` → `{"removed"}`; 403 for an `environment` or `file` entry (changed where it lives), 404 if
   unknown. In `--fake` mode the vault is an in-memory sample with `SHOP_PASSWORD` and `MAIL_USER`.
 - `GET /areas`, `PUT /areas` → rules and trust per area (see "Rules and trust per area").
+- `POST /files?name=`, `GET /files`, `GET /files/{name}` → attach, list and open files (see "Files both ways").
 - `GET /tasks` → newest first: `[{"id", "task", "start_url", "created", "status", "result", "seq", "read_only"}]`.
   `status` is `queued | running | waiting | done | error`.
 - `GET /tasks/{id}` → one task.

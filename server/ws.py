@@ -37,7 +37,7 @@ async def handle(raw, outbox: asyncio.Queue, hub, runner, feed=None, watches=Non
         extra = {"beliefs": (await asyncio.to_thread(feed.info))["beliefs"]} if msg["type"] == "belief_reply" else {}
         return outbox.put_nowait(notice(text, contract.FEED, ok=ok, **extra))
     if msg["type"] == "start":
-        record = hub.create(msg["task"], msg.get("start_url") or "")
+        record = hub.create(msg["task"], msg.get("start_url") or "", files=msg.get("files") or [])
         outbox.put_nowait(notice("started", record.id, ok=True, client_ref=msg.get("client_ref")))
         return await asyncio.to_thread(runner.submit, record)
     if not hub.get(msg["task_id"]):

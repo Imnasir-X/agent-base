@@ -7,6 +7,9 @@ task ends it with a retryable error, "quick" skips the question and the approval
 import os
 import queue
 import threading
+from pathlib import Path
+
+import attachments
 
 from server import contract
 from server.legs import handoff
@@ -17,6 +20,7 @@ PRESETS = [{"id": i, "app": "jobs", "task": t, "start_url": "", "scripted": True
     ("fake_full", "Search React jobs on jobs.example.com", "a question, then an approval, then a result"),
     ("fake_quick", "quick search for Python jobs", "no question, no approval"),
     ("fake_pay", "Pay for a premium listing on jobs.example.com", "a payment approval: slide to confirm"),
+    ("fake_report", "quick report of React jobs as a spreadsheet", "sends back jobs.csv as a file card"),
     ("fake_login", "Log in to jobs.example.com and search React jobs", "a login card first"),
     ("fake_fail", "quick search that will fail", "ends with a retryable error"))]
 
@@ -59,7 +63,7 @@ class FakeRunner:
                 state["inbox"].put({"type": "stop"})
 
     # ------------------------------------------------------------------------
-    def _send(self, task_id: str, kind: str, **data) -> None:
+    def _send(self, task_id: str, kind: str, /, **data) -> None:
         self.hub.publish(contract.message(kind, task_id, **data))
 
     def _pause(self, state) -> bool:  # wait between steps; False when the task was stopped meanwhile
@@ -87,6 +91,8 @@ class FakeRunner:
     def _play(self, record, state) -> None:
         tid, task = record.id, record.task
         words = task.lower()
+        if getattr(record, "files", None):
+            self._send(tid, "status", text="Got what you attached: " + ", ".join(record.files))
         topic = task.strip().rstrip(".")[:40]
         steps = [("Opening jobs.example.com", "Job search", ["Keyword", "City", "Search"]),
                  (f"Typing '{topic}'", "Job search", [f"Keyword: {topic}", "City", "Search"])]
@@ -131,6 +137,9 @@ class FakeRunner:
         self._send(tid, "status", text="Reading results")
         lines = ["React Developer - Acme Ltd", "Frontend Engineer - Beta Corp", "React Native Dev - Gamma"]
         self._send(tid, "screenshot", image=frame(f"3 jobs in {city}", lines, 0))
+        if "report" in words:  # a made file: in the files folder, opened from the app with GET /files/{name}
+            table = "Title,Company,City\n" + "".join(f"{t},{c},{city}\n" for t, c in (line.split(" - ") for line in lines))
+            self._send(tid, "file", **attachments.store(Path(self.hub.dir).parent / "files", "jobs.csv", table.encode()), made=True)
         self._send(tid, "done", result=f"Found 3 jobs for '{topic}' in {city}: React Developer at Acme Ltd, "
                                        "Frontend Engineer at Beta Corp, React Native Dev at Gamma.", verified=False)
 

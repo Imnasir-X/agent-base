@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-28 — Files both ways in the app
+
+- **Attach**: a paperclip in the chat box. Pictures, PDFs, Word, Excel, PowerPoint, text, CSV and JSON, up to 10 a
+  task and 25 MB each, go to the files folder (`POST /files`, raw bytes). A file must really be what its name says;
+  videos, web pages, SVG and programs are refused with a reason. A taken name becomes "name (2).ext".
+- **The model sees them**: a task's attachments are an episode event (`attachments`), so a replay rebuilds them.
+  Gemini gets up to three pictures after the screenshot and a text excerpt of each document; the local model gets
+  names and excerpts. All of it is data: a file can't authorise a commit, only the task's words can.
+- **Getting files back**: a new `file` message when the agent makes a file (the office specialist's new version or
+  converted file), shown as a card with Open. `GET /files/{name}` serves pictures and PDFs inline and the rest as a
+  download, with nosniff and a sandbox CSP, and only from directly inside the files folder.
+- **App**: the tray of attached files (tap one to put its name in your message), pictures and files under your
+  message, made-file cards, and Settings → Files.
+- **Fake server**: reads attachments and sends back `jobs.csv` for a "report" task (preset `fake_report`).
+- Fixed in passing: the send helpers took the message type as `kind`, so a message with its own `kind` field broke them.
+- Screenshots: `docs/ui/phone_18_attach.jpg`, `docs/ui/phone_19_made.jpg`.
+
 ## 2026-12-27 — Rules and trust per area
 
 The owner splits their work into areas (Support, Content, Sales, Research, Finance, or their own). Each has its own

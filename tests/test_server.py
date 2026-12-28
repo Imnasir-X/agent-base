@@ -232,3 +232,33 @@ def test_the_owner_sets_rules_and_a_dial_per_area(setup):
     bad = client.put("/areas", json={"areas": [dict(support, dial="whatever")]}, headers=AUTH)
     assert bad.status_code == 400 and "dial" in bad.json()["detail"]
     assert client.get("/areas", headers=AUTH).json()["areas"] == saved  # a refused save changes nothing
+
+
+def test_files_both_ways(setup):
+    from test_attachments import png
+    client, hub, _ = setup
+    assert client.post("/files?name=a.png", content=png()).status_code == 401
+    up = client.post("/files?name=../screen shot.png", content=png(), headers=AUTH)
+    assert up.status_code == 200 and up.json()["name"] == "screen shot.png" and up.json()["kind"] == "image"
+    bad = client.post("/files?name=page.png", content=b"<html><script>alert(1)</script>", headers=AUTH)
+    assert bad.status_code == 400 and "doesn't look like" in bad.json()["detail"]
+    assert client.post("/files?name=clip.mp4", content=b"x", headers=AUTH).json()["detail"].startswith("Videos")
+    big = client.post("/files?name=big.txt", content=b"a", headers={**AUTH, "Content-Length": str(30 * 1024 * 1024)})
+    assert big.status_code == 413
+    got = client.get("/files/screen shot.png", headers=AUTH)
+    assert got.status_code == 200 and got.content == png() and got.headers["content-type"] == "image/png"
+    assert got.headers["x-content-type-options"] == "nosniff" and "sandbox" in got.headers["content-security-policy"]
+    assert client.get("/files/..%2Fsecret", headers=AUTH).status_code == 404
+
+    with client.websocket_connect(f"/ws?token={TOKEN}") as ws:
+        ws.send_json({"type": "start", "task": "quick report of React jobs as a spreadsheet", "files": ["screen shot.png"],
+                      "client_ref": "f1"})
+        tid = ws.receive_json()["task_id"]
+        seen = until(ws, "done", tid)
+    assert any(m.get("text") == "Got what you attached: screen shot.png" for m in seen)
+    made = next(m for m in seen if m["type"] == "file")
+    assert (made["name"], made["kind"], made["made"]) == ("jobs.csv", "text", True)
+    csv = client.get("/files/jobs.csv", headers=AUTH)
+    assert csv.headers["content-disposition"].startswith("attachment") and csv.text.startswith("Title,Company,City")
+    assert {f["name"] for f in client.get("/files", headers=AUTH).json()} == {"screen shot.png", "jobs.csv"}
+    assert client.get(f"/tasks/{tid}", headers=AUTH).json()["files"] == ["screen shot.png"]  # kept with the task

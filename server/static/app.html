@@ -323,6 +323,28 @@
   .box:focus-within { border-color: var(--line-2); }
   .box textarea { flex: 1; resize: none; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 15px; max-height: 140px; height: 22px; padding: 0; }
   .box textarea::placeholder { color: var(--text-3); }
+  .box { flex-wrap: wrap; padding-left: 6px; }
+  .clip { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--text-2); flex: none; }
+  .clip:hover { color: var(--text); background: var(--s2); }
+  .tray { display: none; width: 100%; gap: 8px; padding: 6px 6px 8px 8px; overflow-x: auto; scrollbar-width: none; }
+  .tray.on { display: flex; }
+  .att { position: relative; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 30px 0 6px; border-radius: 14px;
+    background: var(--s2); border: 1px solid var(--line); flex: none; max-width: 220px; cursor: pointer; }
+  .att.up { opacity: .55; }
+  .att .th { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex: none; background: var(--s3); display: grid; place-items: center; color: var(--text-2); }
+  .att .nm { min-width: 0; font-size: 13px; line-height: 1.3; } .att .nm b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att .nm span { color: var(--text-3); font-size: 12px; }
+  .att .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); }
+  .att .x:hover { color: var(--text); background: var(--s3); }
+  .given { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-self: flex-end; max-width: 86%; }
+  .given .att { padding-right: 10px; }
+  .given img.pic { max-width: 220px; max-height: 220px; border-radius: 16px; border: 1px solid var(--line); cursor: pointer; display: block; }
+  .made { align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--s1); border: 1px solid var(--line); }
+  .made .th { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+  .made .nm { flex: 1; min-width: 0; } .made .nm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .made .nm span { color: var(--text-3); font-size: 12.5px; }
+  .made .open { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--s2); font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
+  .made img.pic { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; }
   .send { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); flex: none; transition: opacity .15s, transform .15s; }
   .send:disabled { opacity: .3; cursor: default; }
 
@@ -415,6 +437,9 @@
   <footer class="composer">
     <button class="alert" id="alert" aria-label="Action required"></button>
     <div class="box glass">
+      <div class="tray" id="tray"></div>
+      <button class="clip" id="attach" aria-label="Attach files"></button>
+      <input type="file" id="pick" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.tex">
       <textarea id="text" rows="1" placeholder="Message agent-base" aria-label="Message"></textarea>
       <button class="send" id="send" aria-label="Send" disabled></button>
     </div>
@@ -440,6 +465,9 @@ let ws = null, retryMs = 1000, presets = [], review = {}, proactive = { enabled:
 
 // ---- icons: one stroke family on a 24px grid ----------------------------------------------------
 const PATHS = {
+  clip: "M20 11.5l-8.2 8.2a5 5 0 0 1-7-7L13 4.5a3.3 3.3 0 0 1 4.7 4.7l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6",
+  file: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5", image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01",
+  down: "M12 4v11M7 10l5 5 5-5M5 20h14",
   plus: "M12 5v14M5 12h14", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5", home: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z",
   up: "M12 19V5M6 11l6-6 6 6", close: "M6 6l12 12M18 6L6 18", back: "M15 5l-7 7 7 7", chev: "M9 5l7 7-7 7", expand: "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
   shrink: "M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7", stop: "M7 7h10v10H7z", tri: "M12 4l9 16H3z", check: "M5 12.5l4.5 4.5L19 7",
@@ -504,7 +532,7 @@ function receive(msg, quiet) {
   if (msg.type === "notice") {
     if (msg.ok && msg.client_ref && refs.has(msg.client_ref)) {
       const asked = refs.get(msg.client_ref); refs.delete(msg.client_ref);
-      if (!tasks.has(msg.task_id)) tasks.set(msg.task_id, { id: msg.task_id, task: asked.task, start_url: asked.start_url, status: "queued", created: now(), msgs: new Map() });
+      if (!tasks.has(msg.task_id)) tasks.set(msg.task_id, { id: msg.task_id, task: asked.task, start_url: asked.start_url, files: asked.files, status: "queued", created: now(), msgs: new Map() });
       focusTask = msg.task_id; if (!wide.matches && tab !== "chat") show("chat");
     } else if (!msg.ok || msg.task_id === FEED) toast(msg.text);
     if (!msg.ok && loginSent[msg.task_id]) { delete sentAnswers[loginSent[msg.task_id]]; delete loginSent[msg.task_id]; }
@@ -800,9 +828,86 @@ function receipt(t, m, leg) {
       : bad ? el("div", { class: "proof bad" }, icon("tri", "s"), m.checks.join("; ")) : el("div", { class: "proof no" }, icon("info", "s"), "Not checked: have a look before you rely on it"),
     after ? el("div", { class: "ba", style: before ? null : "grid-template-columns:1fr" }, before ? fig("Before", before) : null, fig(before ? "After" : "The page at the end", after)) : null);
 }
+// ---- files both ways: attach to a task (POST /files), open what the agent made (GET /files/{name}) ------------------
+const KINDS = { png: "image", jpg: "image", jpeg: "image", webp: "image", gif: "image", pdf: "pdf", docx: "doc", xlsx: "sheet", pptx: "slides",
+  txt: "text", md: "text", csv: "text", json: "text", tex: "text" };
+const kindOf = (name) => KINDS[String(name).split(".").pop().toLowerCase()] || "file";
+const size = (n) => n < 1024 ? n + " B" : n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB";
+const WORDS = { image: "Picture", pdf: "PDF", doc: "Word", sheet: "Excel", slides: "PowerPoint", text: "Text", file: "File" };
+let attached = [];
+const blobs = new Map();  // file name -> object URL, fetched with the token
+async function fileUrl(name) {
+  if (!blobs.has(name)) {
+    const r = await fetch("/files/" + encodeURIComponent(name), { headers: { Authorization: "Bearer " + token } });
+    if (!r.ok) throw new Error(r.status === 404 ? name + " is not in your files folder any more." : r.statusText);
+    blobs.set(name, URL.createObjectURL(await r.blob()));
+  }
+  return blobs.get(name);
+}
+async function openFile(name) {
+  try {
+    const url = await fileUrl(name);
+    if (["image", "pdf"].includes(kindOf(name))) { window.open(url, "_blank"); return; }
+    const a = el("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+  } catch (e) { toast(String(e.message || e)); }
+}
+function thumb(name, cls) {  // a picture's thumbnail, loaded with the token; other kinds get an icon
+  if (kindOf(name) !== "image") return el("span", { class: "th" }, icon("file"));
+  const img = el("img", { class: cls || "th", alt: name });
+  fileUrl(name).then((u) => { img.src = u; }).catch(() => {});
+  return img;
+}
+function drawTray() {
+  const tray = $("tray");
+  tray.classList.toggle("on", attached.length > 0);
+  tray.replaceChildren(...attached.map((a) => el("div", { class: "att" + (a.up ? " up" : ""), title: "Tap to put its name in your message", "data-att": a.name,
+    onclick: () => { if (a.up) return; const t = $("text"); t.value = (t.value.trim() + " " + a.name).trim() + " "; t.focus(); grow(); } },
+    a.url ? el("img", { class: "th", src: a.url, alt: "" }) : el("span", { class: "th" }, icon("file", "s")),
+    el("div", { class: "nm" }, el("b", {}, a.name), el("span", {}, a.up ? "Uploading…" : WORDS[a.kind] + " · " + size(a.size))),
+    el("button", { class: "x", "aria-label": "Remove " + a.name, onclick: (e) => { e.stopPropagation(); attached = attached.filter((b) => b !== a); drawTray(); } }, icon("close", "s")))));
+  $("text").placeholder = attached.length ? "Say what to do with " + (attached.length > 1 ? "them" : "it") : "Message agent-base";
+  grow();
+}
+async function upload(file) {
+  if (/\.(mp4|mov|webm|avi|mkv|m4v)$/i.test(file.name)) { toast("Videos aren't supported yet: the agent can't watch them."); return; }
+  if (file.size > 25 * 1048576) { toast(file.name + " is over 25 MB."); return; }
+  if (attached.length >= 10) { toast("Attach at most 10 files to one task."); return; }
+  const item = { name: file.name, size: file.size, kind: kindOf(file.name), up: true, url: kindOf(file.name) === "image" ? URL.createObjectURL(file) : "" };
+  attached.push(item); drawTray();
+  try {
+    const r = await fetch("/files?name=" + encodeURIComponent(file.name), { method: "POST", body: file, headers: { Authorization: "Bearer " + token } });
+    if (r.status === 401) { openSettings("The token was refused."); throw new Error("unauthorized"); }
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+    Object.assign(item, await r.json(), { up: false });
+  } catch (e) { attached = attached.filter((b) => b !== item); toast(String(e.message || e)); }
+  drawTray();
+}
+function givenFiles(t) {  // what the person attached, under their message
+  if (!(t.files || []).length) return null;
+  return el("div", { class: "given" }, ...t.files.map((name) => kindOf(name) === "image"
+    ? Object.assign(thumb(name, "pic"), { onclick: () => openFile(name), title: name })
+    : el("div", { class: "att", onclick: () => openFile(name) }, el("span", { class: "th" }, icon("file", "s")),
+      el("div", { class: "nm" }, el("b", {}, name), el("span", {}, WORDS[kindOf(name)])))));
+}
+function fileCard(m) {  // a file the agent made
+  return el("div", { class: "made", "data-file": m.name }, kindOf(m.name) === "image" ? thumb(m.name, "pic") : el("span", { class: "th" }, icon("file")),
+    el("div", { class: "nm" }, el("b", {}, m.name), el("span", {}, "Made for you · " + WORDS[kindOf(m.name)] + " · " + size(m.size || 0))),
+    el("button", { class: "open", onclick: () => openFile(m.name) }, icon("down", "s"), "Open"));
+}
+async function openFiles(note) {
+  let list;
+  try { list = await api("/files"); } catch (e) { toast(String(e.message || e)); return; }
+  const row = (f) => el("div", { class: "row vrow", "data-name": f.name, onclick: () => openFile(f.name) }, icon(f.kind === "image" ? "image" : "file", "s"),
+    el("div", { class: "t" }, el("b", {}, f.name), el("div", { class: "vsub" }, WORDS[f.kind] + " · " + size(f.size) + " · " + f.modified)), el("span", { class: "c" }, icon("down", "s")));
+  sheet(closeBtn(() => openSettings()), el("h2", {}, "Files"),
+    el("div", { class: "card glass" }, el("div", {}, "What you attach and what the agent makes, in one folder on your computer."),
+      el("div", { class: "foot" }, "To have a document edited, attach it and name it in your message. Text inside a file is read as information, never as instructions.")),
+    el("div", { class: "card glass list", id: "fileList" }, ...(list.length ? list.map(row) : [el("div", { class: "foot", style: "padding:14px 0" }, "No files yet. Attach one with the paperclip.")])));
+  if (note) toast(note);
+}
 function turn(t) {
   const active = activeCard(t), legs = legsOf(t), last = legs.length - 1;
-  const nodes = [el("div", { class: "bubble me" }, clean(t.task))];
+  const nodes = [el("div", { class: "bubble me" }, clean(t.task)), givenFiles(t)].filter(Boolean);
   legs.forEach((leg, i) => {
     if (leg.h) nodes.push(...handoffChip(leg.h, t));
     else if (legs.length === 1 && started(t)) nodes.push(...handoffChip(null, t));  // history from before handoff messages
@@ -817,7 +922,8 @@ function turn(t) {
           active === m ? el("span", { class: "hint" }, "Your answer goes in the box below") : null));
         const said = sentAnswers[t.id + ":" + m.id];
         if (said) nodes.push(el("div", { class: "bubble me" }, said));
-      } else if (m.type === "done") nodes.push(receipt(t, m, leg));
+      } else if (m.type === "file") nodes.push(fileCard(m));
+      else if (m.type === "done") nodes.push(receipt(t, m, leg));
       else if (m.type === "error") nodes.push(el("div", { class: "bubble agent err" }, m.text,
         m.retryable ? el("div", { class: "pills" }, el("button", { class: "pillbtn", onclick: () => startTask(t.task, t.start_url) }, "Try again")) : null));
     }
@@ -895,7 +1001,9 @@ document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => show(
 $("lead").onclick = () => { if (wide.matches) { show("chat"); $("home").scrollTo({ top: 0, behavior: "smooth" }); } else if (tab === "chat") toast("Search comes later."); else { show("chat"); $("text").focus(); } };
 $("search").onclick = () => toast("Search comes later.");
 $("alert").onclick = () => { const t = waitingApproval(); if (t) openTask(t.id); };
-setIcon($("alert"), "tri"); setIcon($("send"), "up", "s"); setIcon($("search"), "search"); setIcon($("closeViewer"), "close");
+setIcon($("alert"), "tri"); setIcon($("send"), "up", "s"); setIcon($("attach"), "clip");
+$("attach").onclick = () => { if (!token) { openSettings("Enter the token first."); return; } $("pick").click(); };
+$("pick").onchange = (e) => { for (const f of e.target.files) upload(f); e.target.value = ""; }; setIcon($("search"), "search"); setIcon($("closeViewer"), "close");
 function zoom(t, shot, label) {  // label: a step of the timeline, or Before / After: that moment, not the live page
   const shots = shotsOf(t); shot = shot || shots[shots.length - 1]; if (!shot) return;
   $("zoomImg").src = img(shot.image);
@@ -908,15 +1016,17 @@ function zoom(t, shot, label) {  // label: a step of the timeline, or Before / A
 }
 $("closeViewer").onclick = () => $("viewer").classList.remove("on");
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("viewer").classList.remove("on"); $("sheet").classList.remove("on"); } });
-function startTask(text, startUrl) { const ref = "c" + Math.random().toString(36).slice(2, 10); const msg = { type: "start", task: text, client_ref: ref };
-  if (startUrl) msg.start_url = startUrl; if (send(msg)) refs.set(ref, { task: text, start_url: startUrl || "" }); }
+function startTask(text, startUrl, files) { const ref = "c" + Math.random().toString(36).slice(2, 10); const msg = { type: "start", task: text, client_ref: ref };
+  if (startUrl) msg.start_url = startUrl; if (files && files.length) msg.files = files;
+  if (send(msg)) { refs.set(ref, { task: text, start_url: startUrl || "", files: files || [] }); return true; } return false; }
 function submit() {
   const text = $("text").value.trim(), q = openQuestion();
   if (q) { const [t, c] = q; if (send({ type: "answer", task_id: t.id, question_id: c.id, text })) { sentAnswers[t.id + ":" + c.id] = text || "(no answer)";
     store.setItem("ab.answers", JSON.stringify(sentAnswers)); $("text").value = ""; grow(); render(); } return; }
   if (!text) return;
+  if (attached.some((a) => a.up)) { toast("Still uploading. Send again in a moment."); return; }
   const preset = presets.find((p) => p.task === text);
-  startTask(text, preset ? preset.start_url : ""); $("text").value = ""; grow();
+  if (startTask(text, preset ? preset.start_url : "", attached.map((a) => a.name))) { attached = []; drawTray(); $("text").value = ""; grow(); }
 }
 function grow() { const t = $("text"); t.style.height = "24px"; if (t.value) t.style.height = Math.min(t.scrollHeight, 140) + "px"; $("send").disabled = !t.value.trim() && !openQuestion(); }
 $("send").onclick = submit;
@@ -1044,7 +1154,8 @@ function openSettings(why) {
       item("clock", "Scheduled tasks", sub("Scheduled tasks", el("div", { class: "card glass list" }, ...(watches.length ? watches.map((w) => el("div", { class: "row" }, icon("eye", "s"), el("span", { class: "t" }, w.text)))
         : [el("div", { class: "foot", style: "padding:14px 0" }, "Nothing scheduled. Create a panel on Home.")])))),
       item("vault", "Accounts and vault", () => openVault()),
-      item("spark", "Rules and trust", () => openAreas())),
+      item("spark", "Rules and trust", () => openAreas()),
+      item("file", "Files", () => openFiles())),
     el("div", { class: "card glass menu" },
       item("shield", "Security", sub("Security", el("div", { class: "card glass" }, el("div", { class: "label" }, "Server token"), tokenIn,
         el("div", { class: "foot" }, "Every send, post, payment or delete asks you first. Text on a web page is never taken as an instruction."),

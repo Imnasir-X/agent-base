@@ -17,11 +17,12 @@ def enabled() -> bool:
 
 
 def generate(model: str, text: str, image_png_b64: str | None = None, system: str | None = None,
-             max_tokens: int = 400, json_out: bool = True, key: str | None = None) -> dict:
+             max_tokens: int = 400, json_out: bool = True, key: str | None = None, jpegs: list | None = None) -> dict:
     """One completion; returns {"candidates": [...], "usageMetadata": {...}} like generateContent."""
     content = [{"type": "text", "text": text}]
-    if image_png_b64:
-        content.insert(0, {"type": "image_url", "image_url": {"url": "data:image/png;base64," + image_png_b64}})
+    pictures = [] if not image_png_b64 else [{"type": "image_url", "image_url": {"url": "data:image/png;base64," + image_png_b64}}]
+    pictures += [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + jpeg}} for jpeg in jpegs or []]
+    content = pictures + content
     messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": content}]
     body = {"model": model, "messages": messages, "max_tokens": max_tokens,
             "reasoning_effort": os.environ.get("GEMINI_EFFORT", "none")}

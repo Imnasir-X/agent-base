@@ -13,11 +13,11 @@ Events (kind -> effect):
                (not_approved, waiting_user, waiting_approval) sets pending_approval
   replan       planning rule: forget an unproven done and look again (once)
   plan         a new plan version: the first unfinished step becomes active
-  step_done    the verifier accepted the active step: the next one becomes active
-  step_failed  the active step ran out of turns (a replan follows)
+  step_done, step_failed  the verifier accepted the active step (the next is active), or it ran out of turns (replan)
   status       the lifecycle status (episode.py checks the transition first)
   mandate      the person confirmed these dictated commits; a "mandated" safety event spends their uses
   rules        the owner's rules and trust dial for the task's areas (areas.py), read by the policy every turn
+  attachments  files the person attached: pictures and document excerpts for the policy (attachments.py)
 Unknown kinds (targets, safety, verify, recovery, ...) are audit records.
 """
 from dataclasses import replace
@@ -60,8 +60,8 @@ def reduce(state, event):
         return _step(state, int(data["index"]), "failed")
     if kind == "mandate":
         return replace(state, mandate=[dict(item, used=0) for item in data.get("items") or []])
-    if kind == "rules":
-        return replace(state, rules=[dict(rule) for rule in data.get("areas") or []])
+    if kind in ("rules", "attachments"):
+        return replace(state, **{kind: [dict(item) for item in data.get("items") or []]})
     if kind == "safety" and data.get("reason") == "mandated":
         spent = [dict(item) for item in state.mandate]
         for index in data.get("items") or []:

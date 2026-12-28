@@ -25,6 +25,7 @@ from urllib.parse import urlparse
 from PIL import Image
 
 import areas
+import attachments
 import episode as episodes
 import guard
 import mandate
@@ -360,7 +361,8 @@ class RealRunner:
         # a watch only reads one page: it is never split
         legs = [Leg("browser", record.task, "reads a page on a schedule")] if record.read_only else \
             route(record.task, self.files_dir, start)
-        problem = next((leg.problem for leg in legs if leg.problem), "")
+        paths, missing = attachments.check(self.files_dir, record.files)  # what the person attached, in the files folder
+        problem = missing or next((leg.problem for leg in legs if leg.problem), "")
         if problem:
             self.hub.publish(contract.message("error", record.id, text=problem, reason="file_missing", retryable=False))
             return
@@ -368,6 +370,9 @@ class RealRunner:
         stand_in = SimpleNamespace(stop_requested=False)
         with self.lock:  # a stand-in episode, so Stop works while the mandate card waits and between legs
             self.active = {"task_id": record.id, "episode": stand_in, "pending": pending, "inbox": inbox}
+        given = attachments.for_model(paths)  # pictures and document excerpts, for every browser leg's model
+        if paths:
+            self.hub.publish(contract.message("status", record.id, text="Got what you attached: " + ", ".join(p.name for p in paths)))
         owner = areas.load(Path(self.data_dir) / "areas.json")  # read once per task, like Settings
         draft = any(area["dial"] == "draft" for area in areas.named(owner, record.task, start))
         items = self._mandate(record, pending, inbox, draft)
@@ -392,7 +397,7 @@ class RealRunner:
                     elif start != "about:blank":
                         page.goto(start)
                     result = self._browse(page, record, leg.task if len(legs) > 1 else record.task, items, pending, inbox,
-                                          final, stand_in, leg.specialist, owner)
+                                          final, stand_in, leg.specialist, owner, given)
                 if result is None:  # the leg ended the task: its error, stop or done was sent
                     return
                 note = Note(leg.specialist, found=result.get("answer", ""), where=result.get("where", ""),
@@ -416,15 +421,16 @@ class RealRunner:
         return next((v for v in (site.judge(record, answer, events) for site in self.sites) if v is not None), None)
 
     def _browse(self, page, record, task: str, items: list, pending: dict, inbox, final: bool, stand_in,
-                specialist: str = "browser", owner: list = ()) -> dict | None:
+                specialist: str = "browser", owner: list = (), given: list = ()) -> dict | None:
         """One browser (or social) leg through the GUI harness. Its result when it completed and is not the last leg.
-        owner: the owner's areas (areas.py). Their rules go to the model; their dial may run a commit without a card."""
+        owner: the owner's areas (areas.py). Their rules go to the model; their dial may run a commit without a card.
+        given: the files the person attached (attachments.for_model), shown to the model every turn."""
         log = EventLog(self.data_dir / "tasks" / f"{record.id}.episode.jsonl")
         translator = Translator(self.hub, record.id, page, pending, lambda answer: self._judge(record, answer, log), final)
         log.subscribe(translator)
         steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
         episode = episodes.start(TaskState.new(task, "server"), Settings.from_env(steps), log, mandate=items,
-                                 rules=areas.brief(areas.named(owner, task, page.url)))
+                                 rules=areas.brief(areas.named(owner, task, page.url)), attachments=list(given))
         with self.lock:
             self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
         if specialist == "social":
@@ -488,7 +494,7 @@ class RealRunner:
 
     def _office(self, context, record, leg, note, pending: dict, inbox, stand_in, final: bool) -> dict | None:
         """One office leg: the newest version of a file in the files folder changes; the original never does."""
-        send = lambda kind, **data: self.hub.publish(contract.message(kind, record.id, **data))  # noqa: E731
+        send = lambda kind, /, **data: self.hub.publish(contract.message(kind, record.id, **data))  # noqa: E731
         asked = [0]
         def ask(text: str) -> str | None:
             asked[0] += 1
@@ -509,6 +515,9 @@ class RealRunner:
         result = OfficeLeg(send, ask, shot, self.files_dir, lambda: stand_in.stop_requested).run(leg, note)
         if result is None:
             return None
+        made = result["path"]
+        if made.name not in leg.files and made.is_file():  # a new version or a converted file: open it from the app
+            send("file", **attachments.entry(made), made=True)
         if final:
             verdict = self._judge(record, result["answer"], None)
             checks = verdict[1] if verdict else result["problems"]

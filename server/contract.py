@@ -8,8 +8,9 @@ Server -> app (every message also carries task_id, seq and ts):
   done {"result", "verified", "checks"?}: finished (checks: the failed ones)    error {"text", "reason", "retryable"}: stopped
   suggestion  {"id", "text", "why", "auto", "status", "warning", ...}  on task_id "suggestions"; kind "question": "options", "belief"
   handoff {"specialist", "label", "leg", "legs", "task", "why", "files"?, "note"?}: a specialist takes over part of the task
+  file {"name", "size", "kind", "modified", "made"}: a file the agent made, in the files folder (GET /files/{name})
 App -> server:
-  start {"task", "start_url"?, "client_ref"?}    approve | reject {"task_id", "approval_id"}    stop {"task_id"}
+  start {"task", "start_url"?, "files"?, "client_ref"?}    approve | reject {"task_id", "approval_id"}    stop {"task_id"}
   answer {"task_id", "question_id", "text"}    resume {"task_id", "after"}: resend everything after seq (a reconnect)
   login {"task_id", "question_id", "username", "password"}: a login card filled in; straight into the vault, never kept
   suggestion_reply {"id", "reply": accept | dismiss | never | undo | stop (watch cards), "count"?: items seen}
@@ -21,7 +22,7 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, TypeAdapter
 
-OUT_TYPES = ("status", "screenshot", "approval", "question", "done", "error", "suggestion", "handoff")
+OUT_TYPES = ("status", "screenshot", "approval", "question", "done", "error", "suggestion", "handoff", "file")
 FEED = "suggestions"  # the task_id of the proactive suggestion stream
 WATCH_CARDS, QUESTION_CARDS = 1_000_000, 2_000_000  # their cards' ids start here, apart from suggestion ids
 STOP_TEXT = {
@@ -37,6 +38,7 @@ class Start(BaseModel):
     type: Literal["start"]
     task: str = Field(min_length=1, max_length=2000)
     start_url: str | None = Field(default=None, max_length=2000)
+    files: list[str] = Field(default_factory=list, max_length=10)  # names from POST /files, in the files folder
     client_ref: str | None = Field(default=None, max_length=100)
 
 
@@ -63,7 +65,6 @@ class Stop(BaseModel):
 class Resume(Stop):
     type: Literal["resume"]
     after: int = 0
-
 class SuggestionReply(BaseModel):
     type: Literal["suggestion_reply"]
     id: int

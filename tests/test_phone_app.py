@@ -393,3 +393,48 @@ def test_rules_and_trust_per_area(browser, site):  # noqa: F811
     assert not errors
     context.close()
     path.unlink(missing_ok=True)
+
+
+def test_files_both_ways_in_the_app(browser, site, tmp_path):  # noqa: F811
+    import os
+    from test_attachments import png
+    picture = tmp_path / "receipt.png"
+    picture.write_bytes(png((20, 120, 200), 300))
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"x")
+    context, tab, errors = _open(browser, site, 412, 880)
+    tab.click("[data-tab=chat]")
+    tab.set_input_files("#pick", [str(video)])
+    tab.wait_for_function("document.getElementById('toast').textContent.startsWith('Videos')")
+    tab.set_input_files("#pick", [str(picture)])
+    chip = tab.locator("#tray [data-att='receipt.png']")
+    chip.wait_for()
+    tab.wait_for_function("!document.querySelector('#tray .att.up')")  # uploaded
+    assert "Picture" in chip.inner_text() and tab.get_attribute("#text", "placeholder") == "Say what to do with it"
+    tab.fill("#text", "quick report of React jobs as a spreadsheet")
+    if os.environ.get("SAVE_UI_SHOTS"):
+        tab.evaluate("document.getElementById('toast').classList.remove('on')")
+        tab.wait_for_timeout(400)
+        tab.screenshot(path="docs/ui/phone_18_attach.jpg", quality=82, type="jpeg")
+    tab.click("#send")
+    card = tab.locator(".made[data-file^='jobs']")
+    card.wait_for()
+    assert "Made for you · Text" in card.inner_text()
+    turn = tab.locator(".turn", has=card)
+    turn.locator(".given img.pic").wait_for()
+    tab.wait_for_function("[...document.querySelectorAll('.given img.pic')].some((i) => i.naturalWidth === 300)")  # fetched with the token
+    assert tab.locator("#tray .att").count() == 0  # the tray empties once sent
+    if os.environ.get("SAVE_UI_SHOTS"):
+        card.scroll_into_view_if_needed()
+        tab.evaluate("document.getElementById('toast').classList.remove('on')")
+        tab.wait_for_timeout(400)
+        tab.screenshot(path="docs/ui/phone_19_made.jpg", quality=82, type="jpeg")
+    with tab.expect_download() as got:
+        card.locator(".open").click()
+    assert got.value.suggested_filename.startswith("jobs") and open(got.value.path()).read().startswith("Title,Company,City")
+    tab.click("#me")
+    tab.get_by_text("Files", exact=True).click()
+    tab.locator("#fileList [data-name='receipt.png']").wait_for()
+    assert tab.locator("#fileList [data-name^='jobs']").count() >= 1
+    assert not errors
+    context.close()
