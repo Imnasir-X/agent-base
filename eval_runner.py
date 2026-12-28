@@ -92,7 +92,7 @@ def run_eval(runs: int = 3, suite: str = "all") -> dict:
 
 def model_label() -> str:
     import os
-    base = config.GEMINI_MODEL if config.MODEL == "gemini" else f"{config.MODEL}:{config.STUB_MODE}"
+    base = config.model_name()
     planner = os.environ.get("HARNESS_PLANNER", "off")
     return base if planner == "off" else f"{base}+plan-{planner}"
 

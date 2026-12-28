@@ -5,6 +5,7 @@ post_json(url, body, headers, label) -> dict
   or Google's "retryDelay" in the error body), else 2, 4, 8 ... seconds; one wait is at most MAX_WAIT, and all waits
   of one call together at most HARNESS_MODEL_WAIT seconds (default 180).
   A used-up daily quota is not waited on: no wait inside a task brings it back.
+  An empty account (402) is not waited on either.
   When the API stays unavailable it raises ModelUnavailable: the task stops as "model_unavailable" ("nothing was done,
   try later"), not as the agent failing, and an eval stops instead of failing every task after it.
 Other HTTP errors (a wrong key, a bad request) raise RuntimeError at once: waiting does not fix them.
@@ -25,9 +26,9 @@ sleep = time.sleep  # tests replace it
 class ModelUnavailable(RuntimeError):
     """The model API is busy, over its limit or unreachable. str() starts with "unavailable"."""
 
-    def __init__(self, label: str, detail: str, daily: bool = False):
+    def __init__(self, label: str, detail: str, daily: bool = False, why: str = ""):
         self.daily = daily
-        why = "its daily limit is used up" if daily else "it stayed busy or unreachable"
+        why = why or ("its daily limit is used up" if daily else "it stayed busy or unreachable")
         super().__init__(f"unavailable: {label}: {why} ({detail[:200]})")
 
 
@@ -55,6 +56,8 @@ def post_json(url: str, body: dict, headers: dict, label: str, timeout: float = 
                 return json.loads(response.read().decode())
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:2000]
+            if exc.code == 402:
+                raise ModelUnavailable(label, f"402: {detail}", why="the account has no balance left") from None
             if exc.code not in RETRY:
                 raise RuntimeError(f"{label} {exc.code}: {detail[:240]}") from None
             if exc.code == 429 and _daily(detail):

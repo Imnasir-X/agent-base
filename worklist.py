@@ -24,7 +24,7 @@ _DOING = re.compile(_LEAD + r"(mark|archive|raise|lower|update|change|set|move|l
                     r"add|apply|approve|close|cancel|ship|publish|forward)\b", re.I)
 _EVERY = re.compile(r"\b(every|all|each)\b", re.I)
 _DICTATED = re.compile(r"'[^']*'|\"[^\"]*\"|\u2018[^\u2019]*\u2019|\u201c[^\u201d]*\u201d|(?::|\bwith\b|\bsaying\b)\s.*$", re.S)
-POLICIES = ("gemini",)  # adapters whose prompt offers the worklist action (model_gemini.py)
+POLICIES = ("gemini", "deepseek")  # adapters whose prompt offers the worklist action (policy_prompt.py)
 
 
 def is_batch(task: str) -> bool:

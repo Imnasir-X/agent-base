@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-28 — DeepSeek adapter
+
+- **`HARNESS_MODEL=deepseek`** (`model_deepseek.py`): DeepSeek V4.1 Flash over its Chat Completions API, stdlib only.
+  `DEEPSEEK_MODEL`, `DEEPSEEK_EFFORT` (none by default). The rules go first as the system message, so its prompt cache
+  can serve them; a blank or cut JSON reply is asked again once.
+- **Same help as Gemini**: the prompt, element values, attachments and reply parser moved to `policy_prompt.py`, shared
+  by both; Gemini's prompt is byte-for-byte what it was. Item-by-item lists (`worklist.py`), the model planner and the
+  office specialist (`HARNESS_TEXT_MODEL=deepseek`) work with it too, and `python -m doctor --ping` checks its key.
+- An empty account (402) stops a run as "no balance left" instead of scoring every later task as failed.
+- `eval_real.py` reports the tokens used (input, from cache, output), per episode and in total.
+- Tests: `tests/test_deepseek.py`, against a fake API that refuses what the real one refuses, including one whole Shop
+  task in Chromium. The real API accepted the key and answered 402 (no balance): **no real task has run on it yet.**
+
 ## 2026-12-28 — Accuracy: unsaved forms, saved values, lists across pages
 
 From the three dev failures in `results/real_2026-12-27_082705` (all hard, multi-item; 91.7% overall, multi 62.5%):

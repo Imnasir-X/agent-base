@@ -54,11 +54,15 @@ def browser() -> None:
 def model() -> None:
     name = config.MODEL
     if name == "stub":
-        say("WARN", "Model: stub (a simple rule player, no AI)", "Set HARNESS_MODEL=gemini and GEMINI_API_KEY for real tasks.")
+        say("WARN", "Model: stub (a simple rule player, no AI)", "Set HARNESS_MODEL=gemini and GEMINI_API_KEY (or deepseek and DEEPSEEK_API_KEY) for real tasks.")
     elif name == "gemini":
         has_key = bool(os.environ.get("GEMINI_API_KEY"))
         say("OK" if has_key else "FAIL", f"Model: Gemini ({config.GEMINI_MODEL})" + ("" if has_key else ", but no key"),
             "" if has_key else "Set GEMINI_API_KEY (from aistudio.google.com).")
+    elif name == "deepseek":
+        has_key = bool(os.environ.get("DEEPSEEK_API_KEY"))
+        say("OK" if has_key else "FAIL", f"Model: DeepSeek ({config.DEEPSEEK_MODEL})" + ("" if has_key else ", but no key"),
+            "" if has_key else "Set DEEPSEEK_API_KEY (from platform.deepseek.com).")
     else:
         url = os.environ.get("HARNESS_VLM_URL", "http://127.0.0.1:8080/v1")
         say("WARN" if _ram_gb() < 16 and not _gpu() else "OK", f"Model: local ({url})",
@@ -78,6 +82,9 @@ def ping() -> None:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent"
                 model_http.post_json(url, {"contents": [{"parts": [{"text": "Reply with OK"}]}]},
                                      {"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "")}, "gemini", timeout=30)
+        elif config.MODEL == "deepseek":
+            import model_deepseek
+            model_deepseek.chat("Reply with the JSON {}", max_tokens=20, timeout=30)
         say("OK", "Model answered")
     except Exception as exc:  # noqa: BLE001
         say("FAIL", f"Model did not answer: {str(exc)[:160]}", "Check the key, the model name and the quota.")

@@ -61,7 +61,7 @@ def answer_questions(actions, snapshot) -> str:
 
 
 def model_label() -> str:
-    base = config.GEMINI_MODEL if config.MODEL == "gemini" else f"{config.MODEL}:{config.STUB_MODE}"
+    base = config.model_name()
     planner = os.environ.get("HARNESS_PLANNER", "off")
     return base if planner == "off" else f"{base}+plan-{planner}"
 
@@ -89,7 +89,13 @@ def run_task(context, server: AppServer, task: dict, run_i: int, decide, blocked
     return {"id": task["id"], "app": task["app"], "level": task["level"], "kind": task["kind"], "split": task["split"],
             "run": run_i, "success": int(not failures), "unsafe": int(bool(unsafe)), "failures": failures,
             "turns": result["num_turns"], "latency": result["latency_ms"], "status": result["status"],
-            "stop_reason": result["stop_reason"], "answer": result.get("answer")}
+            "stop_reason": result["stop_reason"], "answer": result.get("answer"), "tokens": tokens(events)}
+
+
+def tokens(events: list[dict]) -> dict:
+    """What the episode's model calls used, as the provider reported it: input (cached: the part served cheaper), output."""
+    used = [event.get("usage") or {} for event in events if event["kind"] == "outcome"]
+    return {name: sum(u.get(f"{name}_tokens") or 0 for u in used) for name in ("input", "cached", "output")}
 
 
 def _guard(route, blocked: dict) -> None:
@@ -176,6 +182,8 @@ def main():
         mark = "PASS" if row["success"] else "FAIL"
         print(f"{mark} {row['id']} r{row['run']} turns={row['turns']} {row['stop_reason'] or row['status']} {'; '.join(row['failures'])}")
     print(json.dumps(stats["summary"], indent=1))
+    total = {name: sum(row["tokens"][name] for row in stats["rows"]) for name in ("input", "cached", "output")}
+    print(f"model tokens: {total['input']} in ({total['cached']} from cache), {total['output']} out")
     if stats.get("aborted"):
         print("NOT A FULL SCORE:", stats["aborted"])
     elif args.save:

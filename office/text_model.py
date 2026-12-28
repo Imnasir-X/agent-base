@@ -3,6 +3,7 @@
 HARNESS_TEXT_MODEL picks one, and nothing is picked by default: documents may hold personal data, so the owner
 chooses where their text goes.
   gemini  generateContent (GEMINI_API_KEY, config.GEMINI_MODEL)
+  deepseek  Chat Completions (DEEPSEEK_API_KEY, config.DEEPSEEK_MODEL)
   local   an OpenAI-compatible server: HARNESS_TEXT_URL, HARNESS_TEXT_NAME
 """
 import json
@@ -12,6 +13,7 @@ import urllib.request
 
 import config
 import gemini_compat
+import model_deepseek
 import model_http
 
 MAX_TOKENS = 2000
@@ -46,6 +48,19 @@ class GeminiText:
         return "".join(part.get("text") or "" for part in parts)
 
 
+class DeepSeekText:
+    def __init__(self):
+        if not os.environ.get("DEEPSEEK_API_KEY"):
+            raise NotConfigured("DEEPSEEK_API_KEY is not set")
+
+    def __call__(self, system: str, user: str) -> str:
+        for _ in range(2):  # JSON mode sometimes returns a blank reply: ask once more
+            text = model_deepseek.text_of(model_deepseek.chat(user, system=system, max_tokens=MAX_TOKENS, timeout=TIMEOUT))
+            if text.strip():
+                break
+        return text
+
+
 class LocalText:
     def __init__(self):
         self.url = os.environ.get("HARNESS_TEXT_URL", "").rstrip("/")
@@ -73,6 +88,7 @@ class ScriptedModel:
 
 def configured():
     name = os.environ.get("HARNESS_TEXT_MODEL", "")
-    if name not in ("gemini", "local"):
-        raise NotConfigured("no text model is configured: set HARNESS_TEXT_MODEL=gemini or local")
-    return GeminiText() if name == "gemini" else LocalText()
+    kinds = {"gemini": GeminiText, "deepseek": DeepSeekText, "local": LocalText}
+    if name not in kinds:
+        raise NotConfigured("no text model is configured: set HARNESS_TEXT_MODEL=gemini, deepseek or local")
+    return kinds[name]()

@@ -16,9 +16,10 @@ SESSION_DIR = ROOT / "session"
 RESULTS_DIR = ROOT / "results"
 
 # main.py reads these. agent.py does not choose a model.
-MODEL = os.environ.get("HARNESS_MODEL", "stub")  # "stub" | "gemini" | "local" (see models.py)
+MODEL = os.environ.get("HARNESS_MODEL", "stub")  # "stub" | "gemini" | "deepseek" | "local" (see models.py)
 STUB_MODE = os.environ.get("HARNESS_STUB_MODE", "heuristic")  # "heuristic" | "random" | "done"
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
+DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")
 
 SETTLE_MS = 500
 MAX_STEPS = 5
@@ -28,6 +29,11 @@ EVAL_RUNS = 3
 VIEWPORT = {"width": 1100, "height": 800}
 
 LOG_PATH = LOG_DIR / "turns.jsonl"
+
+
+def model_name() -> str:
+    """The model behind MODEL, as results name it."""
+    return {"gemini": GEMINI_MODEL, "deepseek": DEEPSEEK_MODEL}.get(MODEL) or f"{MODEL}:{STUB_MODE}"
 
 
 def ensure_dirs() -> None:

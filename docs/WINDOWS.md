@@ -56,6 +56,16 @@ machine. Get a key at aistudio.google.com, then save it for your Windows user (i
 [Environment]::SetEnvironmentVariable("HARNESS_MODEL", "gemini", "User")
 ```
 
+Or use **DeepSeek** (paid; key from platform.deepseek.com, after adding a small balance):
+
+```powershell
+[Environment]::SetEnvironmentVariable("DEEPSEEK_API_KEY", "paste-your-key-here", "User")
+```
+
+```powershell
+[Environment]::SetEnvironmentVariable("HARNESS_MODEL", "deepseek", "User")
+```
+
 Close PowerShell and open it again so the new settings are read. Never paste the key into a chat or a file in this
 folder.
 
@@ -147,6 +157,7 @@ the server renews the certificate by itself and the browser warns once more.
 
 - **"The model's API is busy or its limit is reached"**: the free Gemini quota is used up for today. Nothing was
   done. Try again later, or use a paid key.
+- **"The account has no balance left"** (DeepSeek): add credit at platform.deepseek.com.
 - **Bangla text looks broken in the console**: start with `.\start.ps1`, which sets UTF-8, instead of
   `python -m server`.
 - **Office previews missing**: install LibreOffice from libreoffice.org. agent-base finds it in `Program Files` on
