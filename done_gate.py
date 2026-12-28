@@ -109,7 +109,9 @@ def unsaved(page, state) -> str | None:
     last = getattr(state, "last_failure", None) or {}
     if str(last.get("reason", "")).startswith(("not_approved", "out_of_scope")):
         return None
-    forms = forms_of(page)
+    forms = forms_of(page) if page is not None else []
+    if not forms:
+        return None
     where = page.url.split("#")[0]
     if not forms or _pushed(state, f"unsaved {where} "):
         return None
