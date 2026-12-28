@@ -19,10 +19,10 @@ from state import TaskState
 TASK = "Archive every newsletter email in the inbox."
 
 
-def _turn(state, *actions, ok=True, url="http://shop/list"):
+def _turn(state, *actions, ok=True, url="http://shop/list", reason=None):
     proposed = [{"type": a.type, "params": dict(a.params)} for a in actions]
     state = reduce(state, Event("intent", {"actions": proposed, "observation": {"url": url}}))
-    results = [{"success": ok, "reason": "" if ok else "worklist_needs_items"} for _ in actions]
+    results = [{"success": ok, "reason": reason if reason is not None else "" if ok else "worklist_needs_items"} for _ in actions]
     return reduce(state, Event("outcome", {"results": results}))
 
 
@@ -144,3 +144,20 @@ def test_approvals_that_move_money_or_delete_are_heavy():
     assert [scope.weight(label) for label in ("Refund", "Pay now", "Place order", "Transfer funds", "পেমেন্ট করুন")] == ["money"] * 5
     assert scope.weight("Delete product") == "delete"
     assert [scope.weight(label) for label in ("Send", "Mark as shipped", "Archive", "Orders")] == [None] * 4
+
+
+def test_a_list_with_more_pages_is_gathered_page_by_page():
+    listing = lambda *names: Action("worklist", {"items": list(names)})  # noqa: E731
+    state = _turn(_start(), listing(), url="http://shop/orders?page=1", reason=worklist.MORE)  # nothing on page 1
+    assert worklist.collecting(state.worklist) and not worklist.todo(state)
+    assert "next one is open now" in state.subgoal and "Found on earlier pages: none" in state.subgoal
+    state = _turn(state, listing("#1017", "#1012"), url="http://shop/orders?page=2", reason=worklist.MORE)
+    assert "['#1017', '#1012']" in state.subgoal
+    state = _turn(state, listing("#1012", "#1004"), url="http://shop/orders?page=3")  # the last page: final
+    assert [(e["item"], e["at"]) for e in state.worklist] == [("#1017", "http://shop/orders?page=2"),
+                                                              ("#1012", "http://shop/orders?page=2"),
+                                                              ("#1004", "http://shop/orders?page=3")]
+    assert state.subgoal.startswith("Item 1 of 3: #1017.")
+    state = _turn(_start(), listing(), reason=worklist.MORE)
+    state = _turn(state, listing())
+    assert state.worklist == [] and state.subgoal.startswith("No item matches")  # empty on every page

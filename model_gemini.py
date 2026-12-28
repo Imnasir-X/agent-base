@@ -65,18 +65,16 @@ def _prompt(observation, state) -> str:
                            for a in getattr(state, "attachments", None) or []],
         "saved_logins": vault.names_for((urlparse(getattr(observation, "url", "") or "").hostname or "").lower()),
     }
-    elements = [
-        {
-            "id": el["id"], "tag": el["tag"], "text": el["text"],
-            "requires_approval": bool(el.get("requires_approval")),
-        }
-        for el in observation.elements
-    ]
+    elements = [{"id": el["id"], "tag": el["tag"], "text": el["text"], "requires_approval": bool(el.get("requires_approval")),
+                 **{k: el[k] for k in ("value", "chosen", "saved") if el.get(k) is not None and (k != "value" or el[k])}}
+                for el in observation.elements]
     return (
         "You are a GUI agent. Return only JSON {\"actions\":[{\"type\":\"click_element\",\"params\":{\"id\":1}}]}. "
         "Do not return bounding boxes. "
         "Return exactly one next action, for current_step when there is one. Use an element id from the list. "
-        "Do not repeat last_failure. "
+        "Do not repeat last_failure. A field's value (chosen, for a list) is what it shows now. When it also has saved, "
+        "you already changed it and it is not saved or applied yet: do not set it again, press its form's Save, Submit "
+        "or Filter button. saved is what the page holds: start any calculation from saved, never from your own value. "
         "If requires_approval is true, return approval_needed instead of click_element. "
         "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, done, approval_needed, fill_secret, ask_user, "
         "worklist. When subgoal asks for the worklist, return {\"type\": \"worklist\", \"params\": {\"items\": [...]}} "

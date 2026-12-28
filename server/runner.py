@@ -127,7 +127,7 @@ class Translator:
             if action["type"] == "done" and (action.get("params") or {}).get("answer"):
                 self.answer = worklist.summary(self.items, action["params"]["answer"])
             if action["type"] == "worklist" and worklist.items_of(action.get("params") or {}):
-                self.items = worklist.items_of(action["params"])
+                self.items = list(dict.fromkeys([*self.items, *worklist.items_of(action["params"])]))  # page by page
             if action["type"] == "ask_user":
                 self.question = str((action.get("params") or {}).get("question") or "")
         if data.get("actions") and not self.approved:

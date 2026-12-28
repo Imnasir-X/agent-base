@@ -121,6 +121,13 @@ STAMP_JS = "(opts) => {" + _LIB + r"""
       role, blocked, in_view: inView, disabled: el.matches(':disabled') || attr('aria-disabled') === 'true'};
     if (!masked && (tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'submit', 'button', 'hidden'].includes(typ)) || el.isContentEditable))
       item.value = String(el.isContentEditable && tag !== 'input' && tag !== 'textarea' ? el.innerText || '' : el.value || '').slice(0, 2000);  // what a commit would publish (mandate.py)
+    // what the page holds: a field the agent changed but did not save or apply shows its saved value (done_gate.py)
+    if (item.value !== undefined && tag !== 'select' && !el.isContentEditable && el.value !== el.defaultValue) item.saved = String(el.defaultValue || '').slice(0, 200);
+    if (tag === 'select' && !masked) {
+      const now = el.options[el.selectedIndex], was = [...el.options].find(o => o.defaultSelected) || el.options[0];
+      item.chosen = now ? now.text.trim().slice(0, 80) : '';
+      if (was && was !== now) item.saved = was.text.trim().slice(0, 80);
+    }
     if (tag === 'input' && (typ === 'checkbox' || typ === 'radio')) item.checked = !!el.checked;
     else if (['checkbox', 'radio', 'switch', 'menuitemcheckbox'].includes(role)) item.checked = attr('aria-checked') === 'true';
     out.push(item);

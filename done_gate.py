@@ -6,6 +6,9 @@
            full list, because a small model tends to stop after the first item (a policy without a worklist).
   item     with a worklist (worklist.py): an item's done after it was only opened (fewer than two acting steps since
            the item began) is pushed back once for that item.
+  unsaved  on the page itself: a form or filter whose fields differ from what the page loaded (defaultValue) and that
+           was never saved or applied. A real run typed a new price and said done; another chose "Pending" in a filter,
+           never pressed Filter, and made an empty list. Pushed back once per page, for done and for worklist.
 Each check pushes back at most once per episode, as a failed done whose reason the model reads in last_failure. A
 second done is accepted: the model may be right (nothing matched, or it cannot be done). A person's "no" counts as
 a risky step put forward, so a refused task can finish at once.
@@ -29,6 +32,8 @@ MESSAGES = {
                "If it cannot be done, finish with an answer that says so; never say it was done.",
     "item": "You only opened this item: nothing was changed for it yet. Do the task for it now (press its button, "
             "fill its field, then save), then finish with done. If it truly was already done, say done again.",
+    "unsaved": "You changed {fields} but did not press {button}, so nothing was saved or applied. Press {button} now, "
+               "then go on. If you meant to leave it (the person asked for a draft, or said no), say it again.",
     "batch": "The task says every/all/each. Go back to the full list (clear any search or filter that hides items) and "
              "check that no matching item is left. Items you already changed are done: do not change them again. "
              "Then finish.",
@@ -68,3 +73,45 @@ def push_back(state) -> str | None:
     if _EVERY.search(task) and _DOING.search(task) and getattr(state, "worklist", None) is None and not _pushed(state, "batch"):
         return f"{PREFIX}batch {MESSAGES['batch']}"
     return None
+
+
+# Fields that differ from what the page loaded, in forms that have a button to save or apply them.
+UNSAVED_JS = r"""() => {
+  const out = [];
+  for (const form of document.querySelectorAll('form')) {
+    const button = form.querySelector('button:not([type="button"]):not([type="reset"]), input[type="submit"]');
+    if (!button || !(button.offsetWidth || button.offsetHeight)) continue;
+    const changed = [];
+    for (const el of form.querySelectorAll('input, textarea, select')) {
+      if (el.disabled || ['hidden', 'submit', 'button', 'reset', 'file'].includes(el.type)) continue;
+      const moved = el.tagName === 'SELECT' ? [...el.options].some(o => o.selected !== o.defaultSelected)
+        : ['checkbox', 'radio'].includes(el.type) ? el.checked !== el.defaultChecked : el.value !== el.defaultValue;
+      const label = (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || el.name || 'a field';
+      if (moved) changed.push(label.trim().slice(0, 40));
+    }
+    if (changed.length) out.push({fields: changed, button: (button.innerText || button.value || 'Save').trim().slice(0, 30)});
+  }
+  return out;
+}"""
+
+
+def forms_of(page) -> list[dict]:
+    """[{"fields": [labels], "button": text}] for each form with changes never saved or applied."""
+    try:
+        return page.evaluate(UNSAVED_JS) or []
+    except Exception:
+        return []
+
+
+def unsaved(page, state) -> str | None:
+    """The reason to refuse a done or worklist once on this page, while a form on it has changes never saved or
+    applied; None when there are none, when it was pushed back here already, or when a person just said no."""
+    last = getattr(state, "last_failure", None) or {}
+    if str(last.get("reason", "")).startswith(("not_approved", "out_of_scope")):
+        return None
+    forms = forms_of(page)
+    where = page.url.split("#")[0]
+    if not forms or _pushed(state, f"unsaved {where} "):
+        return None
+    fields = ", ".join(f"'{name}'" for name in forms[0]["fields"][:3])
+    return f"{PREFIX}unsaved {where} " + MESSAGES["unsaved"].format(fields=fields, button=repr(forms[0]["button"]))

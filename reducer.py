@@ -138,7 +138,7 @@ def apply_results(state, actions: list[dict], results: list[ActionResult]):
         record = {**action, "success": result.success, "reason": result.reason}
         if result.success:
             completed.append(record)
-            items = work.record(items, action, state.visited[-1] if state.visited else "") if state.batch else items
+            items = work.record(items, action, state.visited[-1] if state.visited else "", result.reason) if state.batch else items
         else:
             failures.append(record)
             last_failure = {"action": action, "reason": result.reason}

@@ -24,6 +24,7 @@ from its own expect (written by the planner from the task's words):
 import re
 
 import done_gate
+import worklist
 from actions import ActionResult, locate
 
 
@@ -66,8 +67,22 @@ def check_goal(page, criteria: dict | None, state=None) -> str:
 def check_turn(page, actions, results, criteria=None, state=None) -> tuple[list[ActionResult], str | None]:
     """Step checks for every action; a goal check for a successful done. Returns (results, goal)."""
     out = [check_step(page, action, result) for action, result in zip(actions, results)]
+    for index, action in enumerate(actions):  # setting a field to what it already shows: name the button that applies it
+        if action.type in ("select", "type") and index < len(out) and out[index].reason in ("no_screen_change", "no_dom_change"):
+            forms = done_gate.forms_of(page)
+            if forms:
+                button = repr(forms[0]["button"])
+                out[index] = ActionResult(False, f"already_set: that field already shows this; nothing changes until "
+                                                 f"you press {button}. Press {button} now; do not set it again.")
     goal = None
     for index, action in enumerate(actions):
+        if action.type in ("done", "worklist") and index < len(out) and out[index].success and state is not None:
+            pushed = done_gate.unsaved(page, state)  # a form changed and never saved or applied (done_gate.py)
+            if pushed:
+                out[index] = ActionResult(False, pushed)
+                continue
+            if action.type == "worklist" and worklist.more_pages(page, state):
+                out[index] = ActionResult(True, worklist.MORE)  # this page's share: the next page is open now
         if action.type == "done" and index < len(out) and out[index].success:
             pushed = None if criteria or state is None else done_gate.push_back(state)
             if pushed:  # a claim never tried, or a batch not checked: refused once (done_gate.py)
