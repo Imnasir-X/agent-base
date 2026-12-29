@@ -119,10 +119,17 @@ def test_an_unreadable_reply_is_not_hidden(api, screen):
     assert api.seen == [MAIN, MAIN]  # asked again once, as without a spare
 
 
-def test_when_both_are_busy_the_main_model_is_waited_for(api, screen):
-    api.replies.update({MAIN: [BUSY, (503, "busy", {"Retry-After": "3"}, 0)], SPARE: [BUSY]})
+def test_when_both_are_busy_both_are_asked_again(api, screen):
+    api.replies.update({MAIN: [BUSY, BUSY], SPARE: [BUSY]})
     used = ask(screen)
-    assert api.seen == [MAIN, SPARE, MAIN, MAIN] and api.waits == [3.0]
+    assert api.seen == [MAIN, SPARE, MAIN, SPARE] and api.waits == [1.5]
+    assert (used["model"], used["fallback_for"]) == (SPARE, MAIN)
+
+
+def test_when_both_stay_busy_the_main_model_is_waited_for(api, screen):
+    api.replies.update({MAIN: [BUSY] * 3 + [(503, "busy", {"Retry-After": "7"}, 0)], SPARE: [BUSY] * 3})
+    used = ask(screen)
+    assert api.seen == [MAIN, SPARE] * 3 + [MAIN, MAIN] and api.waits == [1.5, 3, 7.0]
     assert used["model"] == MAIN and used["fallback_for"] is None
 
 

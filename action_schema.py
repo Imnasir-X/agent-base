@@ -129,9 +129,9 @@ def validate(raw) -> Action:
         raise InvalidAction(f"not an action: {str(raw)[:120]}")
     kind = ALIASES.get(kind, kind)
     if kind not in KNOWN:
-        from actions import _RUN
-        if kind in _RUN:
-            return Action(kind, params)
+        from actions import _RUN, COMPOSITES
+        if kind in _RUN or kind in COMPOSITES:  # a skill's name as the type means that skill
+            return Action(kind, params) if kind in _RUN else Action("composite", {"name": kind, "params": params})
         raise InvalidAction(f"unknown action type {kind!r}")
     try:
         model = _ADAPTER.validate_python({**params, "type": kind})

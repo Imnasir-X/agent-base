@@ -1,7 +1,8 @@
 """A second model for when the first is busy: "overloaded" can come only after 9-18 s; another model answers in seconds.
 <PROVIDER>_FALLBACK (GEMINI_, DEEPSEEK_, AMD_, ZAI_) names it: same host, same key. Unset, ask() is one plain call.
 It is asked when the main model is unavailable, or silent for HARNESS_HEDGE_S seconds (default 4), at most
-HARNESS_FALLBACK_PER_HOUR times (default 60): it uses a quota and may cost money. Neither try waits for a busy API.
+HARNESS_FALLBACK_PER_HOUR times (default 60): it uses a quota and may cost money. Neither try waits for a busy API:
+when both are busy at once, both are asked again after a short pause, and only then the main model is waited for.
 """
 import contextvars
 import os
@@ -42,12 +43,26 @@ def _run(answers: queue.Queue, model: str, send) -> None:
         answers.put((model, None, exc))
 
 
+PAUSES = (0, 1.5, 3)  # seconds before each round; "overloaded" often passes within a few
+
+
 def ask(name: str, main: str, send, hedge: float | None):
     """send(model) -> (actions, usage) is one whole call, parse included. The first good answer wins; a late one is
     dropped. The main model's own mistakes (a bad key, an unreadable reply, an empty account) are raised as ever."""
     spare = config.fallback_model(name)
     if not spare:
         return send(main)
+    for pause in PAUSES:
+        if pause:
+            model_http.sleep(pause)
+        answer = _race(main, spare, send, hedge)
+        if answer is not None:
+            return answer
+    return send(main)  # still busy, or no spare left this hour: wait for the main model on this thread
+
+
+def _race(main: str, spare: str, send, hedge: float | None):
+    """One round: the main model, then the spare when needed. None when both are unavailable."""
     answers, pending, asked, why, started = queue.Queue(), 0, False, "", time.monotonic()
 
     def start(model):
@@ -77,4 +92,4 @@ def ask(name: str, main: str, send, hedge: float | None):
             why = reason
             start(spare)
         asked = True
-    return send(main)  # both unavailable, or no spare left this hour: wait for the main model on this thread
+    return None

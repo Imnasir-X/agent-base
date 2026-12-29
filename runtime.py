@@ -14,15 +14,15 @@ import handoff_rules
 import human
 import planner
 import progress
+import propose
 import recovery
 import safety
 import verifier
 import worklist
-from action_schema import validate_all
 from actions import ActionResult, execute_turn
 from context_builder import build
 from episode import COMPLETED, CREATED, RUNNING, STOPPED, WAITING
-from grounding import boxes, ground_all
+from grounding import boxes
 from logger import scrub
 from perception import observe
 
@@ -62,7 +62,7 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
     view = build(snap, episode.state, episode.settings)
     actions, error, results, goal = [], None, [], None
     try:
-        actions = form_batch.limit(ground_all(validate_all(policy(view, episode.state)), snap.elements), snap, episode.state)
+        actions = propose.next_actions(episode, policy, view, snap)
     except Exception as exc:
         error = "model:" + scrub(str(exc))[:300]
     record_intent(episode, turn_id, snap, actions, view)
