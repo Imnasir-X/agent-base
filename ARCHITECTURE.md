@@ -154,6 +154,15 @@ Two guards were added from the same runs (`guard.py`):
 - **A second edit of the field just filled** is refused (`already_typed`): the field shows the model's own
   value, and a model reading it back as the original raised a price by 10% thirteen times.
 
+### Notes, whole lists and loops (`notes.py`, `whole_list.py`, `list_pages.py`, `guard.py`)
+
+The model may put a `note` on any action; the reducer keeps at most 12, scrubbed, and they are shown back beside the
+page text as untrusted. For a question about a whole list (cheapest, how many, list all) a `done` on a page with a
+real next page is that page's share: it is kept as a note and the harness opens the next page. The harness never
+presses a next control that is in a form, is a submit button, or is neither a same-site link nor inside a pager.
+`guard.py` treats a click, a skill that only clicks and a point on one element as one step: a warning after the second
+failed turn on a page, a stop after the third, and after six failed turns in a row whatever was tried.
+
 ## The proactive agent (`proactive/`)
 
 A second loop in front of the turn loop. It is triggered by new audit entries and by a timer, never by a task.

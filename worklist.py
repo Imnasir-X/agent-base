@@ -20,6 +20,7 @@ from actions import ActionResult, register_action
 MAX_ITEMS = 50
 MAX_PAGES = 10
 MORE = "more_pages"  # a worklist result: this page's share, the next page is open
+SHAPE = 'Return {"type": "worklist", "params": {"items": [each item\'s name exactly as shown]}}.'
 _LEAD = r"^\s*(?:please\s+|now\s+|then\s+)?"
 _DOING = re.compile(_LEAD + r"(mark|archive|raise|lower|update|change|set|move|label|tag|delete|remove|refund|"
                     r"add|apply|approve|close|cancel|ship|publish|forward)\b", re.I)
@@ -61,19 +62,30 @@ def _run(page, params) -> ActionResult:
 register_action("worklist", _run)
 
 
-# The next-page control of a list: rel=next, or a link or button outside any form that says Next / Older / › / ».
+# The next-page control of a list: rel=next, or a link or button outside any form that says Next / Older / > / ».
+# Nobody checks this click, so it must only show a page: a real link to the same site, or a control without an address
+# inside a pager. A wizard's or checkout's "Next" button is neither; the policy (and safety.py) decides about those.
+PAGER = '[class*="pager" i], [class*="pagina" i], [class*="paging" i], [aria-label*="pagina" i]'
 NEXT_JS = r"""() => {
   const shown = el => !!(el.offsetWidth || el.offsetHeight);
+  const address = el => el.tagName === 'A' && !/^\s*(#|javascript:|$)/i.test(el.getAttribute('href') || '');
+  const opens = el => {
+    if (address(el)) return /^https?:$/.test(el.protocol) && el.host === location.host;
+    const box = el.closest('PAGER');
+    return !!box && box !== document.body && box !== document.documentElement && !el.form
+      && el.getAttribute('type') !== 'submit';
+  };
   const all = [...document.querySelectorAll('a[href], button, [role="link"], [role="button"]')]
-    .filter(el => shown(el) && !el.closest('form') && !el.disabled && el.getAttribute('aria-disabled') !== 'true');
+    .filter(el => shown(el) && !el.closest('form') && !el.disabled && el.getAttribute('aria-disabled') !== 'true'
+      && opens(el));
   const words = /^\s*(next( page)?|older( posts| entries)?|[›»→]|next\s*[›»→])\s*$/i;
   const hit = all.find(el => (el.getAttribute('rel') || '').split(/\s+/).includes('next'))
     || all.find(el => words.test(el.innerText || el.getAttribute('aria-label') || ''));
   document.querySelectorAll('[data-agent-next]').forEach(el => el.removeAttribute('data-agent-next'));
   if (!hit) return null;
   hit.setAttribute('data-agent-next', '1');
-  return hit.href || '';
-}"""
+  return address(hit) ? hit.href : '';
+}""".replace("PAGER", PAGER)
 
 
 def collecting(worklist) -> bool:
@@ -137,11 +149,10 @@ def subgoal(state) -> str | None:
         found = [entry["item"] for entry in worklist if entry["status"] == "draft"]
         return (f"This list has more pages and the next one is open now. Found on earlier pages: {found or 'none'}. "
                 "Look at this page and return worklist with the matching items on it ([] when none); they are added "
-                "to the list. Change nothing yet.")
+                f"to the list. Change nothing yet. {SHAPE}")
     if worklist is None:
         return ("First make the worklist: find every item this task applies to (use search and filters and look at "
-                "every page; change nothing yet), then return worklist with params {\"items\": [each item's name "
-                "exactly as shown]}, or [] when none match.")
+                f"every page; change nothing yet), then {SHAPE[0].lower()}{SHAPE[1:]} Use [] when none match.")
     left = todo(state)
     if not worklist:
         return "No item matches. Finish with done and say so."

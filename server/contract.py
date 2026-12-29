@@ -27,7 +27,7 @@ FEED = "suggestions"  # the task_id of the proactive suggestion stream
 WATCH_CARDS, QUESTION_CARDS = 1_000_000, 2_000_000  # their cards' ids start here, apart from suggestion ids
 STOP_TEXT = {
     "user_stop": "Stopped.", "budget_exhausted": "Ran out of steps before finishing.", "step_limit": "Hit the step limit.",
-    "repeated_failure": "Kept failing at the same step.", "domain_blocked": "The page left the allowed sites.",
+    "repeated_failure": "Kept trying the same step and the page did not change.", "domain_blocked": "The page left the allowed sites.",
     "model_error": "The model failed to answer.", "plan_failed": "Could not complete the plan.",
     "model_unavailable": "The model's API is busy or its limit is reached. Nothing was done; try again later.",
     "read_only": "This page needs a person (a question or a login); a watch only reads."}

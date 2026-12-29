@@ -265,6 +265,25 @@ class TestSafetyBrowser(unittest.TestCase):
         self.assertIn("domain_blocked", log.read_text(encoding="utf-8"))
         self.assertIn("home.html", foreign.url)
 
+    def test_one_dead_element_tried_two_ways_stops_after_three_turns(self):
+        page = self.page("home.html")
+        self._log("safety_loop.jsonl")
+        page.set_content("<a href='#' onclick='return false'>Dead link</a>")
+        seen = []
+
+        def press(obs, state):
+            seen.append((state.last_failure or {}).get("reason", ""))
+            link = next(el for el in obs.elements if el["tag"] == "a")
+            if state.step == 1:
+                return [Action("composite", {"name": "open_link", "params": {"id": link["id"]}})]
+            return [Action("click_element", {"id": link["id"]})]
+
+        state = TaskState("Open it", "Open it", 0, [], [], None, "stub", None)
+        run_episode(page, state, press, lambda *args, **kwargs: True, 8)
+        self.assertEqual(state.step, 3)
+        self.assertEqual(state.stop_reason, "repeated_failure")
+        self.assertIn("You did this 2 times", seen[2])
+
     def test_replay_compares_the_success_check(self):
         page = self.page("increment.html")
         log = self._log("safety_replay.jsonl")

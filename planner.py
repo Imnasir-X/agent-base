@@ -18,9 +18,12 @@ def next_subgoal(state, observation) -> str:
     """With a plan: the active step's goal ("done" once every step is). Without: the task. (It used to turn into
     "done" after the first action, and a small model read that as an order to finish: a real run answered a phone
     number lookup from the customer list without opening the customer.)"""
+    import whole_list
     import worklist
     if (item := worklist.subgoal(state)) is not None:
         return item
+    if (listing := whole_list.subgoal(state)) is not None:
+        return listing
     if getattr(state, "plan", None):
         steps, index = state.plan, state.step_index
         return steps[index]["goal"] if index < len(steps) else "done"
@@ -30,8 +33,12 @@ def next_subgoal(state, observation) -> str:
 def context(task: str, url: str) -> dict:
     import agent_memory
     import skills
+    import whole_list
     memory = agent_memory.hints(task, url) if agent_memory.enabled() else []
-    return {"skills": skills.for_task(task), "memory": memory}
+    out = {"skills": skills.for_task(task), "memory": memory}
+    if (kind := whole_list.wanted(task)) is not None:
+        out["whole_list"] = kind
+    return out
 
 
 def batch(task: str) -> bool:

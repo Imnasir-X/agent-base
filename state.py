@@ -38,6 +38,7 @@ class TaskState:
     visited: list = field(default_factory=list)  # the page url of the last turns (guard.looping)
     rules: list = field(default_factory=list)  # [{area, dial, rules}]: the owner's words for this work (areas.py)
     attachments: list = field(default_factory=list)  # [{name, kind, path, text}]: files the person attached
+    notes: list = field(default_factory=list)  # [{page, note, list?}]: read on earlier pages; untrusted (notes.py)
 
     @classmethod
     def new(cls, task: str, model_name: str = "") -> "TaskState":

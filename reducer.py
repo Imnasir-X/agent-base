@@ -5,26 +5,28 @@ builds the new state). The same events from the same start rebuild the same stat
 
 Events (kind -> effect):
   context      hints for the policy (skills, memory, lessons); batch: run the task item by item (worklist.py)
-  intent       the turn's grounded actions become `proposed`
+  intent       the turn's grounded actions become `proposed`; their notes on the page are kept (notes.py)
   handoff      the harness asks the person; its reply is kept in `handoffs`, not as a completed action
   user_answer  an ask_user reply: annotates the in-flight action, or (episode waiting) records the answered question
   approval_resolved  a person decided on a held approval: nothing is pending now
-  outcome      results land in completed/failures; step + 1 (not for a guard stop); a held turn
-               (not_approved, waiting_user, waiting_approval) sets pending_approval
+  outcome      results land in completed/failures; step + 1 (not for a guard stop); a held turn (not_approved,
+               waiting_user, waiting_approval) sets pending_approval
   replan       planning rule: forget an unproven done and look again (once)
   plan         a new plan version: the first unfinished step becomes active
   step_done, step_failed  the verifier accepted the active step (the next is active), or it ran out of turns (replan)
   status       the lifecycle status (episode.py checks the transition first)
   mandate      the person confirmed these dictated commits; a "mandated" safety event spends their uses
-  rules        the owner's rules and trust dial for the task's areas (areas.py), read by the policy every turn
+  rules        the owner's rules and dial for the task's areas (areas.py), read by the policy every turn
   attachments  files the person attached: pictures and document excerpts for the policy (attachments.py)
 Unknown kinds (targets, safety, verify, recovery, ...) are audit records.
 """
 from dataclasses import replace
 
 from actions import ActionResult
+import guard
+import notes
+import whole_list
 import worklist as work
-from guard import LOOP, looping
 from planner import next_subgoal
 
 HELD = ("not_approved", "waiting_user", "waiting_approval")
@@ -35,10 +37,11 @@ def reduce(state, event):
     kind, data = event.kind, event.data
     if kind == "context":
         new = replace(state, hints=data.get("hints") or {}, batch=bool(data.get("batch")))
-        return replace(new, subgoal=next_subgoal(new, None)) if new.batch else new
+        return replace(new, subgoal=next_subgoal(new, None))
     if kind == "intent":
         url = str((data.get("observation") or {}).get("url") or "")
-        return replace(state, proposed=[_copy(a) for a in data.get("actions") or []], visited=(state.visited + [url])[-8:])
+        actions, seen = data.get("actions") or [], (state.visited + [url])[-8:]
+        return replace(state, proposed=[_copy(a) for a in actions], visited=seen, notes=notes.keep(state.notes, actions, url))
     if kind == "handoff":
         key = f"{data['blocker']}|{data['page']}"
         asks = (state.handoffs.get(key) or {}).get("asks", 0) + 1
@@ -72,8 +75,8 @@ def reduce(state, event):
     return state
 
 
-def _copy(action: dict) -> dict:
-    return {"type": action.get("type"), "params": dict(action.get("params") or {})}
+def _copy(action: dict) -> dict:  # a note is page text: not for completed, last_failure or agent_memory
+    return {"type": action.get("type"), "params": {k: v for k, v in (action.get("params") or {}).items() if k != "note"}}
 
 
 def _answer(state, reply: str):
@@ -93,14 +96,13 @@ def _outcome(state, data: dict):
     error = data.get("error")
     if error in GUARD_STOPS:
         return replace(state, proposed=[])  # the guard refused to start a turn: not a step
-    results =[ActionResult(bool(r.get("success")), r.get("reason") or "") for r in data.get("results") or []]
+    results = [ActionResult(bool(r.get("success")), r.get("reason") or "") for r in data.get("results") or []]
     if error in HELD:
         state = replace(state, pending_approval=[_copy(a) for a in state.proposed])
     if state.plan:
         state = replace(state, step_turns=state.step_turns + 1)
     new = apply_results(state, state.proposed, results)
-    pages = looping(new.visited) if not new.last_failure else None  # a loop the guard would not stop: say so
-    return replace(new, last_failure={"action": None, "reason": LOOP.format(pages=pages)}) if pages else new
+    return replace(new, last_failure=guard.told(new))
 
 
 def _activate(steps: list[dict], index: int) -> list[dict]:
@@ -139,11 +141,10 @@ def apply_results(state, actions: list[dict], results: list[ActionResult]):
             completed.append(record)
             items = work.record(items, action, state.visited[-1] if state.visited else "", result.reason) if state.batch else items
         else:
-            failures.append(record)
+            failures.append({**record, "at": (state.visited or [""])[-1], "step": state.step, "after": len(completed)})
             last_failure = {"action": action, "reason": result.reason}
             saw_failure = True
-    if padded and not saw_failure:
-        last_failure = None
-    new = replace(state, completed=completed, failures=failures, last_failure=last_failure,
-                  step=state.step + 1, proposed=[], worklist=items)
+    new = replace(state, completed=completed, failures=failures, last_failure=last_failure if saw_failure or not padded else None,
+                  step=state.step + (not whole_list.turned(padded)),  # the harness turned a page (10 at most): not the policy's step
+                  proposed=[], worklist=items, notes=whole_list.record(state, actions, padded))
     return replace(new, subgoal=next_subgoal(new, None))

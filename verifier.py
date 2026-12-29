@@ -24,6 +24,7 @@ from its own expect (written by the planner from the task's words):
 import re
 
 import done_gate
+import list_pages
 import worklist
 from actions import ActionResult, locate
 
@@ -89,6 +90,10 @@ def check_turn(page, actions, results, criteria=None, state=None) -> tuple[list[
             pushed = None if criteria or state is None else done_gate.push_back(state)
             if pushed:  # a claim never tried, or a batch not checked: refused once (done_gate.py)
                 out[index] = ActionResult(False, pushed)
+                continue
+            turned = None if criteria or state is None or page is None else list_pages.turn_page(page, action, state)
+            if turned:  # this page's share of a whole list (the next page is open), or a list too long to page through
+                out[index] = turned
                 continue
             goal = check_goal(page, criteria, state)
             if goal == "not_met":
