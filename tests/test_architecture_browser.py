@@ -13,10 +13,11 @@ sys.path.insert(0, str(ROOT))
 
 import config
 import episode as episodes
+import form_batch
 import human
 import lessons
 import runtime
-from actions import Action, execute_turn
+from actions import Action, ActionResult, execute_turn
 from approver import approve
 from eval_runner import serve
 from events import read
@@ -135,15 +136,23 @@ class TestArchitectureBrowser(unittest.TestCase):
     def test_actions_after_a_navigation_do_not_run(self):
         page = self.page("home.html")
         ep = self.episode("Click About", "arch_nav.jsonl", max_steps=1)
+        pressed = []
 
         def two(view, state):
             about = next(el for el in view.elements if el["text"] == "About")
             contact = next(el for el in view.elements if el["text"] == "Contact")
             return [Action("click_element", {"id": about["id"]}), Action("click_element", {"id": contact["id"]})]
 
-        runtime.run(ep, page, two)
+        runtime.run(ep, page, two)  # one act per turn: the second click is dropped, not failed
         self.assertIn("about.html", page.url)
-        self.assertEqual(ep.state.failures[-1]["reason"], "stale_after_navigation")
+        self.assertEqual(([a["type"] for a in ep.state.completed], ep.state.failures), (["click_element"], []))
+
+        def do(on, action):  # and should two acts ever share a turn, the one for the old page does not run
+            pressed.append(action.params["id"])
+            on.goto(on.url.replace("about.html", "home.html"))
+            return ActionResult(True, "")
+        out = form_batch.run(page, [Action("click_element", {"id": 1}), Action("click_element", {"id": 2})], ["", ""], do)
+        self.assertEqual((pressed, out[1].reason), ([1], "stale_after_navigation"))
 
     def test_state_rebuilds_from_the_log_file(self):
         from model_stub import decide

@@ -18,7 +18,9 @@ from actions import Action
 RULES = (
     "You are a GUI agent. Return only JSON {\"actions\":[{\"type\":\"click_element\",\"params\":{\"id\":1}}]}. "
     "Do not return bounding boxes. "
-    "Return exactly one next action, for current_step when there is one. Use an element id from the list. "
+    "Return one next action, for current_step when there is one. Only exception: when you know the values of several "
+    "fields of one form, return all their type and select actions together (at most 6), with no click: you press the "
+    "button next turn. Use an element id from the list. "
     "Do not repeat last_failure. A field's value (chosen, for a list) is what it shows now. When it also has saved, "
     "you already changed it and it is not saved or applied yet: do not set it again, press its form's Save, Submit "
     "or Filter button. saved is what the page holds: start any calculation from saved, never from your own value. "

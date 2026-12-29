@@ -8,6 +8,7 @@ import time
 import uuid
 
 import feedback_hooks as hooks
+import form_batch
 import guard
 import handoff_rules
 import human
@@ -24,8 +25,6 @@ from episode import COMPLETED, CREATED, RUNNING, STOPPED, WAITING
 from grounding import boxes, ground_all
 from logger import scrub
 from perception import observe
-
-FREE_AFTER_NAV = ("done", "wait")
 
 
 def run(episode, page, policy, approver=None, answerer=None, criteria=None) -> dict:
@@ -63,7 +62,7 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
     view = build(snap, episode.state, episode.settings)
     actions, error, results, goal = [], None, [], None
     try:
-        actions = ground_all(validate_all(policy(view, episode.state)), snap.elements)
+        actions = form_batch.limit(ground_all(validate_all(policy(view, episode.state)), snap.elements), snap, episode.state)
     except Exception as exc:
         error = "model:" + scrub(str(exc))[:300]
     record_intent(episode, turn_id, snap, actions, view)
@@ -102,14 +101,8 @@ def _act(episode, page, snap, actions, approver, answerer, criteria):
 
 
 def execute(episode, page, snap, actions, refused, risky) -> list[ActionResult]:
-    before_url, out = page.url, []
-    for action, bad in zip(actions, refused):
-        if bad:
-            out.append(ActionResult(False, bad if isinstance(bad, str) else "no_element_found"))
-        elif page.url != before_url and action.type not in FREE_AFTER_NAV:
-            out.append(ActionResult(False, "stale_after_navigation"))  # its target was on the old page
-        else:
-            out.append(execute_turn(page, [action])[0])
+    before_url = page.url
+    out = form_batch.run(page, actions, refused, lambda on, action: execute_turn(on, [action])[0])
     hooks.log_targets(episode.emit, actions, snap, before_url, page.url)
     if episode.settings.recovery and not risky and hooks.clicked(actions, out):
         if recovery.check_and_backtrack(page, before_url, episode.state.task):

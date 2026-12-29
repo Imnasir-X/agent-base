@@ -141,8 +141,8 @@ def describe(action: dict) -> str:
 def approval_label(actions: list[dict]) -> str:
     for action in actions:
         params = action.get("params") or {}
-        if action.get("type") == "click_element" and _label(params):
-            return _label(params)
+        if action.get("type") == "click_element":
+            return _label(params) or "Press a button without a name"
         if action.get("type") == "key":
             return f"Press {params.get('key', 'Enter')}"
         if action.get("type") in ("type", "fill_secret") and params.get("submit"):

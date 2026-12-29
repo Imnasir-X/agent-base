@@ -14,6 +14,7 @@ a screenshot (secret fields already blacked out) and a status line; safety
 refusals, approvals, questions and the final status follow.
 """
 import base64
+import contextlib
 import io
 import os
 import queue
@@ -32,6 +33,7 @@ import mandate
 import human
 import runtime
 import scope
+import skills
 import worklist
 from actions import locate
 from approver import is_risky
@@ -68,11 +70,32 @@ FIELDS_JS = """
 }
 """
 
+FIELD_NAME_JS = """
+(el) => {
+  const l = el.id && el.getRootNode().querySelector('label[for="' + CSS.escape(el.id) + '"]');
+  return [(l ? l.innerText.trim() : '') || el.getAttribute('aria-label') || el.name || el.placeholder || 'Field',
+          el.type === 'password' || el.getAttribute('data-agent-secret') === '1'];
+}
+"""
+
 LABEL_JS = """
 (el) => {
   return (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().slice(0, 60);
 }
 """
+
+
+def steps(actions: list[dict]) -> list[dict]:
+    """The held actions with every skill opened up, so the card names what the skill presses and types."""
+    out = []
+    for action in actions:
+        params = action.get("params") or {}
+        try:
+            opened = skills.expand(str(params.get("name")), params.get("params") or {}) if action.get("type") == "composite" else []
+        except (KeyError, ValueError):
+            opened = []
+        out += [{"type": a.type, "params": dict(a.params)} for a in opened] or [action]
+    return out
 
 
 def jpeg(path_or_bytes, width: int = 720, quality: int = 60) -> str:
@@ -102,16 +125,31 @@ class Translator:
         self.hub.publish(contract.message(kind, self.task_id, **data))
 
     def labelled(self, actions: list[dict]) -> list[dict]:
-        """Actions with the visible label of the element each one targets, for the app's wording."""
+        """Actions with the visible label of the element each one targets, for the app's wording. Always the page's
+        words: a label or a button text the model sent along could say something else than what is pressed."""
         out = []
         for action in actions:
-            params = dict(action.get("params") or {})
-            if params.get("id") is not None and not params.get("label"):
+            params = {k: v for k, v in (action.get("params") or {}).items() if k != "label"}
+            if params.get("id") is not None:
+                if action.get("type") == "click_element":
+                    params.pop("text", None)
                 try:
                     params["label"] = locate(self.page, params["id"]).evaluate(LABEL_JS, timeout=1000)
                 except Exception:
                     pass
             out.append({**action, "params": params})
+        return out
+
+    def typed(self, actions: list[dict]) -> dict:
+        """What a held step will type before it commits: the card must show that, not what the fields hold now."""
+        out = {}
+        for action in actions:
+            params = action.get("params") or {}
+            if action.get("type") in ("type", "select") and params.get("id") is not None:
+                name, secret = "Text", False
+                with contextlib.suppress(Exception):
+                    name, secret = locate(self.page, params["id"]).evaluate(FIELD_NAME_JS, timeout=1000)
+                out[name] = "••••••" if secret else str(params.get("text") or params.get("option") or "")[:2000]
         return out
 
     def __call__(self, event) -> None:
@@ -132,7 +170,7 @@ class Translator:
                 self.question = str((action.get("params") or {}).get("question") or "")
         if data.get("actions") and not self.approved:
             first = self.labelled(data["actions"][:1])[0]
-            line = contract.describe(first)
+            line = contract.describe(first) if len(data["actions"]) == 1 else f"Filling {len(data['actions'])} fields"
             if scrub(line) != line:  # it would show something you told the agent (a code, an address): not kept in the history
                 line = "Typing your answer" if first.get("type") == "type" else scrub(line)
             self.send("status", text=line)
@@ -167,7 +205,7 @@ class Translator:
             self.send("status", text="Refused a risky step: a watch only reads" if self.read_only else "Skipped the step you rejected")
 
     def _approval_requested(self, data, seq) -> None:
-        actions = data.get("actions") or []
+        actions = steps(data.get("actions") or [])
         target = next(((a.get("params") or {}).get("id") for a in actions if (a.get("params") or {}).get("id")), None)
         fields = {}
         if target is not None:
@@ -175,6 +213,7 @@ class Translator:
                 fields = locate(self.page, target).evaluate(FIELDS_JS, timeout=1000)
             except Exception:
                 fields = {}
+        fields.update(self.typed(actions))
         self.pending.update(kind="approval", id=f"a{seq}")
         label = contract.approval_label(self.labelled(actions))
         extra = {"advice": self.advice} if self.advice else {}

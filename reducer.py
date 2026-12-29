@@ -54,10 +54,8 @@ def reduce(state, event):
         return replace(state, completed=kept, replanned=True)
     if kind == "plan":
         return _plan(state, data)
-    if kind == "step_done":
-        return _step(state, int(data["index"]), "done")
-    if kind == "step_failed":
-        return _step(state, int(data["index"]), "failed")
+    if kind in ("step_done", "step_failed"):
+        return _step(state, int(data["index"]), kind[5:])
     if kind == "mandate":
         return replace(state, mandate=[dict(item, used=0) for item in data.get("items") or []])
     if kind in ("rules", "attachments"):
@@ -131,9 +129,10 @@ def apply_results(state, actions: list[dict], results: list[ActionResult]):
     """Record results, keep last_failure, step + 1, then the next subgoal. Returns a new state."""
     padded = list(results) + [ActionResult(False, "exception")] * max(0, len(actions) - len(results))
     completed, failures, last_failure = list(state.completed), list(state.failures), state.last_failure
-    items = state.worklist
-    saw_failure = False
+    items, saw_failure = state.worklist, False
     for action, result in zip(actions, padded):
+        if result.reason.startswith("not_run"):
+            continue  # a field after one that changed the form (form_batch.py): neither done nor failed
         action = _copy(action)
         record = {**action, "success": result.success, "reason": result.reason}
         if result.success:

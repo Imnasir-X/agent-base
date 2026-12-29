@@ -56,6 +56,7 @@ STAMP_JS = "(opts) => {" + _LIB + r"""
   };
   const out = [];
   let id = opts.start_id;
+  const forms = all(document).filter(n => n.tagName === 'FORM');
   for (const el of all(document)) {
     if (['HTML', 'BODY', 'IFRAME'].includes(el.tagName)) continue;
     if (!(interactive(el) || clickableByLook(el)) || !usable(el)) continue;
@@ -117,6 +118,7 @@ STAMP_JS = "(opts) => {" + _LIB + r"""
       label: String(labelText || attr('aria-label') || attr('placeholder') || by).trim().slice(0, 80),
       context: head ? (head.innerText || '') : '',
       form_action: form ? (form.getAttribute('action') || '') : '', in_form: !!form,
+      form_no: form ? forms.indexOf(form) + 1 : 0,  // which form: only fields of one form may be filled in one turn
       requires_approval: flagged(el),
       role, blocked, in_view: inView, disabled: el.matches(':disabled') || attr('aria-disabled') === 'true'};
     if (!masked && (tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'submit', 'button', 'hidden'].includes(typ)) || el.isContentEditable))
