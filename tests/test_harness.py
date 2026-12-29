@@ -27,6 +27,13 @@ def _noop(page, params):
     return [Action("wait", {"kind": "fixed", "milliseconds": 0})]
 
 
+def test_every_module_is_in_the_install_list():
+    import tomllib
+    listed = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["setuptools"]
+    assert {path.stem for path in ROOT.glob("*.py")} == set(listed["py-modules"])
+    assert {path.parent.name for path in ROOT.glob("*/__init__.py")} <= set(listed["packages"]) | {"tests"}
+
+
 def _lines(path: Path) -> int:
     return len(path.read_text(encoding="utf-8").splitlines())
 
