@@ -45,6 +45,7 @@ def _tries(fn):
     @functools.wraps(fn)
     def inner(*args, **kwargs):
         started, status = time.perf_counter(), "ok"
+        turn = TURNS[-1] if TURNS else None  # a spare model's late thread must not write into the next turn
         try:
             return fn(*args, **kwargs)
         except urllib.error.HTTPError as exc:
@@ -54,8 +55,8 @@ def _tries(fn):
             status = type(exc).__name__
             raise
         finally:
-            if TURNS:
-                TURNS[-1].setdefault("tries", []).append([status, round(time.perf_counter() - started, 2)])
+            if turn is not None:
+                turn.setdefault("tries", []).append([status, round(time.perf_counter() - started, 2)])
     return inner
 
 

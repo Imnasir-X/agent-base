@@ -74,6 +74,12 @@ HARNESS_MODEL=deepseek python eval_real.py --split dev --runs 1      # 18 practi
 that company's servers** (AMD's Token Factory is its China site): use the free ones for the practice apps, not for
 your real accounts. AMD offers it for trying things out, not for production.
 
+**A spare model** for a busy API: `GEMINI_FALLBACK`, `DEEPSEEK_FALLBACK`, `AMD_FALLBACK` or `ZAI_FALLBACK` names another
+model on the same host, with the same key. It is asked when the main one is unavailable, or has not answered after
+`HARNESS_HEDGE_S` seconds (default 4; with thinking on, only after a failure), and the first good answer wins. The extra
+requests use that model's quota and may cost money: at most `HARNESS_FALLBACK_PER_HOUR` (default 60). Eval results are
+then named `<model>+or-<spare>`, and each row counts who answered (`answered_by`). Unset, nothing changes.
+
 `HARNESS_STUB_MODE` sets the stub's behaviour: `heuristic` (default), `random` (clicks a real element; should score near zero) or `done` (always stops; must fail every task). Other knobs: `HARNESS_MAX_STEPS` (default 8), `HARNESS_ALLOW_DOMAINS` (default `127.0.0.1,localhost`), and `HARNESS_MEMORY=1` (episodic memory, off by default; `HARNESS_MEMORY_PATH` moves the store).
 
 ### Planning

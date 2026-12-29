@@ -35,9 +35,18 @@ VIEWPORT = {"width": 1100, "height": 800}
 LOG_PATH = LOG_DIR / "turns.jsonl"
 
 
+def fallback_model(provider: str) -> str:
+    """The spare model of a provider (<PROVIDER>_FALLBACK, same host and key; see model_spare.py), or ""."""
+    main = {"gemini": GEMINI_MODEL, **CHAT_MODELS}.get(provider)
+    spare = os.environ.get(f"{provider.upper()}_FALLBACK", "").strip()
+    return spare if main and spare != main else ""
+
+
 def model_name() -> str:
-    """The model behind MODEL, as results name it."""
-    return {"gemini": GEMINI_MODEL, **CHAT_MODELS}.get(MODEL) or f"{MODEL}:{STUB_MODE}"
+    """The model behind MODEL, as results name it: a score that a spare model may have helped with says so."""
+    name = {"gemini": GEMINI_MODEL, **CHAT_MODELS}.get(MODEL) or f"{MODEL}:{STUB_MODE}"
+    spare = fallback_model(MODEL)
+    return f"{name}+or-{spare}" if spare else name
 
 
 def ensure_dirs() -> None:

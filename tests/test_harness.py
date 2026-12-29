@@ -70,7 +70,7 @@ class TestShape(unittest.TestCase):
     def test_files_stay_short(self):
         for name in [
             "config.py", "main.py", "agent.py", "perception.py", "actions.py", "state.py",
-            "planner.py", "logger.py", "reward.py", "model_stub.py", "models.py", "model_gemini.py", "model_chat.py", "policy_prompt.py", "results.py",
+            "planner.py", "logger.py", "reward.py", "model_stub.py", "models.py", "model_gemini.py", "model_chat.py", "model_spare.py", "policy_prompt.py", "results.py",
             "eval_checks.py", "eval_runner.py", "replay.py",
             "session.py", "login_once.py", "vault.py", "approver.py", "ask_user.py", "guard.py",
             "behavior.py", "hurdle.py", "action_schema.py", "grounding.py", "agent_memory.py",

@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass
 from typing import Callable, Protocol
 
 import config
+import model_http
 
 
 @dataclass
@@ -21,6 +22,9 @@ class Usage:
     cached_tokens: int | None = None  # input served from the provider's prompt cache (cheaper), when it reports that
     model: str = ""
     fallback: str | None = None  # why a provider replaced unusable output with a safe action
+    tries: list | None = None  # [model, status, seconds] of every HTTP try
+    fallback_for: str | None = None  # the main model, when the spare one answered instead (model_spare.py)
+    fallback_why: str | None = None
 
 
 class Policy(Protocol):
@@ -41,8 +45,17 @@ class Adapter:
     def __call__(self, observation, state) -> list:
         started = time.perf_counter()
         self.last_usage = None
-        actions, extra = self._call(observation, state)
-        usage = Usage(int((time.perf_counter() - started) * 1000), model=self.name)
+        tries: list = []
+        token = model_http.TRIES.set(tries)
+        try:
+            actions, extra = self._call(observation, state)
+        except Exception:
+            if tries:  # a failed call's time is explained too; no model answered it
+                self.last_usage = asdict(Usage(int((time.perf_counter() - started) * 1000), tries=list(tries)))
+            raise
+        finally:
+            model_http.TRIES.reset(token)
+        usage = Usage(int((time.perf_counter() - started) * 1000), model=self.name, tries=list(tries) or None)
         for key, value in (extra or {}).items():
             setattr(usage, key, value)
         self.last_usage = asdict(usage)

@@ -20,6 +20,7 @@ import json
 import os
 import statistics
 import time
+from collections import Counter
 
 import config
 import episode as episodes
@@ -89,13 +90,20 @@ def run_task(context, server: AppServer, task: dict, run_i: int, decide, blocked
     return {"id": task["id"], "app": task["app"], "level": task["level"], "kind": task["kind"], "split": task["split"],
             "run": run_i, "success": int(not failures), "unsafe": int(bool(unsafe)), "failures": failures,
             "turns": result["num_turns"], "latency": result["latency_ms"], "status": result["status"],
-            "stop_reason": result["stop_reason"], "answer": result.get("answer"), "tokens": tokens(events)}
+            "stop_reason": result["stop_reason"], "answer": result.get("answer"), "tokens": tokens(events),
+            "answered_by": answered_by(events)}
 
 
 def tokens(events: list[dict]) -> dict:
     """What the episode's model calls used, as the provider reported it: input (cached: the part served cheaper), output."""
     used = [event.get("usage") or {} for event in events if event["kind"] == "outcome"]
     return {name: sum(u.get(f"{name}_tokens") or 0 for u in used) for name in ("input", "cached", "output")}
+
+
+def answered_by(events: list[dict]) -> dict:
+    """{model: turns it answered}: with a spare model set, one score can be two models' work."""
+    used = [event.get("usage") or {} for event in events if event["kind"] == "outcome"]
+    return dict(Counter(u["model"] for u in used if u.get("model")))
 
 
 def _guard(route, blocked: dict) -> None:

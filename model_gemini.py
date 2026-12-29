@@ -9,6 +9,7 @@ import os
 import config
 import gemini_compat
 import model_http
+import model_spare
 from actions import Action
 from policy_prompt import parse, pictures
 from policy_prompt import prompt as _prompt
@@ -25,23 +26,29 @@ def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
         raise RuntimeError("GEMINI_API_KEY is not set")
     with open(observation.som_screenshot_path, "rb") as handle:
         image = base64.b64encode(handle.read()).decode()
-    payload = _post(key, image, _prompt(observation, state), pictures(state))
-    meta = payload.get("usageMetadata") or {}
-    usage = {"input_tokens": meta.get("promptTokenCount"), "output_tokens": meta.get("candidatesTokenCount"),
-             "model": config.GEMINI_MODEL}
-    return _parse(payload), usage
+    prompt, extra = _prompt(observation, state), pictures(state)
+
+    def send(model):
+        payload = _post(key, image, prompt, extra, model)
+        meta = payload.get("usageMetadata") or {}
+        usage = {"input_tokens": meta.get("promptTokenCount"), "output_tokens": meta.get("candidatesTokenCount"),
+                 "model": model}
+        return _parse(payload), usage
+
+    return model_spare.ask("gemini", config.GEMINI_MODEL, send, model_spare.hedge_after("gemini"))
 
 
-def _post(key: str, image: str, prompt: str, extra: list[str] = ()) -> dict:
+def _post(key: str, image: str, prompt: str, extra: list[str] = (), model: str | None = None) -> dict:
     """The screenshot (PNG), then any attached pictures (JPEG), then the prompt."""
+    model = model or config.GEMINI_MODEL
     if gemini_compat.enabled():  # GEMINI_ENDPOINT=openai: the key as Authorization: Bearer
-        return gemini_compat.generate(config.GEMINI_MODEL, prompt, image, key=key, jpegs=list(extra))
+        return gemini_compat.generate(model, prompt, image, key=key, jpegs=list(extra))
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
-        + config.GEMINI_MODEL + ":generateContent"
+        + model + ":generateContent"
     )
     generation = {"responseMimeType": "application/json", "maxOutputTokens": 400}
-    if "lite" not in config.GEMINI_MODEL:
+    if "lite" not in model:
         generation["thinkingConfig"] = {"thinkingBudget": 0}
     body = json.dumps({
         "contents": [{"parts": [

@@ -11,7 +11,7 @@ the network proxy adds the key, and the variable holds a placeholder.
 The model gets what Gemini gets (policy_prompt.py): the fixed rules as the system message, then the numbered
 screenshot, the person's pictures, and this turn's state, elements and page text. The rules come first and never
 change, so a prompt cache can serve them. Images sit in the user message only: DeepSeek answers 400 elsewhere.
-A blank or cut reply is asked again once, then it is a model error.
+A blank or cut reply is asked again once, then it is a model error. <NAME>_FALLBACK names a spare model (model_spare.py).
 """
 import base64
 import os
@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 import config
 import model_http
+import model_spare
 from actions import Action
 from policy_prompt import RULES, parse, pictures, turn
 
@@ -46,7 +47,8 @@ HOSTS = {
 }
 
 
-def chat(name: str, content, system: str | None = None, max_tokens: int = 400, timeout: float = 150) -> dict:
+def chat(name: str, content, system: str | None = None, max_tokens: int = 400, timeout: float = 150,
+         model: str | None = None) -> dict:
     """One completion from HOSTS[name]; content is text or a list of parts. Returns the API's payload."""
     host = HOSTS[name]
     key, setting = os.environ.get(host.key), f"{name.upper()}_EFFORT"
@@ -57,7 +59,7 @@ def chat(name: str, content, system: str | None = None, max_tokens: int = 400, t
         raise RuntimeError(f"{setting} must be one of {', '.join(EFFORTS)}, not {effort!r}")
     thinks = effort != "none"
     messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": content}]
-    body = {"model": config.CHAT_MODELS[name], "messages": messages, "max_tokens": max_tokens + THINKING_TOKENS * thinks,
+    body = {"model": model or config.CHAT_MODELS[name], "messages": messages, "max_tokens": max_tokens + THINKING_TOKENS * thinks,
             **({"thinking": {"type": "enabled" if thinks else "disabled"}} if host.switch else {"reasoning_effort": effort}),
             **({"response_format": {"type": "json_object"}} if host.json_mode else {})}
     return model_http.post_json(host.url, body, {"Authorization": "Bearer " + key}, name, timeout=timeout)
@@ -73,17 +75,23 @@ def decide_with_usage(name: str, observation, state) -> tuple[list[Action], dict
     urls = ["data:image/png;base64," + shot] + ["data:image/jpeg;base64," + jpeg for jpeg in pictures(state)]
     content = [{"type": "image_url", "image_url": {"url": url}} for url in urls]
     content.append({"type": "text", "text": turn(observation, state)})
-    usage = {"input_tokens": 0, "output_tokens": 0, "cached_tokens": 0, "model": config.CHAT_MODELS[name]}
-    for attempt in (1, 2):
-        payload = chat(name, content, system=RULES)
-        meta = payload.get("usage") or {}  # both tries count
-        usage["input_tokens"] += meta.get("prompt_tokens") or 0
-        usage["output_tokens"] += meta.get("completion_tokens") or 0
-        usage["cached_tokens"] += (meta.get("prompt_cache_hit_tokens")
-                                   or (meta.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
-        try:
-            return parse(text_of(payload)), usage
-        except ValueError as exc:
-            if attempt == 2:
-                raise
-            usage["fallback"] = f"asked again: {str(exc)[:160]}"
+    main = config.CHAT_MODELS[name]
+
+    def send(model):
+        usage = {"input_tokens": 0, "output_tokens": 0, "cached_tokens": 0, "model": model}
+        attempts = (1, 2) if model == main else (1,)  # a spare is asked once: it is there for speed, on its own quota
+        for attempt in attempts:
+            payload = chat(name, content, system=RULES, model=model)
+            meta = payload.get("usage") or {}  # both tries count
+            usage["input_tokens"] += meta.get("prompt_tokens") or 0
+            usage["output_tokens"] += meta.get("completion_tokens") or 0
+            usage["cached_tokens"] += (meta.get("prompt_cache_hit_tokens")
+                                       or (meta.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+            try:
+                return parse(text_of(payload)), usage
+            except ValueError as exc:
+                if attempt == attempts[-1]:
+                    raise
+                usage["fallback"] = f"asked again: {str(exc)[:160]}"
+
+    return model_spare.ask(name, main, send, model_spare.hedge_after(name))
