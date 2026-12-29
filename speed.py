@@ -118,7 +118,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Split every turn's time into its parts")
     parser.add_argument("--task", action="append", default=[], help="a dev task of tasks_real.json")
     parser.add_argument("--web", action="append", default=[], help="a task of tasks_web.json, on the live site")
-    parser.add_argument("--web-file", help="live tasks from this file")
+    parser.add_argument("--web-file", help="live tasks from this file: those named with --web, or all")
     parser.add_argument("--json", help="write every turn here")
     parser.add_argument("--by-task", action="store_true")
     args = parser.parse_args()
@@ -133,10 +133,9 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: (finish(rows, args), os._exit(1)))  # cut off: say what is known so far
     for task in args.task:
         rows += eval_real.run_eval(1, "dev", None, task)["rows"]
-    web = list(args.web)
     custom = json.load(open(args.web_file, encoding="utf-8")) if args.web_file else None
-    for task in web + [t["id"] for t in custom or []]:
-        rows += eval_web.run_web("live", 1, task, decide=policy, tasks=custom if task not in web else None)["rows"]
+    for task in args.web or [t["id"] for t in custom or []]:
+        rows += eval_web.run_web("live", 1, task, decide=policy, tasks=custom)["rows"]
     finish(rows, args)
 
 
