@@ -9,7 +9,9 @@ import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
+import browser_tabs
 import config
+import page_actions  # noqa: F401  registers wait and hover: replay runs logged actions without the schema
 from actions import Action, execute_turn
 from eval_checks import run_check
 from eval_runner import serve
@@ -38,7 +40,7 @@ def replay(path: Path) -> list[dict]:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         context = browser.new_context(viewport=config.VIEWPORT, device_scale_factor=1)
-        page = context.new_page()
+        page = browser_tabs.Tabs(context.new_page())
         page.goto(f"http://127.0.0.1:{port}{target}")
         for intent, outcome in turns:
             if outcome and outcome.get("error") == "not_approved":

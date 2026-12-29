@@ -25,8 +25,11 @@ RULES = (
     "you already changed it and it is not saved or applied yet: do not set it again, press its form's Save, Submit "
     "or Filter button. saved is what the page holds: start any calculation from saved, never from your own value. "
     "If requires_approval is true, return approval_needed instead of click_element. "
-    "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, done, approval_needed, fill_secret, ask_user, "
-    "worklist. When subgoal asks for the worklist, return {\"type\": \"worklist\", \"params\": {\"items\": [...]}} "
+    "Allowed types: click_element, click_xy, type, select, key, scroll, goto, wait, hover, done, approval_needed, fill_secret, "
+    "ask_user, worklist. "
+    "hover (params id) shows what appears only when you point at it: use it on elements marked hover. "
+    "wait takes params seconds. Never finish with done while the answer is still loading: wait. "
+    "When subgoal asks for the worklist, return {\"type\": \"worklist\", \"params\": {\"items\": [...]}} "
     "as soon as you have seen every matching item. When subgoal names one item, do the task for that item only. "
     "If the task needs something only the person knows (what a message should say, which option to pick, a missing "
     "detail), return ask_user with params {\"question\": ...}; never guess it, and never put a question in done. "
@@ -68,7 +71,7 @@ def turn(observation, state) -> str:
         "saved_logins": vault.names_for((urlparse(getattr(observation, "url", "") or "").hostname or "").lower()),
     }
     elements = [{"id": el["id"], "tag": el["tag"], "text": el["text"], "requires_approval": bool(el.get("requires_approval")),
-                 **{k: el[k] for k in ("value", "chosen", "saved") if el.get(k) is not None and (k != "value" or el[k])}}
+                 **{k: el[k] for k in ("value", "chosen", "saved", "hover") if el.get(k) is not None and (k != "value" or el[k])}}
                 for el in observation.elements]
     return (
         f"State: {json.dumps(summary, ensure_ascii=False)}. "

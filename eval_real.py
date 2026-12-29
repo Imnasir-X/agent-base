@@ -22,6 +22,7 @@ import statistics
 import time
 from collections import Counter
 
+import browser_tabs
 import config
 import episode as episodes
 import runtime
@@ -73,7 +74,7 @@ def run_task(context, server: AppServer, task: dict, run_i: int, decide, blocked
     if path.exists():
         path.unlink()
     config.LOG_PATH = path
-    page = context.new_page()
+    page = browser_tabs.Tabs(context.new_page())
     page.set_extra_http_headers({"X-Actor": "agent"})  # the audit log tells the agent's changes from a person's
     page.route("**/*", lambda route: _guard(route, blocked))
     page.goto(server.url(task["start"]))

@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
+import browser_tabs
 import config
 import episode as episodes
 import runtime
@@ -163,7 +164,7 @@ def run_task(browser, task: dict, run_i: int, decide, mode: str, har: Path) -> d
     try:
         with _env(task["hosts"]):
             _route(context, task, mode, har, aborted)
-            page = context.new_page()
+            page = browser_tabs.Tabs(context.new_page())
             events, result = [], {"num_turns": 0, "status": "snapshot", "stop_reason": None, "answer": None}
             if mode == "snapshot":
                 failures = _visit(page, [task["start"], *task.get("pages", [])])

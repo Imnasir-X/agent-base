@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 from PIL import Image, ImageDraw
 
+import browser_tabs
 import config
 import guard
 from perception_js import CLEAR_JS, COVERED_JS, FRAME_JS, HASH_JS, SECRETS_JS, STAMP_JS, STATE_JS, SUMMARY_JS
@@ -133,6 +134,7 @@ def observe(page) -> Observation:
     with suppress(Exception):  # a page that keeps polling never goes idle
         page.wait_for_load_state("networkidle", timeout=5000)
     page.wait_for_timeout(config.SETTLE_MS)
+    browser_tabs.adopt(page)  # a tab that opened or closed since the last action
     elements, secrets, state = _scan(page)
     config.RUN_DIR.mkdir(exist_ok=True)
     stamp = time.time_ns()

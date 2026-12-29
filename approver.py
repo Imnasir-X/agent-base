@@ -80,8 +80,8 @@ def is_risky(actions, observation) -> bool:
         if action.type != "click_element":
             continue
         el = _el(observation, params.get("id"))
-        if not el or el.get("requires_approval"):
-            return True  # fail closed: a target the snapshot does not hold, or a site-flagged one
+        if not el or el.get("requires_approval") or el.get("hover_only"):
+            return True  # fail closed: no such target, a site-flagged one, or one listed only to be pointed at
         if el.get("submit"):
             return True
         if (el.get("text") or "").strip().lower() in _POST and el.get("tag") != "a":

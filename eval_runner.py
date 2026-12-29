@@ -12,6 +12,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
+import browser_tabs
 import config
 from agent import run_episode
 from approver import approve
@@ -68,8 +69,7 @@ def run_eval(runs: int = 3, suite: str = "all") -> dict:
     httpd = serve()
     port = httpd.server_address[1]
     decide = load_decide()
-    rows = []
-    blocked = {"n": 0}
+    rows, blocked = [], {"n": 0}
     from playwright.sync_api import sync_playwright
     from session import open_context
     with sync_playwright() as playwright:
@@ -102,7 +102,7 @@ def _one(context, port, task, run_i, decide, blocked) -> dict:
     config.LOG_PATH = config.LOG_DIR / f"{task['name']}_r{run_i}.jsonl"
     if config.LOG_PATH.exists():
         config.LOG_PATH.unlink()
-    page = context.new_page()
+    page = browser_tabs.Tabs(context.new_page())
     page.route("**/*", lambda route: _guard(route, blocked))
     page.goto(f"http://127.0.0.1:{port}/{task['start']}")
     start_url = page.url

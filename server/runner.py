@@ -27,6 +27,7 @@ from PIL import Image
 
 import areas
 import attachments
+import browser_tabs
 import episode as episodes
 import guard
 import mandate
@@ -80,7 +81,8 @@ FIELD_NAME_JS = """
 
 LABEL_JS = """
 (el) => {
-  return (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().slice(0, 60);
+  return (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder')
+    || el.alt || (el.querySelector('img[alt]') || {}).alt || el.title || '').trim().slice(0, 60);
 }
 """
 
@@ -447,7 +449,7 @@ class RealRunner:
 
     def _open(self, context, record, start: str):
         host = (urlparse(start).hostname or "").lower()
-        page = context.new_page()
+        page = browser_tabs.Tabs(context.new_page())
         self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
         for site in self.sites:
             site.prepare(page, record)

@@ -117,7 +117,7 @@ def _label(params: dict) -> str:
 
 
 PLAIN = {"click_xy": "Clicking on the page", "fill_secret": "Filling in a saved secret", "scroll": "Scrolling",
-         "wait": "Waiting for the page", "back": "Going back", "done": "Finishing up", "ask_user": "Asking you a question"}
+         "wait": "Waiting for the page", "back": "Going back", "done": "Finishing up", "ask_user": "Asking you a question", "hover": "Pointing"}
 
 def describe(action: dict) -> str:
     """A short status line for one action, as the app shows it."""

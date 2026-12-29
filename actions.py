@@ -3,6 +3,7 @@ not snap the point. COMPOSITES is the one mutable global; register_composite and
 from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Callable
+import browser_tabs
 import config
 from perception import dom_hash, pixels_differ
 @dataclass
@@ -23,10 +24,10 @@ def execute_turn(page, actions: list[Action]) -> list[ActionResult]:
     return [_safe(page, action) for action in actions]
 def _safe(page, action: Action) -> ActionResult:
     try:
-        return _RUN[action.type](page, action.params or {})
+        result = _RUN[action.type](page, action.params or {})
     except Exception as exc:
-        reason = "timeout" if "Timeout" in type(exc).__name__ else "exception"
-        return ActionResult(False, reason)
+        result = ActionResult(False, "timeout" if "Timeout" in type(exc).__name__ else "exception")
+    return browser_tabs.after(page, result)  # the step may have opened or closed a tab
 def frame_of(page, eid):
     """The frame holding stamped element eid (main first), else the main frame. CSS locators pierce open shadow roots."""
     for frame in (page.main_frame, *(f for f in page.frames if f != page.main_frame)):
@@ -104,14 +105,6 @@ def _select(page, params):
 def _other(page, kind, params):
     if kind in ("done", "approval_needed"):
         return ActionResult(kind == "done", "" if kind == "done" else "exception")
-    if kind == "wait":
-        if params.get("kind") == "network_idle":
-            page.wait_for_load_state("networkidle", timeout=5000)
-        elif params.get("kind") == "text":
-            page.get_by_text(str(params.get("text") or "")).first.wait_for(timeout=int(params.get("milliseconds") or 5000))
-        else:
-            page.wait_for_timeout(int(params.get("milliseconds") or 0))
-        return ActionResult(True, "")
     if kind in ("goto", "back"):
         before = page.url
         nav = page.go_back if kind == "back" else (lambda **kw: page.goto(str(params.get("url", "")), **kw))
@@ -145,6 +138,6 @@ def _composite(page, params):
     return failed or ActionResult(bool(inner), "" if inner else "exception")
 _RUN = {"click_element": _click, "type": _type, "select": _select, "composite": _composite}
 _RUN.update({kind: (lambda page, params, _k=kind: _other(page, _k, params))
-             for kind in ("key", "click_xy", "scroll", "goto", "back", "wait", "done", "approval_needed")})
+             for kind in ("key", "click_xy", "scroll", "goto", "back", "done", "approval_needed")})
 def register_action(kind, fn):
     _RUN[kind] = fn

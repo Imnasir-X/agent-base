@@ -15,6 +15,60 @@ _LIB = r"""
   const secretField = el => el.getAttribute('data-agent-secret') === '1' || (el.tagName === 'INPUT' && String(el.type || '').toLowerCase() === 'password');
 """
 
+# Part of STAMP_JS, after its loop: what a style sheet shows only under the mouse ("A:hover B", "A:hover + B"). When A
+# holds a listed control that control is marked hover; else A is listed itself, as hover_only (never a safe click).
+_HOVER = r"""
+  const PICTURE = 'img, svg, picture';
+  const rules = [];  // [what to point at, what that shows, is it a sibling]
+  const read = list => {
+    for (const rule of list) {
+      if (rule.media && !matchMedia(rule.media.mediaText).matches) continue;
+      if (!rule.selectorText) { if (rule.cssRules) read(rule.cssRules); continue; }
+      const s = rule.style;
+      if (!(s.display || s.visibility || s.opacity)) continue;
+      for (const one of rule.selectorText.split(/,(?![^()]*\))/)) {
+        const m = one.match(/^(.+?):hover(\s*[>+~]\s*|\s+)(.+)$/);
+        if (m) rules.push([m[1].trim(), m[1] + m[2] + m[3], /[+~]/.test(m[2])]);
+      }
+    }
+  };
+  for (const sheet of document.styleSheets) { try { read(sheet.cssRules); } catch (e) {} }  // a cross-origin sheet throws
+  const done = new Set();
+  let extra = 0;
+  for (const [trigger, target, sibling] of rules) {
+    let targets;
+    try { targets = document.querySelectorAll(target); document.querySelector(trigger); } catch (e) { continue; }
+    for (const b of targets) {
+      if (b.checkVisibility({opacityProperty: true, visibilityProperty: true})) continue;
+      if (!(b.textContent.trim() || b.matches(PICTURE) || b.querySelector(PICTURE))) continue;
+      let a = null;
+      for (let n = b; n && !a; n = n.parentElement) {
+        if (!sibling) { if (n !== b && n.matches(trigger)) a = n; continue; }
+        for (let p = n.previousElementSibling; p && !a; p = p.previousElementSibling) if (p.matches(trigger)) a = p;
+      }
+      if (!a || a === document.body || a === document.documentElement || done.has(a) || !usable(a)) continue;
+      done.add(a);
+      const held = closestUp(a, '[data-agent-id]') || a.querySelector('[data-agent-id]');
+      if (held) { const item = out.find(o => String(o.id) === held.getAttribute('data-agent-id')); if (item) item.hover = true; continue; }
+      if (extra >= 40) continue;
+      const r = a.getBoundingClientRect();
+      const x = r.x + opts.dx, y = r.y + opts.dy;
+      const inView = r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight && x < opts.vw && y < opts.vh;
+      const hit = inView ? hitAt(r.x + r.width / 2, r.y + r.height / 2) : null;
+      const img = a.matches('img') ? a : a.querySelector('img');
+      const name = a.getAttribute('title') || (img ? img.alt || img.title : a.innerText) || 'picture';
+      for (const [key, v] of [['id', id], ['x', x], ['y', y], ['w', r.width], ['h', r.height]]) a.setAttribute('data-agent-' + key, String(Math.round(v)));
+      out.push({id, tag: a.tagName.toLowerCase(), text: String(name).replace(/\s+/g, ' ').trim().slice(0, 80),
+        x: Math.round(x), y: Math.round(y), w: Math.round(r.width), h: Math.round(r.height), masked: false, submit: false,
+        search: false, label: '', context: '', form_action: '', in_form: !!closestUp(a, 'form'), requires_approval: flagged(a),
+        role: '', blocked: !!hit && !within(a, hit) && !within(hit, a), in_view: inView, disabled: false,
+        hover: true, hover_only: true});
+      id += 1;
+      extra += 1;
+    }
+  }
+"""
+
 # opts: {start_id, dx, dy (this frame's offset in the main viewport), vw, vh (main viewport)}
 STAMP_JS = "(opts) => {" + _LIB + r"""
   const ROLES = ['button', 'link', 'tab', 'checkbox', 'radio', 'switch', 'combobox', 'option', 'menuitem', 'menuitemcheckbox',
@@ -135,6 +189,7 @@ STAMP_JS = "(opts) => {" + _LIB + r"""
     out.push(item);
     id += 1;
   }
+""" + _HOVER + r"""
   return out;
 }
 """
@@ -190,7 +245,8 @@ STATE_JS = "() => {" + _LIB + r"""
       || /captcha/i.test(el.id + ' ' + cls(el))) || /i.?m not a robot|verify(ing)? (that )?you are (not a robot|human)|performing security verification|checking (if the site connection is secure|your browser)/i.test(bodyText),
     // a bot wall: the whole page is a refusal (WAF, CDN). Short pages only, so an article that mentions "access denied" is not one
     denied: bodyText.length < 2500 && /access denied|you have been blocked|requested url was rejected|you don.t have permission to access|error 1020/i.test(bodyText),
-    loading: any(el => el.matches('[aria-busy="true"], [role="progressbar"]') || /(^|[\s_-])(spinner|loader|loading)([\s_-]|$)/i.test(cls(el))),
+    loading: any(el => el.matches('[aria-busy="true"], [role="progressbar"]') || /(^|[\s_-])(spinner|loader|loading)([\s_-]|$)/i.test(cls(el))
+      || el.id === 'loading' || (!el.firstElementChild && /^\s*loading\s*(\.+|\u2026)\s*$/i.test(el.textContent))),
     toast: any(el => (el.matches('[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])') || /toast|snackbar/i.test(cls(el)))
       && !!(el.innerText || '').trim()),
   };

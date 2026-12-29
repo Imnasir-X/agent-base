@@ -19,7 +19,8 @@ def _gap(x: float, y: float, el: dict) -> float:
 
 
 def snap(x: float, y: float, elements, radius: float = SNAP_RADIUS) -> dict | None:
-    boxes = [el for el in elements or [] if all(key in el for key in ("x", "y", "w", "h"))]
+    boxes = [el for el in elements or []  # hover_only: a raw point must never become a click nobody is asked about
+             if all(key in el for key in ("x", "y", "w", "h")) and not el.get("hover_only")]
     inside = [el for el in boxes if _gap(x, y, el) == 0]
     if inside:
         return min(inside, key=lambda el: el["w"] * el["h"])
@@ -40,13 +41,13 @@ def _by_text(label: str, elements) -> dict | None:
 def ground(action: Action, elements) -> Action:
     params = dict(action.params or {})
     elements = list(elements or [])
-    if action.type == "click_element":
+    if action.type == "click_element" or (action.type == "hover" and params.get("id") is not None):
         if any(el.get("id") == params.get("id") for el in elements):
-            return Action("click_element", {**params, "grounded_by": "dom"})
-        match = _by_text(params.get("text", ""), elements)
+            return Action(action.type, {**params, "grounded_by": "dom"})
+        match = _by_text(params.get("text", ""), [el for el in elements if action.type == "hover" or not el.get("hover_only")])
         if match:
-            return Action("click_element", {**params, "id": match["id"], "grounded_by": "dom_text"})
-        return Action("click_element", {**params, "grounded_by": "dom_missing"})
+            return Action(action.type, {**params, "id": match["id"], "grounded_by": "dom_text"})
+        return Action(action.type, {**params, "grounded_by": "dom_missing"})
     if action.type == "click_xy":
         match = snap(float(params["x"]), float(params["y"]), elements)
         if match:

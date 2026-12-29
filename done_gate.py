@@ -15,6 +15,8 @@ a risky step put forward, so a refused task can finish at once.
 """
 import re
 
+from page_actions import settle
+
 PREFIX = "done_check:"
 # Only a task that starts with a command is checked: "Check whether ... refund", "Let me know if ...", "Summarize all
 # ..." ask for information, and a push-back there would steer the model toward a step nobody asked for.
@@ -26,6 +28,8 @@ _DOING = re.compile(_LEAD + r"(mark|archive|raise|lower|update|change|set|move|l
 _EVERY = re.compile(r"\b(every|all|each)\b", re.I)
 _QUESTION = re.compile(r"\?\s*$")
 ACTING = ("click_element", "click_xy", "type", "select", "key", "composite")
+_NOT_YET = re.compile(r"\bstill\s+loading\b|(?:\bnot|n['\u2019]t)\s+(?:yet\s+|been\s+|fully\s+)*(?:appeared|loaded)\b", re.I)
+LOADING_PUSHES = 2  # then the answer stands: a page that never loads must still be able to end the task
 
 MESSAGES = {
     "unacted": "Nothing has been changed yet: no step of this task was done. Do the step the task asks for now. "
@@ -34,6 +38,8 @@ MESSAGES = {
             "fill its field, then save), then finish with done. If it truly was already done, say done again.",
     "unsaved": "You changed {fields} but did not press {button}, so nothing was saved or applied. Press {button} now, "
                "then go on. If you meant to leave it (the person asked for a draft, or said no), say it again.",
+    "loading": "Your answer says it has not loaded yet. The page has had more time now: look again and answer from "
+               "what it shows. Use wait if it is still loading; say it never loaded only if it still has not.",
     "batch": "The task says every/all/each. Go back to the full list (clear any search or filter that hides items) and "
              "check that no matching item is left. Items you already changed are done: do not change them again. "
              "Then finish.",
@@ -73,6 +79,19 @@ def push_back(state) -> str | None:
     if _EVERY.search(task) and _DOING.search(task) and getattr(state, "worklist", None) is None and not _pushed(state, "batch"):
         return f"{PREFIX}batch {MESSAGES['batch']}"
     return None
+
+
+def loading(page, state, answer) -> str | None:
+    """The reason to refuse a done whose own answer says the page had not loaded; None otherwise. A spinner on the page
+    is no reason by itself: some never go away."""
+    if not _NOT_YET.search(str(answer or "")):
+        return None
+    pushed = sum(str(rec.get("reason", "")).startswith(PREFIX + "loading") for rec in getattr(state, "failures", []) or [])
+    if pushed >= LOADING_PUSHES:
+        return None
+    if page is not None:
+        settle(page)
+    return f"{PREFIX}loading {MESSAGES['loading']}"
 
 
 # Fields that differ from what the page loaded, in forms that have a button to save or apply them.

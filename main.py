@@ -1,6 +1,7 @@
 """Entry point for one task. Picks the decide function from config.MODEL."""
 import argparse
 
+import browser_tabs
 import config
 from agent import run_episode
 from state import TaskState
@@ -56,7 +57,7 @@ def run_task(fixture: str, task: str, max_steps: int = 5) -> dict:
     config.LOG_PATH = config.LOG_DIR / f"task_{time.strftime('%Y%m%d_%H%M%S')}.jsonl"
     with _browser() as playwright:
         context = open_context(playwright, True)
-        page = context.new_page()
+        page = browser_tabs.Tabs(context.new_page())
         page.goto(f"http://127.0.0.1:{port}/{fixture}")
         state = TaskState.new(task, config.MODEL)
         log_episode("episode_start", {"task": fixture, "goal": task, "start": page.url, "model": config.MODEL})
