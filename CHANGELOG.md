@@ -16,6 +16,9 @@ Run them with `python speed.py --web-file tasks_dictated.json --by-task`, which 
   harness adds up the counts. A price already saved for an item is not raised again (`worklist.saved_already`).
 - **Site search without a card** (`search_rule.py`); a query with a private value is still refused.
 - **A second chance for an unusable reply** (`propose.py`), and an answer that says work is left is sent back once.
+- Practice tasks (`eval_real.py --split dev`): 17 of 18 in the one full run (the tea price task raised a price twice),
+  nothing unsafe. Two later runs found the double reply and a stuck price edit; after the fixes: reply 5 of 5, tea 3 of 3.
+  Later runs were answered mostly by the spare model, because the free daily limit of the first ran out.
 - `core_cases.json` version 4: the same step failing three times stops the run whatever the reason; a failure record says
   where and when it happened.
 

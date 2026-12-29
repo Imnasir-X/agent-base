@@ -241,7 +241,7 @@ def test_a_saved_number_is_not_raised_a_second_time():
     back = replace(state, visited=[*state.visited, url])
     reason = guard.refusal(again, back)
     assert reason.startswith("already_saved") and "9.35" in reason and "Darjeeling Tea" in reason
-    assert not worklist.saved_already(price, back)  # the same value again changes nothing
+    assert "finish with done now" in worklist.saved_already(price, back)  # the same value again: nothing is left to do
     assert not worklist.saved_already(Action("type", {"id": 8, "text": "30"}), back)  # another field
     refused = _turn(back, again, ok=False, url=url, reason=reason)
     assert not worklist.saved_already(again, refused)  # once: the page may have turned the first value down

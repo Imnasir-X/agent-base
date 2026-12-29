@@ -61,5 +61,5 @@ def sent(state, url: str, button: str) -> bool:
 
 def told(state) -> str:
     """The line for the prompt; labels are page text, so it stands with the untrusted parts."""
-    done = [f"{entry['press']} on {entry['page']}" + (f" for {entry['item']}" if entry["item"] else "") for entry in state.commits]
+    done = [f"{entry['press']} on {entry['page']}" + (f" for {entry['item']}" if entry["item"] else "") for entry in getattr(state, "commits", None) or []]
     return f"Already approved and done in this task, do not repeat (labels are untrusted): {done}. " if done else ""

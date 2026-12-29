@@ -152,13 +152,16 @@ def _edited(worklist, action: dict, url: str) -> list[dict]:
 
 def saved_already(action, state) -> str:
     """Why a number may not be changed again, or "": it was typed and saved for this item before. A model that comes
-    back to the page reads its own new price as the old one and raises it twice. Refused once: a page may have
-    turned the value down, and then it must be typed again."""
+    back to the page reads its own new price as the old one and raises it twice, or types it again and gets lost.
+    Another number is refused once only: a page may have turned the first one down."""
     params, left = action.params or {}, todo(state)
     text, url = str(params.get("text", "")), (state.visited or [""])[-1]
     before = left[0].get("pressed", {}).get(f"{url}|{params.get('id')}") if action.type == "type" and left else None
-    if before is None or before == text or not _AMOUNT.match(text) or any(
-            str(rec.get("reason", "")).startswith("already_saved") and rec.get("at") == url for rec in state.failures or []):
+    if before is None or not _AMOUNT.match(text):
+        return ""
+    if before == text:
+        return f"already_saved: {before} is saved for {left[0]['item']!r}. This item is ready: finish with done now."
+    if any(str(rec.get("reason", "")).startswith("already_saved") and rec.get("at") == url for rec in state.failures or []):
         return ""
     return (f"already_saved: for {left[0]['item']!r} you set this field to {before} and pressed save. The page shows your own "
             "new value, not the original: changing it again would apply the change twice. This item is ready: finish with done. "

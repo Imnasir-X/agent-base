@@ -2,7 +2,6 @@
 then a whole Shop task through it in Chromium. No key, no network."""
 import base64
 import json
-import re
 import threading
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -177,7 +176,7 @@ def test_a_whole_shop_task_runs_through_the_adapter(api, monkeypatch, tmp_path):
 
     def play(body):  # reads the elements the harness sent and picks like a model: open orders, open #1007, ship it
         text = body["messages"][1]["content"][-1]["text"]
-        elements = json.loads(re.search(r"Elements: (\[.*?\])\. Page text", text, re.S).group(1))
+        elements = json.JSONDecoder().raw_decode(text.split("Elements: ", 1)[1])[0]
         for label in ("Mark as shipped", "#1007", "Next page", "Orders"):
             hit = next((el for el in elements if el["text"].strip() == label), None)
             if hit:
