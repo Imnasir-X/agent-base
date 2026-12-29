@@ -51,12 +51,15 @@ from state import TaskState
 
 FIELDS_JS = """
 (el) => {
-  let form = el.closest('form');
+  let form = (el.tagName !== 'FORM' && el.form) || el.closest('form');  // el.form: a button outside its form (form="id")
   for (let root = el.getRootNode(); !form && root.host; root = root.host.getRootNode()) form = root.host.closest('form');
   if (!form) return {};
   const doc = form.getRootNode();
   const out = {};
-  for (const f of form.querySelectorAll('input, select, textarea')) {
+  // also the fields outside the form that name it; read through the prototypes, which a control's name cannot shadow
+  const native = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements').get.call(form);
+  const inside = Element.prototype.querySelectorAll.call(form, 'input, select, textarea');
+  for (const f of new Set([...inside, ...[...native].filter(n => n.matches('input, select, textarea'))])) {
     const typ = String(f.type || '').toLowerCase();
     if (['hidden', 'submit', 'button', 'reset', 'image'].includes(typ)) continue;
     let label = '';

@@ -1,6 +1,6 @@
 [
   {"name": "type_and_submit", "description": "Type text into one field, then press Enter to submit.",
-   "triggers": ["submit", "enter", "search"], "params": {"id": "element_id", "text": "text"}, "requires_approval": true,
+   "triggers": ["submit", "enter"], "params": {"id": "element_id", "text": "text"}, "requires_approval": true,
    "steps": [{"type": "type", "params": {"id": "{id}", "text": "{text}", "submit": true}}]},
   {"name": "fill_two_fields", "description": "Type into two fields in order, without submitting.",
    "triggers": ["type", "into", "fill"], "params": {"id1": "element_id", "text1": "text", "id2": "element_id", "text2": "text"},

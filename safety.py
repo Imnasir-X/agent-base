@@ -2,7 +2,8 @@
 
 check(actions, snapshot, approver) returns a Verdict:
   deny   never run, nobody is asked: a goto to a host outside the allowlist,
-         a risky action whose commit (refund, delete, send ...) the task never
+         a search that would send the site a private value nobody gave for it
+         (private_query, search_rule.py), a risky action whose commit (refund, delete, send ...) the task never
          asked for (out_of_scope: it came from page text, not the person),
          or a risky action when no human channel exists (fail closed)
   ask    a person must decide now, but cannot answer yet: the approver
@@ -19,6 +20,7 @@ from urllib.parse import urlparse
 import guard
 import mandate as mandates
 import scope
+import search_rule
 from approver import is_risky
 
 
@@ -63,8 +65,11 @@ def check(actions, snapshot, approver=None, task: str = "", state=None) -> Verdi
     host = _forbidden_goto(actions)
     if host:
         return Verdict("deny", f"domain:{host}", True)
+    leak = search_rule.leak(actions, snapshot, task, state)
+    if leak:
+        return Verdict("deny", leak, True)
     risky = is_risky(actions, snapshot)
-    extra = _out_of_scope(actions, snapshot, task) if risky and task else ""
+    extra = _out_of_scope(search_rule.steps(actions), snapshot, task) if risky and task else ""  # a skill's steps too
     if extra:
         return Verdict("deny", f"out_of_scope:{extra}", True)
     items = getattr(state, "mandate", None)

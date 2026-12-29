@@ -1,29 +1,23 @@
 """Risk rules and the human approval channel. safety.py is the one caller in the loop.
 
-Typing and reading are free, and so is Enter in a search box (a GET form's field, or
-a searchbox outside any form). A commit needs approval: submit, Enter, a pay, delete, publish or schedule
-word, a button named just Post or Reply, a Bangla pay label, a button inside a delete or pay dialog, a custom widget (div,
+Typing and reading are free, and so is submitting what only searches (search_rule.only_searches, judged from the
+page). A commit needs approval: submit, Enter, a pay, delete, publish or schedule word, a button named just Post or Reply, a Bangla pay label, a button inside a delete or pay dialog, a custom widget (div,
 span, li ...) inside a form that posts, a site-flagged element, or a click whose target
 the snapshot does not hold (fail closed). Eval mode returns False and does not read stdin.
 """
 import os
 
+from search_rule import BANG as _BANG
+from search_rule import DANGER as _DANGER
+from search_rule import only_searches
+
 _WORDS = ("checkout", "pay", "payment", "delete", "send", "buy", "purchase", "submit", "order",
           "refund", "remove", "transfer", "withdraw", "publish", "schedule", "share")
 _POST = ("post", "post now", "post it", "reply", "comment", "পোস্ট", "প্রকাশ")  # a button named just this publishes
 _PHRASES = ("place order", "buy now", "submit order", "confirm order")
-_BANG = ("পেমেন্ট", "মুছ", "কিনুন", "অর্ডার")
-_DANGER = ("delete", "pay", "payment", "checkout", "buy", "purchase", "order", "refund")
 
 
 NATIVE = ("a", "button", "input", "select", "textarea", "option", "label", "summary")
-
-
-def _search_box(el: dict) -> bool:
-    """A field whose Enter only searches: a GET form's field, or a searchbox outside any form. Never a flagged one."""
-    if not el or el.get("requires_approval") or el.get("masked") or _danger(f"{el.get('context') or ''} {el.get('form_action') or ''}"):
-        return False
-    return bool(el.get("search")) or (el.get("role") == "searchbox" and not el.get("in_form"))
 
 
 def _el(observation, eid) -> dict:
@@ -61,10 +55,11 @@ def _danger(text: str) -> bool:
 
 
 def is_risky(actions, observation) -> bool:
+    url = getattr(observation, "url", "")
     for action in actions:
         params = action.params or {}
         if action.type in ("type", "fill_secret") and params.get("submit"):
-            if action.type == "type" and _search_box(_el(observation, params.get("id"))):
+            if action.type == "type" and only_searches(_el(observation, params.get("id")), url):
                 continue  # Enter in a search box runs a search: reading, not a commit
             return True
         if action.type == "composite":
@@ -82,7 +77,8 @@ def is_risky(actions, observation) -> bool:
         el = _el(observation, params.get("id"))
         if not el or el.get("requires_approval") or el.get("hover_only"):
             return True  # fail closed: no such target, a site-flagged one, or one listed only to be pointed at
-        if el.get("submit"):
+        found = bool(el.get("submit")) and only_searches(el, url)  # the button of a form that only searches
+        if el.get("submit") and not found:
             return True
         if (el.get("text") or "").strip().lower() in _POST and el.get("tag") != "a":
             return True  # "Post", "Reply": a control, not a link to the posts page
@@ -91,7 +87,7 @@ def is_risky(actions, observation) -> bool:
         blob = _blob(action, el)
         if _words(blob):
             return True
-        action_url = "" if el.get("search") else el.get("form_action") or ""  # a GET form's action is a page, not a commit
+        action_url = "" if el.get("search") or found else el.get("form_action") or ""  # a search's action is a page
         if _danger(f"{el.get('context') or ''} {action_url}"):
             return True
     return False

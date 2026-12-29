@@ -69,8 +69,46 @@ _HOVER = r"""
   }
 """
 
+# What a form would do if this control submitted it: the facts search_rule.py judges. A form's own properties can be
+# shadowed by a control named "method" or "elements", so every read goes through the prototypes.
+_FORM = r"""
+  const attrOf = (n, name) => Element.prototype.getAttribute.call(n, name);
+  const sends = c => c.tagName === 'BUTTON' ? c.type === 'submit' : c.tagName === 'INPUT' && (c.type === 'submit' || c.type === 'image');
+  const editable = c => Element.prototype.matches.call(c, '[contenteditable]:not([contenteditable="false"])');
+  const textField = c => editable(c) || c.tagName === 'TEXTAREA'
+    || (c.tagName === 'INPUT' && !['checkbox', 'radio', 'submit', 'button', 'hidden', 'reset', 'image', 'file', 'range', 'color'].includes(c.type));
+  const facts = (form, el) => {
+    const inside = [...Element.prototype.querySelectorAll.call(form, '*')].flatMap(n => n.shadowRoot ? [n, ...all(n.shadowRoot)] : [n]);
+    const native = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements').get.call(form);  // also form="id" ones
+    const owned = [...new Set([...native, ...inside])].sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1);
+    const senders = owned.filter(c => sends(c) && (c.form === form || (c.form === null && !c.hasAttribute('form'))));
+    const by = sends(el) ? el : senders[0] || null;  // Enter in a field presses the form's first submit button
+    const over = name => by && by.hasAttribute(name) ? attrOf(by, name) : null;
+    const method = over('formmethod') ?? attrOf(form, 'method');
+    const get = method === null || method.trim().toLowerCase() === 'get';
+    let to = '', path = '';
+    try {
+      const url = new URL(over('formaction') || attrOf(form, 'action') || location.href, document.baseURI);
+      to = url.hostname; path = url.pathname;
+    } catch (e) {}
+    const fields = owned.filter(textField), sole = fields.length === 1 ? fields[0] : null;
+    const bar = !!sole && (attrOf(sole, 'type') === 'search' || attrOf(sole, 'role') === 'searchbox'
+      || !!closestUp(form, '[role="search"], search') || /^(q|s|query|search|keywords?)$/i.test(attrOf(sole, 'name') || ''));
+    const odd = owned.some(c => secretField(c) || editable(c) || c.tagName === 'TEXTAREA' || (c.tagName === 'INPUT' && (c.type === 'file'
+        || (c.type === 'hidden' && /_method|csrf|xsrf|authenticity|nonce/i.test(attrOf(c, 'name') || '')))))
+      || editable(form) || flagged(form) || (!!by && flagged(by)) || (el.hasAttribute('form') && el.form !== form);
+    const img = by ? by.querySelector('img[alt]') : null;
+    const go = by ? [by.innerText, by.value, attrOf(by, 'aria-label'), attrOf(by, 'title'), img && img.alt]
+      .map(t => String(t || '').trim()).find(Boolean) || '' : '';
+    const field = sole ? [attrOf(sole, 'aria-label'), attrOf(sole, 'placeholder'), sole.labels && sole.labels[0] && sole.labels[0].innerText]
+      .filter(Boolean).join(' ').slice(0, 80) : '';  // the box's own name: a button beside "Comment" posts a comment
+    return {get, fields: fields.length, odd, bar, to, path, go: go.slice(0, 80), field, own: sends(el),
+      search: get && (attrOf(form, 'method') || '').toLowerCase() === 'get'};  // search: an explicit GET form, for this control
+  };
+"""
+
 # opts: {start_id, dx, dy (this frame's offset in the main viewport), vw, vh (main viewport)}
-STAMP_JS = "(opts) => {" + _LIB + r"""
+STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
   const ROLES = ['button', 'link', 'tab', 'checkbox', 'radio', 'switch', 'combobox', 'option', 'menuitem', 'menuitemcheckbox',
     'menuitemradio', 'textbox', 'searchbox', 'slider', 'spinbutton', 'treeitem'];
   const NATIVE = 'a, button, input:not([type="hidden"]), select, textarea, summary, [contenteditable]:not([contenteditable="false"]), '
@@ -162,17 +200,19 @@ STAMP_JS = "(opts) => {" + _LIB + r"""
     // dialog, form and site flag are looked up across shadow roots: the approver reads them
     const dialog = closestUp(el, '[role="dialog"],[role="alertdialog"],dialog,[data-modal]');
     const head = dialog ? dialog.querySelector('h1,h2,h3') : null;
-    const form = closestUp(el, 'form');
+    const form = (tag !== 'form' && el.form) || closestUp(el, 'form');  // el.form: a control outside its form that names it (form="id")
     const typ = attr('type').toLowerCase();
-    const search = !!form && String(form.getAttribute('method') || '').toLowerCase() === 'get';  // GET form: a search, not a commit
-    const submit = !search && (typ === 'submit' || (tag === 'button' && typ !== 'button' && !!form));
+    const {search = false, ...finder} = form ? facts(form, el) : {};
+    const submit = !search && (typ === 'submit' || (!!form && ((tag === 'button' && typ !== 'button') || typ === 'image')));
     const role = (attr('role').trim().split(/\s+/)[0]) || implicit(el);
     const item = {id, tag, text: text.slice(0, 140), x: Math.round(x), y: Math.round(y),
       w: Math.round(r.width), h: Math.round(r.height), masked, submit, search,
       label: String(labelText || attr('aria-label') || attr('placeholder') || by).trim().slice(0, 80),
       context: head ? (head.innerText || '') : '',
-      form_action: form ? (form.getAttribute('action') || '') : '', in_form: !!form,
+      form_action: form ? (attrOf(form, 'action') || '') : '', in_form: !!form, finder: form ? finder : null,
       form_no: form ? forms.indexOf(form) + 1 : 0,  // which form: only fields of one form may be filled in one turn
+      in_dialog: !!dialog, dialog_name: dialog ? (dialog.getAttribute('aria-label')
+        || (root.getElementById(dialog.getAttribute('aria-labelledby')) || {}).textContent || '') : '',
       requires_approval: flagged(el),
       role, blocked, in_view: inView, disabled: el.matches(':disabled') || attr('aria-disabled') === 'true'};
     if (!masked && (tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'submit', 'button', 'hidden'].includes(typ)) || el.isContentEditable))

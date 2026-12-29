@@ -80,7 +80,7 @@ class TestShape(unittest.TestCase):
             "planner.py", "logger.py", "reward.py", "model_stub.py", "models.py", "model_gemini.py", "model_chat.py", "model_spare.py", "policy_prompt.py", "results.py",
             "eval_checks.py", "eval_runner.py", "replay.py",
             "session.py", "login_once.py", "vault.py", "approver.py", "ask_user.py", "guard.py",
-            "behavior.py", "hurdle.py", "action_schema.py", "grounding.py", "agent_memory.py", "notes.py", "whole_list.py", "list_pages.py",
+            "behavior.py", "hurdle.py", "action_schema.py", "grounding.py", "agent_memory.py", "notes.py", "search_rule.py", "whole_list.py", "list_pages.py",
             "skills.py", "replay_html.py", "screenspot.py", "browser_tabs.py", "page_actions.py",
             "runtime.py", "propose.py", "form_batch.py", "episode.py", "events.py", "reducer.py", "settings.py", "context_builder.py",
             "safety.py", "verifier.py", "progress.py", "human.py", "memory_writer.py",
