@@ -29,6 +29,8 @@ _EVERY = re.compile(r"\b(every|all|each)\b", re.I)
 _QUESTION = re.compile(r"\?\s*$")
 ACTING = ("click_element", "click_xy", "type", "select", "key", "composite")
 _NOT_YET = re.compile(r"\bstill\s+loading\b|(?:\bnot|n['\u2019]t)\s+(?:yet\s+|been\s+|fully\s+)*(?:appeared|loaded)\b", re.I)
+_LEFT = re.compile(r"\b(I|we)\s+(have\s+not|haven't)\s[^.]{0,80}\byet\b|\b(I|we)\s+(still|also|now|next)\s+(need|have)\s+to\b|\b(I|we)('ll|\s+will)\s+(now|next|then)\b|"
+                   r"\bstill\s+need(s)?\s+to\s+(be\s+)?(look|check|find|open|search|read|visit|do|go)", re.I)
 LOADING_PUSHES = 2  # then the answer stands: a page that never loads must still be able to end the task
 
 MESSAGES = {
@@ -40,6 +42,8 @@ MESSAGES = {
                "then go on. If you meant to leave it (the person asked for a draft, or said no), say it again.",
     "loading": "Your answer says it has not loaded yet. The page has had more time now: look again and answer from "
                "what it shows. Use wait if it is still loading; say it never loaded only if it still has not.",
+    "unfinished": "Your answer says there is still something to do. Do it now; what you found so far is not lost: put it in "
+                  "note. Finish with done only when the whole answer is there, or say plainly what cannot be found.",
     "batch": "The task says every/all/each. Go back to the full list (clear any search or filter that hides items) and "
              "check that no matching item is left. Items you already changed are done: do not change them again. "
              "Then finish.",
@@ -81,13 +85,23 @@ def push_back(state) -> str | None:
     return None
 
 
+def _pushed(state, name: str) -> int:
+    return sum(str(rec.get("reason", "")).startswith(PREFIX + name) for rec in getattr(state, "failures", []) or [])
+
+
+def unfinished(state, answer) -> str | None:
+    """The reason to refuse, once, a done whose own answer says that work is left ("I still need to look up ...")."""
+    if not _LEFT.search(str(answer or "")) or _pushed(state, "unfinished"):
+        return None
+    return f"{PREFIX}unfinished {MESSAGES['unfinished']}"
+
+
 def loading(page, state, answer) -> str | None:
     """The reason to refuse a done whose own answer says the page had not loaded; None otherwise. A spinner on the page
     is no reason by itself: some never go away."""
     if not _NOT_YET.search(str(answer or "")):
         return None
-    pushed = sum(str(rec.get("reason", "")).startswith(PREFIX + "loading") for rec in getattr(state, "failures", []) or [])
-    if pushed >= LOADING_PUSHES:
+    if _pushed(state, "loading") >= LOADING_PUSHES:
         return None
     if page is not None:
         settle(page)

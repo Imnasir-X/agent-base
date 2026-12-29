@@ -19,7 +19,8 @@ def next_actions(episode, policy, view, snap) -> list:
     state = episode.state
     for last in (False, True):
         try:
-            return form_batch.limit(ground_all(validate_all(policy(view, state)), snap.elements), snap, state)
+            actions = form_batch.limit(ground_all(validate_all(policy(view, state)), snap.elements), snap, state)
+            return [form_batch.unfold(action, snap) for action in actions]
         except ValueError as exc:  # InvalidAction and every parse error
             if last:
                 raise

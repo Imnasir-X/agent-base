@@ -80,7 +80,8 @@ def check_turn(page, actions, results, criteria=None, state=None) -> tuple[list[
         if action.type in ("done", "worklist") and index < len(out) and out[index].success and state is not None:
             pushed = done_gate.unsaved(page, state)  # a form changed and never saved or applied (done_gate.py)
             if not pushed and action.type == "done":  # "it is still loading" is not an answer yet
-                pushed = done_gate.loading(page, state, (action.params or {}).get("answer"))
+                answer = (action.params or {}).get("answer")
+                pushed = done_gate.unfinished(state, answer) or done_gate.loading(page, state, answer)
             if pushed:
                 out[index] = ActionResult(False, pushed)
                 continue

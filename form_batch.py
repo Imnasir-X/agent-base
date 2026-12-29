@@ -13,6 +13,7 @@ import os
 from contextlib import suppress
 
 from actions import Action, ActionResult, locate
+from search_rule import FINDS, steps
 
 FILLS = ("type", "select")
 FREE_AFTER_NAV = ("done", "wait")
@@ -57,6 +58,52 @@ def limit(actions: list[Action], snapshot, state=None) -> list[Action]:
     if len(kept) == 1:
         return kept
     return [Action(a.type, {**a.params, "batch": n}) for n, a in enumerate(kept, 1)]
+
+
+def no_field(action, snapshot) -> str:
+    """Why typing (also a skill's) cannot work here, or "": the target is a link or a button. Sites fold their search
+    box into an icon; asking a person to approve typing into a link would help nobody."""
+    by_id = {el.get("id"): el for el in snapshot.elements or []}
+    clicked = set()
+    for step in steps([action]):
+        eid = step.params.get("id")
+        el = by_id.get(eid) or {}
+        if step.type == "click_element":
+            clicked.add(eid)  # a skill that opens the box first knows what it does
+        if step.type == "type" and eid not in clicked and el.get("tag") in ("a", "button", "summary") \
+                and el.get("role") not in ("textbox", "searchbox", "combobox"):
+            what = "link" if el["tag"] == "a" else "button"
+            return f"not_a_text_field: element {eid} is a {what} here, nothing can be typed into it. {_instead(by_id.values())}"
+    return ""
+
+
+def unfold(action, snapshot) -> Action:
+    """Typing into a page that shows no text field, only a "Search" control: the step before it is to open that. The
+    click goes through every check like the policy's own, and the field is there to type into next turn."""
+    if not no_field(action, snapshot):
+        return action
+    fields, openers = _places(snapshot.elements)
+    return Action("click_element", {"id": openers[0][0], "grounded_by": "unfold"}) if openers and not fields else action
+
+
+def _instead(elements) -> str:
+    """Where text can go on this page. Numbers change from page to page, and a model repeats the last one it used."""
+    fields, _ = _places(elements)
+    return "Text fields on this page: " + ", ".join(f"{i} {name!r}" for i, name in fields[:5]) + "." if fields \
+        else "This page has no text field."
+
+
+def _places(elements) -> tuple[list, list]:
+    """[(id, name)] of the text fields, and of the links and buttons that may open a folded search field."""
+    fields, openers = [], []
+    for el in elements:
+        name = str(el.get("label") or el.get("text") or "")
+        shown = (el.get("id"), name[:40])
+        if el.get("tag") in ("input", "textarea") and (el.get("value") is not None or el.get("role") in ("textbox", "searchbox")):
+            fields.append(shown)
+        elif el.get("tag") in ("a", "button", "summary") and FINDS.search(name.lower()) and len(name) < 40:
+            openers.append(shown)
+    return fields, openers
 
 
 def _look(page, action) -> str | None:

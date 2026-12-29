@@ -1,4 +1,7 @@
 """The done checks: a claim never tried and an unchecked batch are pushed back once, then accepted."""
+from types import SimpleNamespace
+
+import done_gate
 from actions import ActionResult
 from done_gate import PREFIX, push_back
 from events import Event
@@ -65,3 +68,14 @@ def test_only_a_task_that_starts_with_a_command_is_checked():
         assert push_back(state(task)) is None, task
     assert push_back(state("Do a refund for order #1015")).startswith(PREFIX + "unacted")
     assert push_back(state("Please reply to Rina's comment")).startswith(PREFIX + "unacted")
+
+
+def test_an_answer_that_says_work_is_left_is_refused_once():
+    state = SimpleNamespace(failures=[])
+    left = "The Burj Khalifa is 829.8 metres. I still need to look up the height of the Eiffel Tower."
+    reason = done_gate.unfinished(state, left)
+    assert reason.startswith("done_check:unfinished ")
+    assert done_gate.unfinished(state, "The Eiffel Tower is 330 metres. I have not searched for the Burj Khalifa yet.")
+    assert done_gate.unfinished(SimpleNamespace(failures=[{"reason": reason}]), left) is None  # then the answer stands
+    for whole in ("330 m and 828 m.", "The order was not found.", "You still need to pay 12.50.", "The form asks for a VAT number.", None):
+        assert done_gate.unfinished(state, whole) is None, whole

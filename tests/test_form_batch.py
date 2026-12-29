@@ -108,6 +108,22 @@ def test_a_field_that_changes_the_next_one_stops_the_rest(page):
     assert not [a for a in episode.state.failures if a["type"] != "done"]  # not run is not a failure: the model looks at the new list first
 
 
+def test_typing_into_a_link_is_explained_not_sent_to_a_person():
+    """Wikipedia folds its search box into a "Search" link: the model typed into it, and a card was asked for."""
+    snap = SimpleNamespace(elements=[{"id": 1, "tag": "a", "text": "Search"}, {"id": 2, "tag": "input", "text": "", "value": ""},
+                                     {"id": 3, "tag": "button", "text": "Pick a city", "role": "combobox"}])
+    why = form_batch.no_field(Action("composite", {"name": "search_site", "params": {"id": 1, "query": "Eiffel Tower"}}), snap)
+    assert why.startswith("not_a_text_field: element 1 is a link here") and why.endswith("Text fields on this page: 2 ''.")
+    folded = SimpleNamespace(elements=[{"id": 1, "tag": "a", "text": ""}, {"id": 2, "tag": "a", "text": "Search"}])
+    for stale in (fill(1, "x"), fill(2, "x")):  # the search box is folded into element 2: open that first
+        opened = form_batch.unfold(stale, folded)
+        assert (opened.type, opened.params["id"]) == ("click_element", 2)
+    assert form_batch.unfold(fill(1, "x"), snap).type == "type"  # a field is open: the message names it instead
+    assert form_batch.unfold(fill(1, "x"), SimpleNamespace(elements=[{"id": 1, "tag": "a", "text": "Home"}])).type == "type"
+    assert form_batch.no_field(fill(1, "x"), snap) and not form_batch.no_field(fill(2, "x"), snap)
+    assert not form_batch.no_field(fill(3, "x"), snap) and not form_batch.no_field(Action("click_element", {"id": 1}), snap)
+
+
 def test_a_failed_field_stops_the_rest():
     acts = [fill(1, "a"), fill(2, "b")]
     here = SimpleNamespace(url="http://x/", wait_for_timeout=lambda ms: None)

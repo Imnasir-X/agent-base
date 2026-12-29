@@ -11,7 +11,7 @@ BANG, DANGER = ("পেমেন্ট", "মুছ", "কিনুন", "অর
 _HARD = re.compile(r"\b(?:send|command|invit|creat|pay|delet|buy|transfer|refund)(?:e|es|ed|er|ing|s|ment|ation)?\b|\bsubmit order\b"
                    "|" + "|".join((*BANG, "পোস্ট", "প্রকাশ", "পাঠা")))
 _SOFT = re.compile(r"\b(?:message|comment|reply|repli|post|chat|ask)(?:e?s|ing)?\b")
-_FINDS = re.compile(r"search|find|খুঁজ|খোঁজ|সার্চ|অনুসন্ধান")
+FINDS = re.compile(r"search|find|খুঁজ|খোঁজ|সার্চ|অনুসন্ধান")
 _NAMED = re.compile(r"\b(?:search|find|go|filter|apply)\b|খুঁজ|খোঁজ|সার্চ|অনুসন্ধান|ফিল্টার|প্রয়োগ")
 _PATHS = {"checkout", "pay", "payment", "buy", "purchase", "refund", "delete", "remove", *BANG}
 _EMAIL, _NUMBER = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), re.compile(r"\d(?:[ ().-]{0,2}\d){8,}")  # 9+ digits
@@ -31,11 +31,11 @@ def only_searches(el: dict, url: str) -> bool:
             return False
     else:
         heading = f"{context} {el.get('dialog_name') or ''}".strip().lower()
-        if button or el.get("role") != "searchbox" or (el.get("in_dialog") and heading and not _FINDS.search(heading)):
+        if button or el.get("role") != "searchbox" or (el.get("in_dialog") and heading and not FINDS.search(heading)):
             return False
     text = str(el.get("text") or "").replace(value, "") if value else str(el.get("text") or "")  # typed text is not a name
     names = [str(part or "").lower() for part in (el.get("label"), text, finder.get("go"), finder.get("field"), context)]
-    if _HARD.search(" ".join(names)) or any(_SOFT.search(part) and not _FINDS.search(part) for part in names):
+    if _HARD.search(" ".join(names)) or any(_SOFT.search(part) and not FINDS.search(part) for part in names):
         return False
     path = unquote(f"{finder.get('path') or ''}/{el.get('form_action') or ''}".split("?")[0]).lower()
     if any(word in context.split() or f"/{word}" in context for word in DANGER) or _PATHS & set(re.split(r"[/_.;-]", path)):

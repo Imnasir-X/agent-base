@@ -83,7 +83,7 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
 def _act(episode, page, snap, actions, approver, answerer, criteria):
     if any(action.type == "ask_user" for action in actions):
         return human.ask(episode, actions, snap, answerer)
-    refused = [guard.refusal(action, episode.state, snap.elements) for action in actions]  # "" or why it may not run
+    refused = [guard.refusal(action, episode.state, snap.elements) or form_batch.no_field(action, snap) for action in actions]
     live = [action for action, bad in zip(actions, refused) if not bad]
     verdict = safety.check(live, snap, approver, episode.state.task, episode.state)
     if live:
