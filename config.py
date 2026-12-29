@@ -25,6 +25,7 @@ CHAT_MODELS = {  # the hosts of model_chat.py
     "zai": os.environ.get("ZAI_MODEL", "glm-4.6v-flash"),
 }
 
+REPLY_TOKENS = 1200  # the policy's reply: one turn may return up to 6 field values, and 400 cuts that JSON
 SETTLE_MS = 500
 MAX_STEPS = 5
 POS_TOLERANCE = 8

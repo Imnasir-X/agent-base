@@ -42,12 +42,12 @@ def _post(key: str, image: str, prompt: str, extra: list[str] = (), model: str |
     """The screenshot (PNG), then any attached pictures (JPEG), then the prompt."""
     model = model or config.GEMINI_MODEL
     if gemini_compat.enabled():  # GEMINI_ENDPOINT=openai: the key as Authorization: Bearer
-        return gemini_compat.generate(model, prompt, image, key=key, jpegs=list(extra))
+        return gemini_compat.generate(model, prompt, image, key=key, jpegs=list(extra), max_tokens=config.REPLY_TOKENS)
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
         + model + ":generateContent"
     )
-    generation = {"responseMimeType": "application/json", "maxOutputTokens": 400}
+    generation = {"responseMimeType": "application/json", "maxOutputTokens": config.REPLY_TOKENS}
     if "lite" not in model:
         generation["thinkingConfig"] = {"thinkingBudget": 0}
     body = json.dumps({

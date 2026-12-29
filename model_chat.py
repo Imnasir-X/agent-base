@@ -81,7 +81,7 @@ def decide_with_usage(name: str, observation, state) -> tuple[list[Action], dict
         usage = {"input_tokens": 0, "output_tokens": 0, "cached_tokens": 0, "model": model}
         attempts = (1, 2) if model == main else (1,)  # a spare is asked once: it is there for speed, on its own quota
         for attempt in attempts:
-            payload = chat(name, content, system=RULES, model=model)
+            payload = chat(name, content, system=RULES, max_tokens=config.REPLY_TOKENS, model=model)
             meta = payload.get("usage") or {}  # both tries count
             usage["input_tokens"] += meta.get("prompt_tokens") or 0
             usage["output_tokens"] += meta.get("completion_tokens") or 0

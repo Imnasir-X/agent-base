@@ -91,7 +91,7 @@ def test_it_sends_the_shared_rules_first_then_the_pictures_and_this_turn(api, sc
     urls = [part["image_url"]["url"] for part in user["content"][:2]]
     assert base64.b64decode(urls[0].split(",")[1]) == png() and urls[1].startswith("data:image/jpeg;base64,")
     assert '"value": "9.35", "saved": "8.50"' in user["content"][2]["text"]
-    assert seen[0]["model"] == "deepseek-flash" and seen[0]["reasoning_effort"] == "none" and seen[0]["max_tokens"] == 400
+    assert seen[0]["model"] == "deepseek-flash" and seen[0]["reasoning_effort"] == "none" and seen[0]["max_tokens"] == 1200
     used = adapter.last_usage
     assert (used["input_tokens"], used["output_tokens"], used["cached_tokens"], used["model"]) == (3000, 20, 700, "deepseek-flash")
 
