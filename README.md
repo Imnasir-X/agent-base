@@ -385,6 +385,7 @@ skills.py         skill library: load, expand, install, planner ranking, `list` 
 form_batch.py     one act per turn, except several fields of one form; typing into a folded search box opens it first
 propose.py        asks the policy; a reply that cannot be used gets one second chance
 browser_tabs.py   follows a new tab (allowed sites only); page_actions.py: waits that wait, and hover
+once.py           an approved step that went through is remembered and not pressed again by accident
 notes.py          what was read on earlier pages; whole_list.py + list_pages.py: "cheapest", "how many" over every page
 search_rule.py    when submitting a form only searches (no card), judged from the page
 model_spare.py    a second model on the same host when the first is busy or slow

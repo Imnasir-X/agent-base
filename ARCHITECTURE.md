@@ -160,6 +160,29 @@ The harness cuts every reply to one act, so an approval card shows exactly what 
 and pressed Send used to show the old text and send the new one. The only exception is filling up to six fields of one
 form (`HARNESS_MAX_FILL`), which commits nothing; if the form changes on the way, the rest does not run.
 
+### A reply that cannot run (`propose.py`, `form_batch.py`, `done_gate.py`)
+
+A reply the schema refuses is explained to the policy and asked for once more in the same turn (event `bad_reply`).
+Typing into a link or button is refused with the names of the page's real text fields; when the page's search box is
+folded into an icon, the harness opens it first. An answer that says work is left ("I still have to ...") is sent back once.
+
+### Tabs, waits and hover (`browser_tabs.py`, `page_actions.py`)
+
+A click that opens a tab is followed there, on allowed sites only; closing it returns to the first tab. `wait` reads
+seconds as seconds (never zero, at most 10) and ends early when a page that said "loading" stops. `hover` shows what
+only appears under the mouse and commits nothing.
+
+### Searching without a card (`search_rule.py`)
+
+A form that only searches (judged from the page: its method, its fields and its labels) needs no approval. Private values
+in a query are still refused, and everything that pays, sends or deletes still asks.
+
+### Approved steps are remembered (`once.py`)
+
+A risky step that ran is written to the log as `committed` (button, page, worklist item). The policy reads that list every
+turn, and the first try to press the same button on the same page for the same item is refused (`already_done`). A second
+try goes through safety again, since a page may have turned the form down or the task may ask for two.
+
 ### Notes, whole lists and loops (`notes.py`, `whole_list.py`, `list_pages.py`, `guard.py`)
 
 The model may put a `note` on any action; the reducer keeps at most 12, scrubbed, and they are shown back beside the
@@ -168,6 +191,10 @@ real next page is that page's share: it is kept as a note and the harness opens 
 presses a next control that is in a form, is a submit button, or is neither a same-site link nor inside a pager.
 `guard.py` treats a click, a skill that only clicks and a point on one element as one step: a warning after the second
 failed turn on a page, a stop after the third, and after six failed turns in a row whatever was tried.
+
+Three rules came from the last live runs: a number typed and saved for a worklist item is not changed again
+(`already_saved`, refused once); notes of one list are dropped when the model opens another list; and for "how many"
+the harness adds up the earlier pages itself, since small models often repeat the first page's count.
 
 ## The proactive agent (`proactive/`)
 

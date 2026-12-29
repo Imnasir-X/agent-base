@@ -12,6 +12,7 @@ import form_batch
 import guard
 import handoff_rules
 import human
+import once
 import planner
 import progress
 import propose
@@ -83,7 +84,8 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
 def _act(episode, page, snap, actions, approver, answerer, criteria):
     if any(action.type == "ask_user" for action in actions):
         return human.ask(episode, actions, snap, answerer)
-    refused = [guard.refusal(action, episode.state, snap.elements) or form_batch.no_field(action, snap) for action in actions]
+    refused = [guard.refusal(action, episode.state, snap.elements) or once.again(action, episode.state, snap)
+               or form_batch.no_field(action, snap) for action in actions]
     live = [action for action, bad in zip(actions, refused) if not bad]
     verdict = safety.check(live, snap, approver, episode.state.task, episode.state)
     if live:
@@ -104,6 +106,8 @@ def execute(episode, page, snap, actions, refused, risky) -> list[ActionResult]:
     before_url = page.url
     out = form_batch.run(page, actions, refused, lambda on, action: execute_turn(on, [action])[0])
     hooks.log_targets(episode.emit, actions, snap, before_url, page.url)
+    if risky and (did := once.committed(actions, out, snap, episode.state)):
+        episode.emit("committed", items=did)
     if episode.settings.recovery and not risky and hooks.clicked(actions, out):
         if recovery.check_and_backtrack(page, before_url, episode.state.task):
             out = hooks.mark_dead_end(episode.emit, actions, out, snap)

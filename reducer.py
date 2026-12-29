@@ -1,7 +1,6 @@
 """The one place episode state changes: reduce(state, event) -> a new TaskState.
 
-Pure: no browser, no files, no clock, and the input state is never mutated (lists are copied, dataclasses.replace
-builds the new state). The same events from the same start rebuild the same state: replay, crash recovery, a live UI.
+Pure: no browser, no files, no clock, the input state is never mutated (dataclasses.replace). The same events from the same start rebuild the same state: replay, crash recovery, a live UI.
 
 Events (kind -> effect):
   context      hints for the policy (skills, memory, lessons); batch: run the task item by item (worklist.py)
@@ -14,7 +13,7 @@ Events (kind -> effect):
   replan       planning rule: forget an unproven done and look again (once)
   plan         a new plan version: the first unfinished step becomes active
   step_done, step_failed  the verifier accepted the active step (the next is active), or it ran out of turns (replan)
-  status       the lifecycle status (episode.py checks the transition first)
+  status, committed  the lifecycle status (episode.py checks it first); a risky step that ran (once.py)
   mandate      the person confirmed these dictated commits; a "mandated" safety event spends their uses
   rules        the owner's rules and dial for the task's areas (areas.py), read by the policy every turn
   attachments  files the person attached: pictures and document excerpts for the policy (attachments.py)
@@ -25,6 +24,7 @@ from dataclasses import replace
 from actions import ActionResult
 import guard
 import notes
+import once
 import whole_list
 import worklist as work
 from planner import next_subgoal
@@ -48,8 +48,8 @@ def reduce(state, event):
         return replace(state, handoffs={**state.handoffs, key: {"asks": asks, "reply": None}}, handoff_open=key)
     if kind == "user_answer":
         return _answer(state, str(data.get("answer") or ""))
-    if kind == "approval_resolved":
-        return replace(state, pending_approval=None)
+    if kind == "approval_resolved": return replace(state, pending_approval=None)  # noqa: E701
+    if kind == "committed": return replace(state, commits=(state.commits + data["items"])[-once.MOST:])  # noqa: E701
     if kind == "outcome":
         return _outcome(state, data)
     if kind == "replan":

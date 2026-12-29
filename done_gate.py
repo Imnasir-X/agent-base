@@ -15,6 +15,7 @@ a risky step put forward, so a refused task can finish at once.
 """
 import re
 
+import once
 from page_actions import settle
 
 PREFIX = "done_check:"
@@ -142,10 +143,8 @@ def unsaved(page, state) -> str | None:
     last = getattr(state, "last_failure", None) or {}
     if str(last.get("reason", "")).startswith(("not_approved", "out_of_scope")):
         return None
-    forms = forms_of(page) if page is not None else []
-    if not forms:
-        return None
-    where = page.url.split("#")[0]
+    forms = [form for form in forms_of(page) if not once.sent(state, page.url, form["button"])] if page is not None else []
+    where = page.url.split("#")[0] if forms else ""
     if not forms or _pushed(state, f"unsaved {where} "):
         return None
     fields = ", ".join(f"'{name}'" for name in forms[0]["fields"][:3])

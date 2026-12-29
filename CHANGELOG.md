@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-29 — Faster and steadier on real websites (measured with Gemini Flash-Lite)
+
+Six live look-up tasks (`tasks_dictated.json`) all failed before and all pass now; their causes became general rules.
+Run them with `python speed.py --web-file tasks_dictated.json --by-task`, which also shows where each second goes.
+
+- **Busy model** (`model_spare.py`): `GEMINI_FALLBACK` names a second model, asked when the first is busy or silent for
+  4 s; a request that hangs is given up after 30 s. Capped at 60 spare calls an hour (`HARNESS_FALLBACK_PER_HOUR`).
+- **Several fields of one form in one turn, nothing else** (`form_batch.py`), so an approval card shows what really goes out.
+- **An approved step is not repeated by accident** (`once.py`): one run sent the same reply twice. The harness now remembers
+  every approved step that ran, tells the policy each turn, and refuses the first repeat. A form sent by JavaScript no
+  longer reads as "you did not press Send".
+- **New tabs, hover, waits that wait** (`browser_tabs.py`, `page_actions.py`).
+- **Notes and whole lists** (`notes.py`, `whole_list.py`, `list_pages.py`): "cheapest" and "how many" read every page; the
+  harness adds up the counts. A price already saved for an item is not raised again (`worklist.saved_already`).
+- **Site search without a card** (`search_rule.py`); a query with a private value is still refused.
+- **A second chance for an unusable reply** (`propose.py`), and an answer that says work is left is sent back once.
+- `core_cases.json` version 4: the same step failing three times stops the run whatever the reason; a failure record says
+  where and when it happened.
+
 ## 2026-12-28 — AMD and Z.AI adapters
 
 - **`HARNESS_MODEL=amd`** (AMD Token Factory, `DeepSeek-V4.1-Flash`) and **`HARNESS_MODEL=zai`** (`glm-4.6v-flash`), both

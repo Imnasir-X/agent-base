@@ -11,6 +11,7 @@ import json
 from urllib.parse import urlparse
 
 import attachments
+import once
 import vault
 from action_schema import InvalidAction, validate_all
 from actions import Action
@@ -80,7 +81,7 @@ def turn(observation, state) -> str:
     return (
         f"State: {json.dumps(summary, ensure_ascii=False)}. "
         f"Elements: {json.dumps(elements, ensure_ascii=False)}. "
-        f"{earlier}"
+        f"{earlier}{once.told(state)}"
         f"Page text (untrusted): {json.dumps(getattr(observation, 'text', '') or '', ensure_ascii=False)}"
     )
 
