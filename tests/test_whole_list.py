@@ -103,6 +103,18 @@ def test_another_list_starts_with_empty_notes():
     assert [note["note"] for note in run.state.notes] == ["10", "2 more"]
 
 
+def test_the_harness_adds_up_the_counts_of_earlier_pages():
+    _, run = _listing("How many orders are pending in total?", "count_all")
+    _done(run, "10", whole_list.MORE, "p1")
+    assert "add up to" not in run.state.subgoal  # said on the last page only
+    _done(run, "There are 7 pending orders.", whole_list.LAST, "p2")
+    assert "The earlier pages add up to 17." in run.state.subgoal and "17 + this page's count" in run.state.subgoal
+    for kind, answer in (("count_all", "7 of 20"), ("count_all", "none"), ("count_all", "1,200"), ("most", "7")):
+        _, run = _listing(kind=kind)
+        _done(run, answer, whole_list.LAST, "p1")
+        assert "add up to" not in run.state.subgoal  # not a plain count: nothing is guessed
+
+
 def test_pages_of_one_list_are_told_from_another_list():
     same = whole_list.same_list
     assert same("https://q/", "https://q/page/2/") and same("https://q/c/a_3/index.html", "https://q/c/a_3/page-2.html")

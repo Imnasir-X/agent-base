@@ -25,13 +25,13 @@ _COUNT = re.compile(r"\bhow many\b|(^\s*|\b(the|total)\s+)number of\b|\bcount th
                     r"\u0995\u09a4\u0997\u09c1\u09b2\u09cb|\u0995\u09af\u09bc\u099f\u09bf", re.I)
 _TOTAL = re.compile(r"\b(in total|altogether|across all|(all|every|each) (the )?pages?)\b", re.I)
 _EVERY = re.compile(r"\b(list|name|find|which)\b.*\b(all|every)\b", re.I)
-START = ("{task} (If the list this asks about has a next page: do not press Next. Return done with the answer for this "
-         "page only; the next page then opens by itself.)")
+START = ("{task} (When the page links to a list of just what is asked, such as a tag, category or status filter, open that "
+         "first. If the list this asks about has a next page: do not press Next. Return done with the answer for this page "
+         "only; the next page then opens by itself.)")
 TEXT = {
     MORE: "{task} (The next page of the list is open. Your answers for earlier pages are in the notes. Return done with "
           "the answer for this page only.)",
-    LAST: "{task} (This is the last page. Put your notes and this page together: add up counts (each page's count "
-          "is in the notes), compare values. Return done with the final answer for the whole list.)",
+    LAST: "{task} (This is the last page. Put your notes and this page together: add up counts, compare values. Return done with the final answer for the whole list.)",
     CAPPED: "{task} (The list goes on, but {n} pages is the limit. Put your notes and this page together, return done, "
             "and say it covers only the first {n} pages.)",
 }
@@ -70,7 +70,19 @@ def subgoal(state) -> str | None:
     listed = listed_pages(state)
     if not listed:
         return START.format(task=state.task)
-    return TEXT[listed[-1]["list"]].format(task=state.task, n=len(listed) + 1)
+    told = TEXT[listed[-1]["list"]].format(task=state.task, n=len(listed) + 1)
+    so_far = _counted(state, listed) if listed[-1]["list"] != MORE else None
+    return told if so_far is None else (f"{told} The earlier pages add up to {so_far}. Count only what is on this page and add it: "
+                                        f"the answer is {so_far} + this page's count.")
+
+
+def _counted(state, listed: list[dict]) -> int | None:
+    """The sum of the counts given for the earlier pages, or None when one is not a plain number: small models often
+    repeat the first page's count instead of adding."""
+    counts = [re.findall(r"\d+(?:[.,]\d+)*", note["note"]) for note in listed]
+    if not flag(state).startswith("count") or any(len(found) != 1 or not found[0].isdigit() for found in counts):
+        return None
+    return sum(int(found[0]) for found in counts)
 
 
 def turned(results) -> bool:
