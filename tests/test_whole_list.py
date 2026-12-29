@@ -91,6 +91,25 @@ def test_pages_are_answered_one_by_one_then_put_together():
     assert episode.rebuild(start, run.log.events) == run.state
 
 
+def test_another_list_starts_with_empty_notes():
+    """Two quotes counted on the front page were added to the count of the humor tag's own list."""
+    _, run = _listing()
+    site = "https://quotes.test"
+    _done(run, "2", whole_list.MORE, site + "/")
+    run.emit("intent", actions=[{"type": "click_element", "params": {"id": 56}}], observation={"url": site + "/page/2/"})
+    run.emit("outcome", results=[{"success": True, "reason": ""}])
+    _done(run, "10", whole_list.MORE, site + "/tag/humor/")
+    _done(run, "2 more", whole_list.LAST, site + "/tag/humor/page/2/")
+    assert [note["note"] for note in run.state.notes] == ["10", "2 more"]
+
+
+def test_pages_of_one_list_are_told_from_another_list():
+    same = whole_list.same_list
+    assert same("https://q/", "https://q/page/2/") and same("https://q/c/a_3/index.html", "https://q/c/a_3/page-2.html")
+    assert same("https://q/orders?page=1", "https://q/orders?page=2")
+    assert not same("https://q/page/2/", "https://q/tag/humor/") and not same("https://q/orders", "https://q/products")
+
+
 def test_the_page_limit_is_said_out_loud():
     _, run = _listing()
     for page in range(1, 9):

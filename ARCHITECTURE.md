@@ -154,6 +154,12 @@ Two guards were added from the same runs (`guard.py`):
 - **A second edit of the field just filled** is refused (`already_typed`): the field shows the model's own
   value, and a model reading it back as the original raised a price by 10% thirteen times.
 
+### One act per turn (`form_batch.py`)
+
+The harness cuts every reply to one act, so an approval card shows exactly what is about to happen: a turn that typed
+and pressed Send used to show the old text and send the new one. The only exception is filling up to six fields of one
+form (`HARNESS_MAX_FILL`), which commits nothing; if the form changes on the way, the rest does not run.
+
 ### Notes, whole lists and loops (`notes.py`, `whole_list.py`, `list_pages.py`, `guard.py`)
 
 The model may put a `note` on any action; the reducer keeps at most 12, scrubbed, and they are shown back beside the

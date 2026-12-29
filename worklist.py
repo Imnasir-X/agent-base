@@ -21,6 +21,7 @@ MAX_ITEMS = 50
 MAX_PAGES = 10
 MORE = "more_pages"  # a worklist result: this page's share, the next page is open
 SHAPE = 'Return {"type": "worklist", "params": {"items": [each item\'s name exactly as shown]}}.'
+_AMOUNT = re.compile(r"^\s*[^\w\s]?\s*\d[\d.,]*\s*[^\w\s]?\s*$")  # 9.35, $9.35, 10%
 _LEAD = r"^\s*(?:please\s+|now\s+|then\s+)?"
 _DOING = re.compile(_LEAD + r"(mark|archive|raise|lower|update|change|set|move|label|tag|delete|remove|refund|"
                     r"add|apply|approve|close|cancel|ship|publish|forward)\b", re.I)
@@ -130,7 +131,38 @@ def record(worklist, action: dict, url: str = "", reason: str = ""):
         index = next((i for i, entry in enumerate(worklist) if entry["status"] == "todo"), None)
         if index is not None:
             return [{**entry, "status": "done"} if i == index else entry for i, entry in enumerate(worklist)]
+    if worklist and action.get("type") in ("type", "click_element", "key", "composite"):
+        return _edited(worklist, action, url)
     return worklist
+
+
+def _edited(worklist, action: dict, url: str) -> list[dict]:
+    """The current item remembers the numbers typed for it, and which of them were followed by a press (a save)."""
+    index = next((i for i, entry in enumerate(worklist) if entry["status"] == "todo"), None)
+    params = action.get("params") or {}
+    if index is None or (action["type"] == "type" and not _AMOUNT.match(str(params.get("text", "")))):
+        return worklist
+    entry = dict(worklist[index])
+    if action["type"] == "type":
+        entry["typed"] = {**entry.get("typed", {}), f"{url}|{params.get('id')}": str(params["text"])}
+    if action["type"] != "type" or params.get("submit"):
+        entry["pressed"] = dict(entry.get("typed", {}))
+    return [entry if i == index else other for i, other in enumerate(worklist)]
+
+
+def saved_already(action, state) -> str:
+    """Why a number may not be changed again, or "": it was typed and saved for this item before. A model that comes
+    back to the page reads its own new price as the old one and raises it twice. Refused once: a page may have
+    turned the value down, and then it must be typed again."""
+    params, left = action.params or {}, todo(state)
+    text, url = str(params.get("text", "")), (state.visited or [""])[-1]
+    before = left[0].get("pressed", {}).get(f"{url}|{params.get('id')}") if action.type == "type" and left else None
+    if before is None or before == text or not _AMOUNT.match(text) or any(
+            str(rec.get("reason", "")).startswith("already_saved") and rec.get("at") == url for rec in state.failures or []):
+        return ""
+    return (f"already_saved: for {left[0]['item']!r} you set this field to {before} and pressed save. The page shows your own "
+            "new value, not the original: changing it again would apply the change twice. This item is ready: finish with done. "
+            "Only if the page refused the value, type it again.")
 
 
 def back(page, state, reason: str) -> None:

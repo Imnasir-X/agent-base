@@ -44,6 +44,8 @@ def _run(answers: queue.Queue, model: str, send) -> None:
 
 
 PAUSES = (0, 1.5, 3)  # seconds before each round; "overloaded" often passes within a few
+AGAIN_S = 3.0  # a busy spare is asked again after this, while the main model is still silent
+GIVE_UP = 30.0  # seconds a silent main model gets in one round (not with thinking on)
 
 
 def ask(name: str, main: str, send, hedge: float | None):
@@ -62,34 +64,39 @@ def ask(name: str, main: str, send, hedge: float | None):
 
 
 def _race(main: str, spare: str, send, hedge: float | None):
-    """One round: the main model, then the spare when needed. None when both are unavailable."""
-    answers, pending, asked, why, started = queue.Queue(), 0, False, "", time.monotonic()
+    """One round: the main model, then the spare when needed. None when both are unavailable, or the main one hangs."""
+    answers, flying, why, started = queue.Queue(), set(), "", time.monotonic()
 
     def start(model):
-        nonlocal pending
-        pending += 1
+        flying.add(model)
         threading.Thread(target=contextvars.copy_context().run, args=(_run, answers, model, send), daemon=True).start()
 
     start(main)
-    while pending:
+    give_up = None if hedge is None else started + max(GIVE_UP, hedge)
+    ask_spare = None if hedge is None else started + hedge  # when to ask it (again); None: not by the clock
+    while flying:
+        due = [at for at in (give_up, ask_spare) if at is not None]
         try:
-            left = None if asked or hedge is None else max(0.0, started + hedge - time.monotonic())
-            model, answer, error = answers.get(timeout=left)
+            model, answer, error = answers.get(timeout=max(0.0, min(due) - time.monotonic()) if due else None)
         except queue.Empty:
-            reason = f"slow: no answer after {hedge:g} s"
+            if give_up <= time.monotonic():
+                return None  # a request that hangs this long rarely answers; a new one often does at once
+            why = why or f"slow: no answer after {hedge:g} s"
         else:
-            pending -= 1
+            flying.discard(model)
             if error is None:
                 if model == spare:
                     answer[1].update(fallback_for=main, fallback_why=why)
                 return answer
-            if model != main:
-                continue  # the spare's failures never hide or replace what the main model says
+            if model == spare:  # its failures never hide or replace what the main model says
+                ask_spare = time.monotonic() + AGAIN_S if hedge is not None and main in flying else None
+                continue
             if not isinstance(error, model_http.ModelUnavailable) or error.empty:
                 raise error
-            reason = str(error)[:200]
-        if not asked and _allowed():
-            why = reason
+            if why and spare not in flying:
+                return None  # the spare was already busy in this round
+            why = why or str(error)[:200]
+        ask_spare = None
+        if spare not in flying and _allowed():
             start(spare)
-        asked = True
     return None

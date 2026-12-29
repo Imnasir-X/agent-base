@@ -223,3 +223,33 @@ def test_every_field_typed_together_is_refused_a_second_time():
     state = reduce(state, Event("intent", {"actions": [], "observation": {"url": url}}))
     assert guard.refusal(Action("type", {"id": 4, "text": "x"}), state).startswith("already_typed")
     assert guard.refusal(Action("type", {"id": 9, "text": "x"}), state) == ""
+
+
+def _priced(*actions, items=("Darjeeling Tea", "Green Tea"), url="http://shop/products/1"):
+    state = _turn(_start(), validate({"type": "worklist", "params": {"items": list(items)}}))
+    for action in actions:
+        state = _turn(state, action, url=url)
+    return state
+
+
+def test_a_saved_number_is_not_raised_a_second_time():
+    """The model opened the product again, read its own 9.35 as the old price and saved 10.285."""
+    price, save = Action("type", {"id": 7, "text": "9.35"}), Action("click_element", {"id": 9})
+    again, url = Action("type", {"id": 7, "text": "10.285"}), "http://shop/products/1"
+    state = _priced(price, save, Action("click_element", {"id": 4}))
+    state = _turn(state, Action("click_element", {"id": 16}), url="http://shop/products")
+    back = replace(state, visited=[*state.visited, url])
+    reason = guard.refusal(again, back)
+    assert reason.startswith("already_saved") and "9.35" in reason and "Darjeeling Tea" in reason
+    assert not worklist.saved_already(price, back)  # the same value again changes nothing
+    assert not worklist.saved_already(Action("type", {"id": 8, "text": "30"}), back)  # another field
+    refused = _turn(back, again, ok=False, url=url, reason=reason)
+    assert not worklist.saved_already(again, refused)  # once: the page may have turned the first value down
+
+
+def test_a_number_not_yet_saved_or_of_the_next_item_is_free():
+    price, again = Action("type", {"id": 7, "text": "9.35"}), Action("type", {"id": 7, "text": "9.40"})
+    assert not worklist.saved_already(again, _priced(price))
+    saved = _priced(price, Action("click_element", {"id": 9}), Action("done", {"answer": "ok"}))
+    assert not worklist.saved_already(again, saved)
+    assert not worklist.saved_already(Action("type", {"id": 7, "text": "new text"}), _priced(price, Action("click_element", {"id": 9})))

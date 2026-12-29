@@ -133,6 +133,22 @@ def test_when_both_stay_busy_the_main_model_is_waited_for(api, screen):
     assert used["model"] == MAIN and used["fallback_for"] is None
 
 
+def test_a_silent_main_model_and_a_busy_spare(api, screen, monkeypatch):
+    """Google held one request for 150 s; the spare was busy once and was not asked again."""
+    monkeypatch.setattr(model_spare, "AGAIN_S", 0.1)
+    api.replies.update({MAIN: [(200, DONE, {}, 5)], SPARE: [BUSY, BUSY]})
+    started = time.monotonic()
+    assert ask(screen)["model"] == SPARE and api.seen == [MAIN, SPARE, SPARE, SPARE]
+    assert time.monotonic() - started < 3
+
+
+def test_a_request_that_hangs_is_given_up_and_asked_afresh(api, screen, monkeypatch):
+    monkeypatch.setattr(model_spare, "GIVE_UP", 0.5)
+    api.replies.update({MAIN: [(200, DONE, {}, 5)], SPARE: [BUSY] * 9})
+    started = time.monotonic()
+    assert ask(screen)["model"] == MAIN and api.seen == [MAIN, SPARE, MAIN] and time.monotonic() - started < 3
+
+
 def test_the_spare_is_capped_per_hour(api, screen, monkeypatch):
     monkeypatch.setenv("HARNESS_FALLBACK_PER_HOUR", "1")
     api.replies[MAIN] = [BUSY]

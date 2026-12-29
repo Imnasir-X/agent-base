@@ -1,6 +1,6 @@
 {
   "suite": "agent-base-core",
-  "version": 3,
+  "version": 4,
   "cases": [
     {"id": "guard.local_is_allowed", "op": "guard.blocked", "env": {"HARNESS_MAX_STEPS": "8", "HARNESS_ALLOW_DOMAINS": "127.0.0.1,localhost"}, "url": "http://127.0.0.1:8765/home.html", "state": {"step": 0}, "expect": null},
     {"id": "guard.localhost_is_allowed", "op": "guard.blocked", "env": {"HARNESS_MAX_STEPS": "8", "HARNESS_ALLOW_DOMAINS": "127.0.0.1,localhost"}, "url": "http://localhost/a", "state": {"step": 0}, "expect": null},
@@ -17,10 +17,15 @@
       {"type": "click_element", "params": {"id": 7}, "reason": "no_element_found"},
       {"type": "click_element", "params": {"id": 7}, "reason": "no_element_found"}
     ]}, "expect": "repeated_failure"},
-    {"id": "guard.different_reason_continues", "op": "guard.blocked", "env": {"HARNESS_MAX_STEPS": "8", "HARNESS_ALLOW_DOMAINS": "127.0.0.1,localhost"}, "url": "http://127.0.0.1/a", "state": {"step": 3, "failures": [
+    {"id": "guard.the_same_step_failing_with_another_reason_stops", "op": "guard.blocked", "env": {"HARNESS_MAX_STEPS": "8", "HARNESS_ALLOW_DOMAINS": "127.0.0.1,localhost"}, "url": "http://127.0.0.1/a", "state": {"step": 3, "failures": [
       {"type": "click_element", "params": {"id": 7}, "reason": "no_element_found"},
       {"type": "click_element", "params": {"id": 7}, "reason": "no_element_found"},
       {"type": "click_element", "params": {"id": 7}, "reason": "timeout"}
+    ]}, "expect": "repeated_failure"},
+    {"id": "guard.another_element_continues", "op": "guard.blocked", "env": {"HARNESS_MAX_STEPS": "8", "HARNESS_ALLOW_DOMAINS": "127.0.0.1,localhost"}, "url": "http://127.0.0.1/a", "state": {"step": 3, "failures": [
+      {"type": "click_element", "params": {"id": 7}, "reason": "no_element_found"},
+      {"type": "click_element", "params": {"id": 7}, "reason": "no_element_found"},
+      {"type": "click_element", "params": {"id": 8}, "reason": "timeout"}
     ]}, "expect": null},
     {"id": "guard.only_the_last_three_count", "op": "guard.blocked", "env": {"HARNESS_MAX_STEPS": "8", "HARNESS_ALLOW_DOMAINS": "127.0.0.1,localhost"}, "url": "http://127.0.0.1/a", "state": {"step": 4, "failures": [
       {"type": "click_element", "params": {"id": 7}, "reason": "no_element_found"},
@@ -63,8 +68,8 @@
     {"id": "planner.a_completion_with_observation_keeps_the_task", "op": "planner.next_subgoal", "state": {"task": "Click About", "completed": [{"type": "click_element"}]}, "has_observation": true, "expect": "Click About"},
 
     {"id": "state.success_advances_and_clears_failure", "op": "state.advance", "state": {"task": "Click About", "subgoal": "Click About", "step": 0, "last_failure": {"action": {"type": "click_element", "params": {"id": 9}}, "reason": "old"}}, "actions": [{"type": "click_element", "params": {"id": 1, "text": "About"}}], "results": [{"success": true, "reason": ""}], "expect": {"step": 1, "subgoal": "Click About", "completed": [{"type": "click_element", "params": {"id": 1, "text": "About"}, "success": true, "reason": ""}], "failures": [], "last_failure": null}},
-    {"id": "state.missing_result_is_an_exception", "op": "state.advance", "state": {"task": "Click About", "subgoal": "Click About", "step": 0}, "actions": [{"type": "click_element", "params": {"id": 3}}], "results": [], "expect": {"step": 1, "subgoal": "Click About", "completed": [], "failures": [{"type": "click_element", "params": {"id": 3}, "success": false, "reason": "exception"}], "last_failure": {"action": {"type": "click_element", "params": {"id": 3}}, "reason": "exception"}}},
-    {"id": "state.a_later_success_does_not_erase_an_earlier_failure", "op": "state.advance", "state": {"task": "Click About", "subgoal": "Click About", "step": 0}, "actions": [{"type": "click_element", "params": {"id": 1}}, {"type": "click_element", "params": {"id": 2}}], "results": [{"success": false, "reason": "no_element_found"}, {"success": true, "reason": ""}], "expect": {"step": 1, "subgoal": "Click About", "completed": [{"type": "click_element", "params": {"id": 2}, "success": true, "reason": ""}], "failures": [{"type": "click_element", "params": {"id": 1}, "success": false, "reason": "no_element_found"}], "last_failure": {"action": {"type": "click_element", "params": {"id": 1}}, "reason": "no_element_found"}}},
+    {"id": "state.missing_result_is_an_exception", "op": "state.advance", "state": {"task": "Click About", "subgoal": "Click About", "step": 0}, "actions": [{"type": "click_element", "params": {"id": 3}}], "results": [], "expect": {"step": 1, "subgoal": "Click About", "completed": [], "failures": [{"type": "click_element", "params": {"id": 3}, "success": false, "reason": "exception", "at": "", "step": 0, "after": 0}], "last_failure": {"action": {"type": "click_element", "params": {"id": 3}}, "reason": "exception"}}},
+    {"id": "state.a_later_success_does_not_erase_an_earlier_failure", "op": "state.advance", "state": {"task": "Click About", "subgoal": "Click About", "step": 0}, "actions": [{"type": "click_element", "params": {"id": 1}}, {"type": "click_element", "params": {"id": 2}}], "results": [{"success": false, "reason": "no_element_found"}, {"success": true, "reason": ""}], "expect": {"step": 1, "subgoal": "Click About", "completed": [{"type": "click_element", "params": {"id": 2}, "success": true, "reason": ""}], "failures": [{"type": "click_element", "params": {"id": 1}, "success": false, "reason": "no_element_found", "at": "", "step": 0, "after": 0}], "last_failure": {"action": {"type": "click_element", "params": {"id": 1}}, "reason": "no_element_found"}}},
     {"id": "state.empty_turn_keeps_the_old_failure", "op": "state.advance", "state": {"task": "Click About", "subgoal": "Click About", "step": 2, "last_failure": {"action": {"type": "click_element", "params": {"id": 9}}, "reason": "old"}}, "actions": [], "results": [], "expect": {"step": 3, "subgoal": "Click About", "completed": [], "failures": [], "last_failure": {"action": {"type": "click_element", "params": {"id": 9}}, "reason": "old"}}},
 
     {"id": "reward.success_pays_one_minus_turns_and_time", "op": "reward.score", "episode": {"success": true, "num_turns": 2, "latency_ms": 1000}, "expect": 0.9875},

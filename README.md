@@ -76,7 +76,7 @@ your real accounts. AMD offers it for trying things out, not for production.
 
 **A spare model** for a busy API: `GEMINI_FALLBACK`, `DEEPSEEK_FALLBACK`, `AMD_FALLBACK` or `ZAI_FALLBACK` names another
 model on the same host, with the same key. It is asked when the main one is unavailable, or has not answered after
-`HARNESS_HEDGE_S` seconds (default 4; with thinking on, only after a failure), and the first good answer wins. The extra
+`HARNESS_HEDGE_S` seconds (default 4; with thinking on, only after a failure), and the first good answer wins; a request that hangs is given up after 30 s. The extra
 requests use that model's quota and may cost money: at most `HARNESS_FALLBACK_PER_HOUR` (default 60). Eval results are
 then named `<model>+or-<spare>`, and each row counts who answered (`answered_by`). Unset, nothing changes.
 
@@ -382,6 +382,13 @@ action_schema.py  typed, validated action schema (pydantic)
 grounding.py      DOM-first grounding; VLM point snapped to the nearest element
 agent_memory.py   opt-in episodic memory (JSONL)
 skills.py         skill library: load, expand, install, planner ranking, `list` CLI; skills.json holds the macros
+form_batch.py     one act per turn, except several fields of one form; typing into a folded search box opens it first
+propose.py        asks the policy; a reply that cannot be used gets one second chance
+browser_tabs.py   follows a new tab (allowed sites only); page_actions.py: waits that wait, and hover
+notes.py          what was read on earlier pages; whole_list.py + list_pages.py: "cheapest", "how many" over every page
+search_rule.py    when submitting a form only searches (no card), judged from the page
+model_spare.py    a second model on the same host when the first is busy or slow
+speed.py          where the seconds of a turn go: python speed.py --task shop_new_product --by-task
 skill_params.py   typed skill params and the load-time library checks
 eval_runner.py    serves fixtures, runs every task N times, reports core and traps suites
 results.py        summaries, results/*.json, generated block of BASELINE.md
@@ -478,6 +485,14 @@ python eval_real.py --task shop_refund_ada_last --runs 3
 ```
 ```bash
 HARNESS_MODEL=gemini python eval_real.py --split heldout --save
+```
+
+**Where the time goes (`speed.py`).** It splits every turn into its parts (model, waits, pauses, screenshot ...) and
+lists each slow turn with every try at the API. `tasks_dictated.json` holds six live look-ups (new tab, hover, late
+content, two lists over several pages, two Wikipedia articles):
+
+```bash
+HARNESS_MODEL=gemini GEMINI_FALLBACK=gemini-3.5-flash-lite python speed.py --web-file tasks_dictated.json --by-task
 ```
 
 **Generated tasks (`taskgen.py`, `tasks_gen.json`).** 26 hand-written tasks are enough to test the harness, not to

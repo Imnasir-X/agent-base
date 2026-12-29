@@ -1,7 +1,6 @@
 """Hard stops before a run touches a real site.
 
-A step ceiling, a repeat-failure stop, and a domain allowlist. The loop
-calls blocked() after observe and before the action runs.
+A step ceiling, a repeat-failure stop, a domain allowlist. The loop calls blocked() after observe, before the action runs.
 """
 import json
 import os
@@ -120,10 +119,11 @@ def _last_fill(completed: list) -> list[dict]:
 def refusal(action, state, elements=()) -> str:
     """Why this action may not run, or "": not on the page, no list asked for, page not yet answered, field just filled."""
     import whole_list  # late: actions -> perception -> guard would be a cycle
+    import worklist
     params = action.params or {}
     if action.type == "worklist" and not state.batch:
         return "no_worklist: this task is not done item by item. Take the next step, or finish with done."
-    early = whole_list.page_first(action, state, elements)
+    early = whole_list.page_first(action, state, elements) or worklist.saved_already(action, state)
     if early:
         return early
     if params.get("grounded_by") == "dom_missing":

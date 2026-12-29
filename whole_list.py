@@ -7,6 +7,7 @@ This module is pure (which tasks, what the policy is told, what is recorded); li
 The state lives in the log: hints["whole_list"] (planner.context) and the notes.
 """
 import re
+from urllib.parse import urlparse
 
 import config
 import done_gate
@@ -29,8 +30,8 @@ START = ("{task} (If the list this asks about has a next page: do not press Next
 TEXT = {
     MORE: "{task} (The next page of the list is open. Your answers for earlier pages are in the notes. Return done with "
           "the answer for this page only.)",
-    LAST: "{task} (This is the last page. Put your notes and this page together: add up counts, compare values. Return "
-          "done with the final answer for the whole list.)",
+    LAST: "{task} (This is the last page. Put your notes and this page together: add up counts (each page's count "
+          "is in the notes), compare values. Return done with the final answer for the whole list.)",
     CAPPED: "{task} (The list goes on, but {n} pages is the limit. Put your notes and this page together, return done, "
             "and say it covers only the first {n} pages.)",
 }
@@ -76,13 +77,21 @@ def turned(results) -> bool:
     return any(result.success and result.reason in (MORE, LAST, CAPPED) for result in results)
 
 
+def same_list(one: str, other: str) -> bool:
+    """Two pages of one list: the same path but for a page number (/tag/humor/ and /tag/humor/page/2/)."""
+    stem = lambda url: re.sub(r"/(page|p)?[-_]?\d+(\.\w+)?/?$|/index(\.\w+)?$|/$", "", re.sub(r"/page/(?=\d)", "/", urlparse(url).path))  # noqa: E731
+    return stem(one) == stem(other)
+
+
 def record(state, actions: list[dict], results) -> list:
     """The notes after a turn (pure): a done that turned the page leaves its answer, scrubbed, for the end."""
     out = state.notes
     for action, result in zip(actions, results):
         if action.get("type") == "done" and turned([result]):
-            answer = notes.clean((action.get("params") or {}).get("answer"), 1000)
-            out = notes.add(out, {"page": notes.clean((state.visited or [""])[-1]), "note": answer, "list": result.reason})
+            answer, here = notes.clean((action.get("params") or {}).get("answer"), 1000), (state.visited or [""])[-1]
+            if state.completed and state.completed[-1].get("type") != "done":  # the policy went somewhere itself:
+                out = [note for note in out if not note.get("list") or same_list(note["page"], here)]  # another list?
+            out = notes.add(out, {"page": notes.clean(here), "note": answer, "list": result.reason})
     return out
 
 
