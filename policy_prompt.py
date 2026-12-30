@@ -22,7 +22,7 @@ RULES = (
     "Return one next action, for current_step when there is one. Only exception: when you know the values of several "
     "fields of one form, return all their type and select actions together (at most 6), with no click: you press the "
     "button next turn. Use an element id from the list: ids are new on every page. "
-    "Do not repeat last_failure. A field's value (chosen, for a list) is what it shows now. When it also has saved, "
+    "Do not repeat last_failure. A field's value (chosen, for a list) is what it shows now; row names the table row it is in. prices was counted by the program: rely on its numbers. When it also has saved, "
     "you already changed it and it is not saved or applied yet: do not set it again, press its form's Save, Submit "
     "or Filter button. saved is what the page holds: start any calculation from saved, never from your own value. "
     "If requires_approval is true, click it all the same when the task needs it: the person is asked first. "
@@ -62,7 +62,7 @@ def turn(observation, state) -> str:
     summary = {
         "task": state.task,
         "subgoal": state.subgoal,
-        "steps_so_far": getattr(state, "trail", None) or [], "last_3_actions": state.completed[-3:],
+        **({"prices": hints["prices"]} if hints.get("prices") else {}), "steps_so_far": getattr(state, "trail", None) or [], "last_3_actions": state.completed[-3:],
         "last_failure": state.last_failure,
         "skills": hints.get("skills", []),
         "past_successful_steps": hints.get("memory", []),
@@ -78,7 +78,7 @@ def turn(observation, state) -> str:
         "saved_logins": vault.names_for((urlparse(getattr(observation, "url", "") or "").hostname or "").lower()),
     }
     elements = [{"id": el["id"], "tag": el["tag"], "text": el["text"], "requires_approval": bool(el.get("requires_approval")),
-                 **{k: el[k] for k in ("value", "chosen", "saved", "checked", "disabled", "hover", "file")
+                 **{k: el[k] for k in ("value", "chosen", "saved", "checked", "disabled", "hover", "file", "row")
                     if el.get(k) is not None and (el[k] or k not in ("value", "disabled"))}}
                 for el in observation.elements]
     noted = [{"page": n["page"], "note": n["note"]} for n in getattr(state, "notes", None) or []]

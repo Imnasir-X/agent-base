@@ -111,3 +111,4 @@ _RUN.update({kind: (lambda page, params, _k=kind: _other(page, _k, params))
 def register_action(kind, fn):
     _RUN[kind] = fn
 __import__("page_moves")  # registers its three, whoever imports the actions first
+__import__("vault").install()  # fill_secret: the app's server never called this, so a saved password could not be filled there

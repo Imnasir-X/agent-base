@@ -3,6 +3,8 @@ approver.py asks here before a click: a "Send!" that a script runs, a link that 
 A link that leads to a page is never judged by its words: "Post office opening hours" opens a page. No Playwright."""
 import re
 
+import search_rule
+
 WORDS = ("checkout", "pay", "payment", "delete", "send", "buy", "purchase", "submit", "order",
          "refund", "remove", "transfer", "withdraw", "publish", "schedule", "share")
 PHRASES = ("place order", "buy now", "submit order", "confirm order")
@@ -65,3 +67,21 @@ def save_hint(eid, elements) -> str:
     button = next((el for el in elements if el.get("submit") and field.get("in_form") and el.get("in_form") == field["in_form"]
                    and el.get("form_action") == field.get("form_action")), None)
     return f"press {button['text']!r} (id {button['id']}) now" if button and button.get("text") else "save or submit"
+
+
+def no_password(action, snapshot, state) -> str:
+    """Why this press may not run yet, or "": it sends a login whose password is still empty. Told once per page: a wrong
+    try counts against the account, and the person would be asked to approve it."""
+    by_id, filled = {el.get("id"): el for el in snapshot.elements or []}, set()
+    if any(str(rec.get("reason", "")).startswith("password_empty") and rec.get("at") == snapshot.url for rec in state.failures):
+        return ""
+    for step in search_rule.steps([action]):
+        el = by_id.get((step.params or {}).get("id")) or {}
+        filled.add(el.get("id"))
+        if step.type != "click_element" or not el.get("submit") or not el.get("in_form"):
+            continue
+        for field in by_id.values():
+            if field.get("empty") and field["id"] not in filled and (field.get("frame"), field.get("form_no")) == (el.get("frame"), el.get("form_no")):
+                return (f"password_empty: {field.get('label') or 'the password'!r} (id {field['id']}) has nothing in it. Fill it first: fill_secret "
+                        "with a name from saved_logins, or type when the task or the page gives the value. Else ask the person.")
+    return ""

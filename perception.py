@@ -26,7 +26,8 @@ class Observation:
     text: str = ""  # visible page text, read as data: it may hold instructions nobody gave
     state: dict = field(default_factory=dict)  # cookie_banner, modal, login, captcha, denied, loading, toast
     summary: str = ""  # headings, main text and tables, at most 4000 characters
-    place: float = 0.0  # how far down the page the screen stands, 0 to 1
+    place: float = 0.0  # how far down the screen stands, 0 to 1
+    said: tuple = ()  # the page's messages (alert, flash, toast)
 
 
 def dom_hash(page) -> str:
@@ -138,13 +139,12 @@ def observe(page) -> Observation:
     browser_tabs.adopt(page)  # a tab that opened or closed since the last action
     elements, secrets, state = _scan(page)
     config.RUN_DIR.mkdir(exist_ok=True)
-    stamp = time.time_ns()
-    raw_path, som_path = (config.RUN_DIR / f"{stamp}_{kind}.png" for kind in ("raw", "som"))
+    raw_path, som_path = (config.RUN_DIR / f"{stamp}_{kind}.png" for stamp in [time.time_ns()] for kind in ("raw", "som"))
     page.screenshot(path=str(raw_path))
     _cover(raw_path, secrets)
     _draw(raw_path, som_path, elements)
-    text, place = page.evaluate(TEXT_JS)
-    return Observation(*map(str, (raw_path, som_path)), elements, page.url, page.title(), dom_hash(page), text, state, page.evaluate(SUMMARY_JS), place)
+    text, place, said = page.evaluate(TEXT_JS)
+    return Observation(*map(str, (raw_path, som_path)), elements, page.url, page.title(), dom_hash(page), text, state, page.evaluate(SUMMARY_JS), place, tuple(said))
 
 
 Snapshot = Observation  # the architecture name: the page truth one turn acts on

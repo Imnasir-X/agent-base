@@ -5,6 +5,8 @@ grounded, because the reading is true even if the click then fails. whole_list.p
 each page of a list, marked "list". Notes are page text, so they are untrusted: shown back beside the page text only,
 never in the subgoal, agent memory, safety, scope or mandate.
 """
+from dataclasses import replace
+
 from logger import scrub
 
 MOST = 12
@@ -31,3 +33,15 @@ def keep(notes: list, actions, url: str) -> list:
         if text and not any((note["page"], note["note"]) == (page, text) for note in notes):
             notes = add(notes, {"page": page, "note": text})
     return notes
+
+
+def hear(state, said, url: str):
+    """The state with what the page says about the last step ("You logged into a secure area!") as a note: a task often asks
+    for it, and it is gone on the next page. A message that was there from the start is no answer to a step."""
+    new = [text for text in (clean(s, 200) for s in said or []) if text and text not in state.heard]
+    if not new:
+        return state
+    kept = state.notes
+    for text in new if state.trail else []:
+        kept = add(kept, {"page": scrub(url), "note": f"After you {state.trail[-1]}, the page said: {text}"[:CHARS]})
+    return replace(state, heard=(state.heard + new)[-30:], notes=kept)

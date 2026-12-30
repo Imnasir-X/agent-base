@@ -42,6 +42,7 @@ def reduce(state, event):
     if kind == "intent":
         url = str((data.get("observation") or {}).get("url") or "")
         actions, seen = data.get("actions") or [], (state.visited + [url])[-8:]
+        state = notes.hear(state, (data.get("observation") or {}).get("said"), url)
         return replace(state, proposed=[_copy(a) for a in actions], visited=seen, notes=notes.keep(state.notes, actions, url))
     if kind == "handoff":
         key = f"{data['blocker']}|{data['page']}"
@@ -50,7 +51,9 @@ def reduce(state, event):
     if kind == "user_answer":
         return _answer(state, str(data.get("answer") or ""))
     if kind == "approval_resolved": return _resolved(state, data)  # noqa: E701
-    if kind == "targets": return replace(state, trail=(state.trail + once.steps(data))[-10:])  # noqa: E701
+    if kind == "targets":
+        items = work.moved_on(state.worklist, state.trail, data.get("names")) if state.batch else state.worklist
+        return replace(state, trail=(state.trail + once.steps(data))[-10:], worklist=items)
     if kind == "committed": return replace(state, commits=(state.commits + data["items"])[-once.MOST:])  # noqa: E701
     if kind == "outcome":
         return _outcome(state, data)

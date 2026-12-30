@@ -25,6 +25,15 @@ Found by running code against odd pages, files and wordings. Each fix has a test
   last row, and the page text the model reads follows the screen (it only ever got the first 6,000 characters); the model
   sees its earlier steps by name, so it no longer logs in again after logging out; "how many" needs a number; "the page is empty" makes the harness look again for up to 12 s before it asks the person.
 - **Item lists.** A finished item is ticked off by its name, not by its turn, and the first item starts on its own page.
+- **Saved passwords work in the app.** `fill_secret` was only registered by the command line tool, so in the server every
+  saved password a model asked for failed with "exception". It is registered with the other actions now, for every start.
+- **The right link is listed.** Of a page with more than 200 elements the model gets those on screen, then those that share
+  the task's rarer words or whose table row does (`row`), then the nearest. "the" and "to" no longer count.
+- **Exact numbers.** `amounts.py` counts and compares prices for the model; a count no page showed is refused, and the
+  links that would show it are named. What a page said after a step is kept as a note, and an answer that repeats a later
+  message than the one asked for is refused once. A login is not sent with an empty password.
+- **Lists.** Going straight on to the next item ticks off the one before. A site that refuses automated visits (429, 403) is
+  handed to the person; the agent does not click around on the error page.
 - **Server.** Stop works while the browser opens; a bad or dead address gives a plain reason.
 
 ## 2026-12-30 — File upload and download in the browser

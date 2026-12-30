@@ -248,6 +248,10 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
     if (/submit\s*\(/i.test(['onclick', 'onchange', 'oninput', 'href'].map(attr).join(' ') + (form ? attrOf(form, 'onchange') || '' : ''))) item.sends = true;
     if (tag === 'a') { const to = attr('href').trim(); if (!to || to === '#' || /^javascript:/i.test(to)) item.scripted = true;
       else try { const u = new URL(to, document.baseURI); item.path = (u.pathname + u.search).slice(0, 200); } catch (e) {} }
+    if (typ === 'password') item.empty = !el.value && !el.matches(':autofill');
+    // "Edit" or a name alone says little: the cell its table row starts with ("Architect", "Order 1012")
+    const line = el.closest('tr'), cell = line && [...line.cells].find(c => (c.innerText || '').trim());
+    if (cell && !cell.contains(el)) item.row = cell.innerText.replace(/\s+/g, ' ').trim().slice(0, 40);
     if (takes) item.file = {accept: (takes.getAttribute('accept') || '').slice(0, 300), multiple: !!takes.multiple,
       has: [...(takes.files || [])].map(f => f.name)};
     if (tag === 'select' && !masked) {
@@ -314,7 +318,7 @@ STATE_JS = "() => {" + _LIB + r"""
     captcha: any(el => (el.tagName === 'IFRAME' && /captcha|turnstile/i.test(attr(el, 'src') + ' ' + attr(el, 'title')))
       || /captcha/i.test(el.id + ' ' + cls(el))) || /i.?m not a robot|verify(ing)? (that )?you are (not a robot|human)|performing security verification|checking (if the site connection is secure|your browser)/i.test(bodyText),
     // a bot wall: the whole page is a refusal (WAF, CDN). Short pages only, so an article that mentions "access denied" is not one
-    denied: bodyText.length < 2500 && /access denied|you have been blocked|requested url was rejected|you don.t have permission to access|error 1020/i.test(bodyText),
+    denied: bodyText.length < 2500 && /access denied|you have been blocked|requested url was rejected|you don.t have permission to access|error 1020|request is automated|(automated|unusual) (traffic|requests|queries)|\b429\b[^\n]{0,20}too many requests|too many requests[^\n]{0,20}\b429\b|403 forbidden/i.test(bodyText),
     loading: any(el => el.matches('[aria-busy="true"], [role="progressbar"]') || /(^|[\s_-])(spinner|loader|loading)([\s_-]|$)/i.test(cls(el))
       || el.id === 'loading' || (!el.firstElementChild && /^\s*loading\s*(\.+|\u2026)\s*$/i.test(el.textContent))),
     toast: any(el => (el.matches('[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])') || /toast|snackbar/i.test(cls(el)))
@@ -381,12 +385,18 @@ FILE_FIELD_JS = r"""(el, near) => {
 STAMP_JS, CLEAR_JS, SECRETS_JS, HASH_JS, STATE_JS, SUMMARY_JS, FRAME_JS = map(
     _safe, (STAMP_JS, CLEAR_JS, SECRETS_JS, HASH_JS, STATE_JS, SUMMARY_JS, FRAME_JS))
 
-# [the page's words, how far down the screen stands (0 to 1)]. Of a very long page: the start, and the part around the screen.
+# [the page's words, how far down the screen stands (0 to 1), its messages]. Of a very long page: the start, and the part around the screen.
 TEXT_JS = """() => {
   const t = document.body ? document.body.innerText : '', page = document.scrollingElement || document.documentElement;
   const room = page.scrollHeight - innerHeight, at = room > 0 ? Math.min(1, scrollY / room) : 0;
-  if (t.length <= 20000) return [t, at];
+  // what the page says about the last step ("You logged in"): the next page no longer shows it
+  const said = [...Document.prototype.querySelectorAll.call(document, '[role="alert"], [role="status"], [aria-live]:not([aria-live="off"]), [class]')].filter(el =>
+      (el.matches('[role], [aria-live]') || /(^|[\\s_-])(alert|flash|toast|snackbar|notice)([\\s_-]|$)/i.test(String(el.className.baseVal ?? el.className)))
+      && el.checkVisibility({visibilityProperty: true, opacityProperty: true}) && !el.matches('button, a, input, body'))
+    .map(el => (el.innerText || '').replace(/\\s+/g, ' ').replace(/\\s*[\u00d7\u2715]$/, '').trim()).filter(s => s.length > 2 && s.length <= 200);
+  const says = said.filter((s, i) => said.indexOf(s) === i && !said.some(o => o !== s && o.includes(s))).slice(0, 3);
+  if (t.length <= 20000) return [t, at, says];
   const from = Math.max(5000, Math.min(t.length - 15000, Math.round(at * t.length - 7500)));
   const end = from + 15000;
-  return [t.slice(0, 5000) + (from > 5000 ? '\\n[... left out ...]\\n' : '') + t.slice(from, end), at];
+  return [t.slice(0, 5000) + (from > 5000 ? '\\n[... left out ...]\\n' : '') + t.slice(from, end), at, says];
 }"""

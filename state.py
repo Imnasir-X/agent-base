@@ -40,6 +40,7 @@ class TaskState:
     attachments: list = field(default_factory=list)  # [{name, kind, path, text}]: files the person attached
     notes: list = field(default_factory=list)  # [{page, note, list?}]: read on earlier pages; untrusted (notes.py)
     trail: list = field(default_factory=list)  # ["clicked 'Log in' (now on /home)"]: the last steps by name, from "targets" events
+    heard: list = field(default_factory=list)  # messages pages showed so far, so that each is noted once (notes.heard)
     commits: list = field(default_factory=list)  # [{press, page, item}]: risky steps that ran, from "committed" events (once.py)
 
     @classmethod

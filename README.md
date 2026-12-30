@@ -389,6 +389,7 @@ once.py           an approved step that went through is remembered and not press
 uploads.py        the person's file into a web page: always on a card, only files that belong to the task
 downloads.py      a file a page gives, kept in the files folder when it is a known kind and really is that kind
 notes.py          what was read on earlier pages; whole_list.py + list_pages.py: "cheapest", "how many" over every page
+amounts.py        prices counted and compared by the program, as a hint for "how many cost more than ..." and "the cheapest"
 search_rule.py    when submitting a form only searches (no card), judged from the page
 press_words.py    which presses send something: the words, the script and the address behind a control
 fresh.py          an approval covers one page as it was shown; a clock may move, a price may not

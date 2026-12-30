@@ -3,7 +3,7 @@
 The Snapshot (perception.Observation) is the page truth and is never changed.
 This module is the one place allowed to leave elements out of what the model
 sees: the lessons avoid-list (when settings.lessons) and an element budget
-(elements in the viewport first, then those sharing words with the task or
+(elements in the viewport first, then those sharing the rarer words of the task or
 the active plan step, page order kept). With a plan, hints carry the plan as a
 checklist and the active step with its expected result. Grounding and safety
 read the Snapshot, so nothing hidden here can slip past them. When elements
@@ -14,8 +14,10 @@ A ModelView has the attributes policies already read from an observation
 dropped, so stub, Gemini and the local VLM need no change.
 """
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 
+import amounts
 import config
 from logger import hide_secrets
 
@@ -61,6 +63,8 @@ def build(snapshot, state, settings) -> ModelView:
         from plan import checklist, current
         hints["plan"] = checklist(state.plan)
         hints["step"] = current(state)
+    if prices := amounts.told(state.task, getattr(snapshot, "text", "")):
+        hints["prices"] = prices
     elements = _budget(elements, state.subgoal if state.plan else state.task, settings.element_budget)
     dropped = len(snapshot.elements) - len(elements)
     som = snapshot.som_screenshot_path
@@ -71,17 +75,31 @@ def build(snapshot, state, settings) -> ModelView:
                      dict(getattr(snapshot, "state", None) or {}), hide_secrets(getattr(snapshot, "summary", "") or "")[:SUMMARY_BUDGET])
 
 
+_COMMON = frozenset("a an and are as at be by do for from has he her his how i in is it its me my of on or she so tell that the their then this to "
+                    "was what when where which who will with you your find click open press go page link follow show".split())
+
+
+def _stems(text) -> set[str]:
+    """The words that say something, by their first six letters: "architect" finds "Architects"."""
+    return {word[:6] for word in _WORD.findall(str(text or "").lower()) if word not in _COMMON}
+
+
 def _budget(elements: list[dict], task: str, limit: int) -> list[dict]:
+    """The elements to list: those on screen, then those that share the task's rarer words (their own text or their table
+    row's name), then the nearest. Every word counted the same once, "the" and "to" too: on a long article the one link
+    the task was about lost its place to footnotes."""
     if limit <= 0 or len(elements) <= limit:
         return elements
-    words = set(_WORD.findall((task or "").lower()))
+    wanted, named = _stems(task), [_stems(f"{el.get('text') or ''} {el.get('row') or ''}") for el in elements]
+    often = Counter(word for words in named for word in words & wanted)
     width, height = config.VIEWPORT["width"], config.VIEWPORT["height"]
 
     def rank(item):
         index, el = item
         visible = 0 <= el.get("x", 0) < width and 0 <= el.get("y", 0) < height
-        overlap = len(words & set(_WORD.findall((el.get("text") or "").lower())))
-        return (not visible, -overlap, index)
+        shared = sum(1 / often[word] for word in named[index] & wanted)
+        y = el.get("y", 0)
+        return (not visible, -shared, max(0, y - height, -y), index)
 
     keep = sorted(enumerate(elements), key=rank)[:limit]
     return [el for _, el in sorted(keep, key=lambda item: item[0])]

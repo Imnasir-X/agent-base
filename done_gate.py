@@ -42,6 +42,9 @@ _VAGUE = re.compile(r"\bat least (?:one|a)\b|\b(?:one|both|only one) (?:is|are|o
 _COUNT = re.compile(r"\d|\b(no|none|zero|nobody|nothing|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozen|"
                     r"hundred|single|only|not|cannot|can['\u2019]t|n['\u2019]t)\b", re.I)
 MESSAGES = {
+    "message": "Your answer is what the page said after your last step. The task asks what it said at an earlier step. In order:",
+    "made_up": "No page you have read shows the number in your answer. Never guess a number: open the page that shows it. If no "
+               "page says it, say that plainly.",
     "count": "The task asks how many, and your answer gives no number. Open the page that shows it (a list often says only "
              "'in stock'), then answer with the number. If no page says it, say that plainly.",
     "unacted": "Nothing has been changed yet: no step of this task was done. Do the step the task asks for now. "
@@ -109,12 +112,62 @@ def not_at_the_end(state) -> str | None:
     return None if ended else f"{PREFIX}scroll {MESSAGES['scroll']}"
 
 
-def uncounted(state, answer) -> str | None:
-    """The reason to refuse, once, an answer to "how many" that has no number in it (a price is not a count)."""
-    task, answer = str(getattr(state, "task", "") or ""), str(answer or "")
-    if not answer or not _HOW_MANY.search(task) or _COUNT.search(_VAGUE.sub(" ", _MONEY.sub(" ", answer))) or _pushed(state, "count"):
+# The links on this page that carry one of the names the task puts in quotes: [[name, element id]]. A list cuts long names short.
+NAMED_JS = r"""names => names.map(name => { const want = name.toLowerCase();
+  const hit = [...Document.prototype.querySelectorAll.call(document, 'a[href]')].find(a => { const t = (a.innerText || '').trim().toLowerCase(), cut = t.replace(/\s*(\.\.\.|\u2026)$/, '');
+    return t === want || (a.title || '').trim().toLowerCase() === want || (cut !== t && cut.length > 5 && want.startsWith(cut)); });
+  return hit ? [name, hit.getAttribute('data-agent-id')] : null; }).filter(Boolean)"""
+_NAMES = re.compile(r"(?<!\w)'([^']{3,80})'(?!\w)|\"([^\"]{3,80})\"|\u201c([^\u201d]{3,80})\u201d")
+
+
+def _opened(name: str, trail) -> bool:
+    for step in trail:
+        pressed = re.match(r"pressed (['\"])(.*)\1", step)
+        text = re.sub(r"\s*(\.\.\.|\u2026)$", "", pressed[2].lower()) if pressed else ""
+        if len(text) > 2 and (name.lower().startswith(text) or text.startswith(name.lower())):
+            return True
+    return False
+
+
+def _shown(count: str, task: str, text: str) -> bool:
+    """The count stands beside what is counted ("20 available", "copies: 20"), on the page or in a note."""
+    noun = re.search(r"\bhow many\s+(\w+)", task, re.I)
+    beside = rf"(?:{re.escape(noun[1][:5]) if noun else 'items'}\w*|available|in stock|left|remaining|total)"
+    return bool(re.search(rf"\b{count}\b[^\d\n]{{0,20}}\b{beside}|\b{beside}[^\d\n]{{0,20}}\b{count}\b", text, re.I))
+
+
+def uncounted(state, answer, page=None) -> str | None:
+    """The reason to refuse an answer to "how many" that has no number in it (a price is not a count), or a number no page
+    showed while the things the task names were never opened: a small model made up "1 copy" from "In stock". Twice at most."""
+    task, answer, pushed = str(getattr(state, "task", "") or ""), str(answer or ""), _pushed(state, "count")
+    if not answer or not _HOW_MANY.search(task) or pushed >= 2:
         return None
-    return f"{PREFIX}count {MESSAGES['count']}"
+    bare = _VAGUE.sub(" ", _MONEY.sub(" ", _NAMES.sub(" ", answer)))
+    names = [name for found in _NAMES.findall(task) for name in found if name and not _opened(name, getattr(state, "trail", None) or [])]
+    links = page.evaluate(NAMED_JS, names) if names and page is not None else []
+    text = " ".join([page.evaluate("() => document.body.innerText") if links else "", *(n["note"] for n in getattr(state, "notes", None) or [])])
+    made_up = (links or (pushed and names)) and not all(_shown(n, task, text) for n in re.findall(r"(?<![\d.])\d+(?![\d.]*\d)", bare))
+    if made_up or (not pushed and not _COUNT.search(bare)):
+        where = ", then ".join(f"{name!r} (id {number})" for name, number in links) or " and ".join(map(repr, names if pushed else []))
+        return f"{PREFIX}count {MESSAGES['made_up' if _COUNT.search(bare) else 'count']}" + (f" Not opened yet: {where}. Open each, and note its number before you leave it." if where else "")
+    return None
+
+
+_THEN = re.compile(r"\b(?:message|says?|said|shows?|text|notice|error)\b.*\b(?:then|after that|afterwards)\b", re.I | re.S)
+
+
+def later_message(state, answer) -> str | None:
+    """The reason to refuse, once, an answer that repeats what the page said after the last step, when the task asks what it
+    said at an earlier one ("log in, tell me the message it shows, then log out")."""
+    said = [note["note"] for note in getattr(state, "notes", None) or [] if ", the page said: " in note["note"]]
+    words = lambda text: " ".join(re.findall(r"\w+", text.lower()))  # noqa: E731
+    texts = [words(note.split(", the page said: ", 1)[1]) for note in said]
+    given = words(str(answer or ""))
+    if len(set(texts)) < 2 or not _THEN.search(str(getattr(state, "task", "") or "")) or _pushed(state, "message"):
+        return None
+    if texts[-1] not in given or any(text in given for text in texts[:-1] if text != texts[-1]):
+        return None
+    return f"{PREFIX}message {MESSAGES['message']} {said[-2]!r}; {said[-1]!r}."
 
 
 def unfinished(state, answer) -> str | None:

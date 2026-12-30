@@ -218,6 +218,9 @@ presses a next control that is in a form, is a submit button, or is neither a sa
 `guard.py` treats a click, a skill that only clicks and a point on one element as one step: a warning after the second
 failed turn on a page, a stop after the third, and after six failed turns in a row whatever was tried.
 
+`amounts.py` counts and compares the prices on a page for "how many cost more than ..." and "the cheapest" (`prices`), so no
+model has to. `done_gate.uncounted` refuses a count no page showed; `done_gate.later_message` an answer that repeats a later
+message than the task asks for; `notes.hear` keeps what a page said after a step (alert, flash, toast).
 What the model reads each turn follows the screen: 6,000 characters of page text, its start and, further down, the part
 around the scroll position (`context_builder.cut`). `steps_so_far` lists its last ten steps by name and the page they led to
 (`once.steps`); element ids mean nothing once the page changed. When the task ends with logging out and that is done,

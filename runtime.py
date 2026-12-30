@@ -86,7 +86,7 @@ def _act(episode, page, snap, actions, approver, answerer, criteria):
     if any(action.type == "ask_user" for action in actions):
         return human.ask(episode, actions, snap, answerer)
     refused = [guard.refusal(action, episode.state, snap.elements) or once.again(action, episode.state, snap)
-               or form_batch.no_field(action, snap) or uploads.refusal(action, snap, episode.state) for action in actions]
+               or form_batch.no_field(action, snap, episode.state) or uploads.refusal(action, snap, episode.state) for action in actions]
     verdict = safety.check(live := [a for a, bad in zip(actions, refused) if not bad], snap, approver, episode.state.task, episode.state)
     if live:
         episode.emit("safety", decision=verdict.decision, reason=verdict.reason, risky=verdict.risky, items=list(verdict.items))
@@ -134,7 +134,7 @@ def _next(episode, page, snap, actions, results, error, goal) -> None:
 
 
 def record_intent(episode, turn_id, snap, actions, view) -> None:
-    state, seen = episode.state, {"raw": snap.raw_screenshot_path, "som": snap.som_screenshot_path, "url": snap.url}
+    state, seen = episode.state, {"raw": snap.raw_screenshot_path, "som": snap.som_screenshot_path, "url": snap.url, "said": list(getattr(snap, "said", ()))}
     episode.emit("intent", turn_id=turn_id, step=state.step, task=state.task, subgoal=state.subgoal,
                  observation={**seen, "boxes": boxes(snap.elements, actions)},
                  view={"elements": len(view.elements), "dropped": view.dropped} if view else None,

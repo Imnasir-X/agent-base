@@ -28,11 +28,20 @@ _BARE = re.compile(r"\b(?:empty|blank|nothing|no (?:\w+ ){0,3}(?:visible|found|s
                    r"(?:show|see|find|display|displayed|contain|visible|shown|loaded|have|list)|cannot (?:see|find))\b", re.I)
 
 
+_PAGER = re.compile(r"^\W*(next|previous|prev|older|newer)( page| posts)?\W*$", re.I)
+
+
+def _turns_away(action, snap) -> bool:
+    """A press on Next or Previous on a list page that shows no list: its rows may still be coming. A form has no such link."""
+    el = next((e for e in snap.elements if e.get("id") == (action.params or {}).get("id")), {}) if action.type == "click_element" else {}
+    return bool(el.get("tag") == "a" and el.get("path") and not el.get("in_form") and _PAGER.match(str(el.get("text") or "")))
+
+
 def patient(action, snap, state):
     """"The page is empty" on a page with hardly a word: many pages fill themselves seconds after they open. The harness
     looks once more before the person is asked, or told that there is nothing."""
     said = str((action.params or {}).get("question" if action.type == "ask_user" else "answer") or "")
-    if action.type not in ("ask_user", "done") or not _BARE.search(said) or len(getattr(snap, "text", "") or "") > 400:
+    if len(getattr(snap, "text", "") or "") > 400 or not (_turns_away(action, snap) or (action.type in ("ask_user", "done") and _BARE.search(said))):
         return action
     waits = [r for r in getattr(state, "completed", None) or [] if (r.get("params") or {}).get("kind") == "content"]
     here = [r for r in waits if (r.get("params") or {}).get("url") == snap.url]

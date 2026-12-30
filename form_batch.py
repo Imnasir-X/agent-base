@@ -12,6 +12,7 @@ Send shared a turn, the approval card would show the old text and the new text w
 import os
 from contextlib import suppress
 
+import press_words
 from actions import Action, ActionResult, locate
 from search_rule import FINDS, steps
 
@@ -60,9 +61,11 @@ def limit(actions: list[Action], snapshot, state=None) -> list[Action]:
     return [Action(a.type, {**a.params, "batch": n}) for n, a in enumerate(kept, 1)]
 
 
-def no_field(action, snapshot) -> str:
+def no_field(action, snapshot, state=None) -> str:
     """Why typing (also a skill's) cannot work here, or "": the target is a link or a button. Sites fold their search
     box into an icon; asking a person to approve typing into a link would help nobody."""
+    if state is not None and (why := press_words.no_password(action, snapshot, state)):
+        return why
     by_id = {el.get("id"): el for el in snapshot.elements or []}
     clicked = set()
     for step in steps([action]):

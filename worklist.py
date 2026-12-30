@@ -161,6 +161,32 @@ def _closed(worklist, answer: str) -> int | None:
     return named[0] if len(named) == 1 else left[0] if left else None
 
 
+_PRESSED = re.compile(r"""^pressed (['"])(.*)\1""")
+_AWAY = re.compile(r"^\W*(back|cancel|close|next|prev(ious)?|home|inbox|all|list|menu|return|go to|view all|show)\b", re.I)
+
+
+def moved_on(worklist, trail, names):
+    """The list when a click opens another item: the item opened before it, on which a button was pressed since, is done.
+    A model that goes straight on without its done would leave every item open, look for more, and end as stuck."""
+    def item(name):
+        name = " ".join(str(name or "").lower().split())
+        return next((i for i, entry in enumerate(worklist) if entry["item"] and len(name) > 2 and (
+            name == str(entry["item"]).lower() or (len(name) >= 20 and str(entry["item"]).lower().startswith(name)))), None)
+    now = next((i for i in map(item, names or []) if i is not None), None) if worklist and not collecting(worklist) else None
+    if now is None:
+        return worklist
+    acted = False
+    for step in reversed(trail):
+        name = (_PRESSED.match(step) or [None, None, ""])[2]
+        before = item(name)
+        if before is not None:
+            if not acted or before == now or worklist[before]["status"] != "todo":
+                return worklist
+            return [{**entry, "status": "done"} if i == before else entry for i, entry in enumerate(worklist)]
+        acted = acted or bool(name and not _AWAY.match(name))
+    return worklist
+
+
 def _edited(worklist, action: dict, url: str) -> list[dict]:
     """The current item remembers the numbers typed for it, and which of them were followed by a press (a save)."""
     index = next((i for i, entry in enumerate(worklist) if entry["status"] == "todo"), None)
