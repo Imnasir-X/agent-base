@@ -82,7 +82,7 @@ class TestShape(unittest.TestCase):
             "session.py", "login_once.py", "vault.py", "approver.py", "ask_user.py", "guard.py",
             "behavior.py", "hurdle.py", "action_schema.py", "grounding.py", "agent_memory.py", "notes.py", "once.py", "fresh.py", "press_words.py", "outcome.py", "page_moves.py", "page_dialogs.py", "plan_state.py", "dictation.py", "mandate.py", "specialists/names.py", "server/card_js.py", "uploads.py", "downloads.py", "search_rule.py", "whole_list.py", "list_pages.py",
             "skills.py", "replay_html.py", "screenspot.py", "browser_tabs.py", "page_actions.py",
-            "runtime.py", "propose.py", "form_batch.py", "episode.py", "events.py", "reducer.py", "settings.py", "context_builder.py", "amounts.py",
+            "runtime.py", "propose.py", "form_batch.py", "episode.py", "events.py", "reducer.py", "settings.py", "context_builder.py", "amounts.py", "signin.py",
             "safety.py", "verifier.py", "progress.py", "human.py", "memory_writer.py",
             "plan.py", "plan_rules.py", "plan_model.py", "plan_recipes.py", "plan_steps.py", "scope.py", "apps/checks.py",
             "proactive/gate.py", "proactive/features.py", "proactive/handoff.py",

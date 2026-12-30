@@ -778,7 +778,7 @@ function loginCard(t, m, active) {
   const card = el("div", { class: "need lcard" + (active && !said ? "" : " done"), "data-login": m.id },
     el("div", { class: "lhead" }, el("span", { class: "lock" }, icon("lock")),
       el("div", { style: "min-width:0" }, el("h4", {}, "Log in to " + host),
-        el("div", { class: "sub" }, "Kept in the vault on your computer, used only on " + host + ". The model never sees it."))),
+        el("div", { class: "sub" }, "Kept in the vault on your computer, used only on " + host + ". From now on the agent signs in there without asking. The model never sees it."))),
     body);
   if (active && !said && safeOrigin()) loginForms[key] = card;
   return card;

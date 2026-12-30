@@ -4,6 +4,7 @@ No browser: FakeRunner plays scripted tasks (HARNESS_FAKE_DELAY 0). The real
 runner's own test lives in test_server_browser.py.
 """
 import base64
+import time
 
 import pytest
 
@@ -262,3 +263,21 @@ def test_files_both_ways(setup):
     assert csv.headers["content-disposition"].startswith("attachment") and csv.text.startswith("Title,Company,City")
     assert {f["name"] for f in client.get("/files", headers=AUTH).json()} == {"screen shot.png", "jobs.csv"}
     assert client.get(f"/tasks/{tid}", headers=AUTH).json()["files"] == ["screen shot.png"]  # kept with the task
+
+
+def test_an_answer_sent_the_moment_a_card_appears_is_taken(tmp_path):
+    hub = Hub(tmp_path)
+    runner, refused = FakeRunner(hub, delay=0), []
+
+    def at_once(msg):  # on the publishing thread, so before the runner does anything else
+        if msg["type"] == "question":
+            refused.append(runner.command({"type": "answer", "task_id": msg["task_id"], "question_id": msg["id"], "text": "Dhaka"}))
+        if msg["type"] == "approval":
+            refused.append(runner.command({"type": "approve", "task_id": msg["task_id"], "approval_id": msg["id"]}))
+    hub.observers.append(at_once)
+    runner.submit(hub.create("find jobs"))
+    runner_done = time.time() + 10
+    while len(refused) < 2 and time.time() < runner_done:
+        time.sleep(0.01)
+    runner.close()
+    assert refused == [None, None]

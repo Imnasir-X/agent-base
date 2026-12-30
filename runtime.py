@@ -95,16 +95,16 @@ def _act(episode, page, snap, actions, approver, answerer, criteria):
         return [], "waiting_approval", None
     if verdict.decision == "deny":  # each refused action carries why (not_approved, out_of_scope:refund ...) into last_failure
         return [ActionResult(False, verdict.reason) for _ in actions], "not_approved", None
-    results = execute(episode, page, snap, actions, refused, verdict.risky)
+    results = execute(episode, page, snap, actions, refused, verdict.risky, asked=verdict.reason != safety.OWN)
     results, goal = verifier.check_turn(page, actions, results, criteria, episode.state)
     if goal:
         episode.emit("verify", goal=goal)
     return results, None, goal
 
 
-def execute(episode, page, snap, actions, refused, risky) -> list[ActionResult]:
+def execute(episode, page, snap, actions, refused, risky, asked=True) -> list[ActionResult]:
     before_url = page.url
-    page_dialogs.arm(page, episode.state.task if risky else None)
+    page_dialogs.arm(page, episode.state.task if risky and asked else None)
     out = form_batch.run(page, actions, refused, lambda on, action: fresh.refused(on, action, snap, risky)
                          or execute_turn(on, [uploads.ready(action, episode.state)])[0])
     out = downloads.collect(episode, page, out)

@@ -25,6 +25,11 @@ Found by running code against odd pages, files and wordings. Each fix has a test
   last row, and the page text the model reads follows the screen (it only ever got the first 6,000 characters); the model
   sees its earlier steps by name, so it no longer logs in again after logging out; "how many" needs a number; "the page is empty" makes the harness look again for up to 12 s before it asks the person.
 - **Item lists.** A finished item is ticked off by its name, not by its turn, and the first item starts on its own page.
+- **A saved login signs in without a card.** The login card promised it, but the press on Log in still asked every time.
+  `signin.py` lets that one press through: own site, every filled field from the vault, form posts to the same host, once
+  per page. A sign-up, new password, code, payment, "Allow access" or a second try still asks. A page that asks for the
+  user name first (Google's way) now brings the login card too.
+- **The practice server no longer loses a fast answer.** `--fake` showed a card before it could take the reply.
 - **Saved passwords work in the app.** `fill_secret` was only registered by the command line tool, so in the server every
   saved password a model asked for failed with "exception". It is registered with the other actions now, for every start.
 - **The right link is listed.** Of a page with more than 200 elements the model gets those on screen, then those that share

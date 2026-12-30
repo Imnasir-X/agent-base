@@ -153,7 +153,8 @@ When a task reaches a login page and the vault holds nothing for that site, the 
 - **Save and log in** sends `{"type": "login", "task_id", "question_id", "username", "password"}`. The server saves
   both in the OS store (Windows Credential Manager), tied to that site and its www twin, sends the status
   "Saved your login for <host> in the vault. Signing in.", and the agent signs in with them. Every later task on that
-  site finds them and is not asked again. Clear both fields once sent; never store them in the app.
+  site finds them and is not asked again, nor for the press on Log in (`signin.py`); a `status` "Signing in to <host> with
+  your saved login" says so. Say on the card that saving means this. Clear both fields once sent; never store them in the app.
 - **I logged in myself** sends an ordinary `answer` with `"done"` after the person logged in in the browser.
 
 Send `login` only from the laptop itself (`localhost`) or over `--phone`/`--tls` (`https`/`wss`): from another device on

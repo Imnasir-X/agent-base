@@ -362,6 +362,7 @@ plan_model.py     model planner (Gemini or a local server) with fallback to the 
 guard.py          step ceiling, repeat-failure stop, domain allowlist
 approver.py       risk rules and the approval prompt (safety.py calls it)
 vault.py          host-scoped secrets, scrubbed from logs
+signin.py         when a login you saved may sign in on its own site without a card
 vault_store.py    secrets in the OS store (Windows Credential Manager), with the hosts each may be typed on
 server/vault_api.py  the app's vault page: list, add (laptop or --tls only), remove; never a value
 server/login_card.py the login card: a login page with nothing saved asks in the chat; saved once, used every time

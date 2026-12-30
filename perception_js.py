@@ -306,6 +306,7 @@ STATE_JS = "() => {" + _LIB + r"""
   const any = test => els.some(el => test(el) && shown(el));
   const attr = (el, name) => el.getAttribute(name) || '';
   const cls = el => attr(el, 'class');
+  const box = el => el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|email|tel|search|url|)$/.test(String(el.getAttribute('type') || '').toLowerCase()));
   const button = n => n.matches('button, [role="button"], input[type="button"], input[type="submit"], a[href], [onclick]')
     || getComputedStyle(n).cursor === 'pointer';
   return {
@@ -314,7 +315,11 @@ STATE_JS = "() => {" + _LIB + r"""
     modal: any(el => el.matches('[role="dialog"][aria-modal="true"], dialog[open], [role="alertdialog"]')),
     // a "new password" or "confirm password" box is a sign-up or change form, not a login wall
     login: any(el => el.matches('input[type="password"]') && attr(el, 'autocomplete') !== 'new-password'
-      && !/new|confirm|repeat/i.test([attr(el, 'name'), attr(el, 'placeholder'), attr(el, 'aria-label')].join(' '))),
+      && !/new|confirm|repeat/i.test([attr(el, 'name'), attr(el, 'placeholder'), attr(el, 'aria-label')].join(' ')))
+      // the first of two pages (Google): the user name alone, on a page that is about signing in
+      || (/\b(sign|log) ?-?in\b|\u09b2\u0997 ?\u0987\u09a8|\u09b8\u09be\u0987\u09a8 ?\u0987\u09a8/i.test(document.title + ' ' + els.filter(el => el.tagName === 'H1').map(el => el.innerText).join(' '))
+        && els.filter(el => box(el) && shown(el)).length === 1
+        && any(el => box(el) && /username|email|identifier|login|phone/i.test([attr(el, 'autocomplete'), attr(el, 'type'), attr(el, 'name')].join(' ')))),
     captcha: any(el => (el.tagName === 'IFRAME' && /captcha|turnstile/i.test(attr(el, 'src') + ' ' + attr(el, 'title')))
       || /captcha/i.test(el.id + ' ' + cls(el))) || /i.?m not a robot|verify(ing)? (that )?you are (not a robot|human)|performing security verification|checking (if the site connection is secure|your browser)/i.test(bodyText),
     // a bot wall: the whole page is a refusal (WAF, CDN). Short pages only, so an article that mentions "access denied" is not one

@@ -69,14 +69,14 @@ class FakeRunner:
     def _pause(self, state) -> bool:  # wait between steps; False when the task was stopped meanwhile
         return not state["stopped"].wait(self.delay)
 
-    def _wait(self, state, kind: str, ident: str):
-        state["pending"] = {"kind": kind, "id": ident}
+    def _wait(self, tid: str, state, kind: str, ident: str, **card):
+        state["pending"] = {"kind": kind, "id": ident}  # before the card goes out: a fast answer must find it waiting
+        self._send(tid, kind, id=ident, **card)
         msg, state["pending"] = state["inbox"].get(), {}
         return msg
 
     def _ask(self, tid: str, state, ident: str, text: str, **card) -> dict | None:  # None: stopped while waiting
-        self._send(tid, "question", id=ident, text=text, **card)
-        msg = self._wait(state, "question", ident)
+        msg = self._wait(tid, state, "question", ident, text=text, **card)
         return None if msg["type"] == "stop" else msg
 
     def _run(self, record, state) -> None:
@@ -125,8 +125,7 @@ class FakeRunner:
         if "quick" not in words:
             pay = {"action": "Pay $9.00", "fields": {"For": "Premium listing", "Amount": "$9.00"}, "weight": "money"}
             card = pay if "pay" in words else {"action": "Search", "fields": {"Keyword": topic, "City": city}}
-            self._send(tid, "approval", id="a1", url="https://jobs.example.com/search", **card)
-            msg = self._wait(state, "approval", "a1")
+            msg = self._wait(tid, state, "approval", "a1", url="https://jobs.example.com/search", **card)
             if msg["type"] == "stop":
                 return self._stop(tid)
             if msg["type"] == "reject":

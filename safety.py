@@ -23,6 +23,7 @@ import scope
 import search_rule
 import uploads
 from approver import is_risky
+from signin import OWN  # noqa: F401  (runtime.py asks for it here)
 
 
 @dataclass(frozen=True)
@@ -86,4 +87,4 @@ def check(actions, snapshot, approver=None, task: str = "", state=None) -> Verdi
     answer = _ask(approver, actions, snapshot)
     if answer is None:
         return Verdict("ask", "waiting_approval", risky)
-    return Verdict("allow", "approved" if risky else "", risky) if answer else Verdict("deny", "not_approved", risky)
+    return Verdict("allow", (answer if isinstance(answer, str) else "approved") if risky else "", risky) if answer else Verdict("deny", "not_approved", risky)

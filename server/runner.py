@@ -36,6 +36,7 @@ import mandate
 import human
 import runtime
 import scope
+import signin
 import skills
 import worklist
 from actions import locate
@@ -530,6 +531,9 @@ class RealRunner:
                 return True
             if record.read_only:  # a watch only reads: refused at once, no approval card, no preapproval
                 return False
+            if signin.own(actions, snap, episode.state):  # their own saved login, on its own site: the yes was given on the login card
+                translator.send("status", text=f"Signing in to {urlparse(snap.url).hostname} with your saved login")
+                return signin.OWN
             commit = self.social.commit_of(actions, snap, episode.state) if specialist == "social" else None
             if commit:  # the social specialist says what it thinks first (server/social_leg.py)
                 advice = self.social.review(*commit)
