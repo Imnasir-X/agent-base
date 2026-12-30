@@ -95,9 +95,11 @@ def _to_the_end(page) -> ActionResult:
     while loads < 60 and time.monotonic() < until:
         tall = page.evaluate(TALL_JS)
         page.evaluate(BOTTOM_JS)
-        if not _grew(page, tall):
+        if not _grew(page, tall, 3.0):
             return ActionResult(True, f"at_the_bottom: the end of the page, after {loads} more loads.")
         loads += 1
+        while time.monotonic() < until and _grew(page, wait=0.4):
+            pass  # rows still coming: a second request now could put its rows before these
     return ActionResult(True, f"still_loading: the page went on after {loads} loads. Say in the answer that the list goes on.")
 
 

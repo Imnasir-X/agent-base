@@ -271,3 +271,57 @@ def test_a_filled_field_names_the_button_to_press():
                 {"id": 3, "text": "Save changes", "submit": True, **form}]
     said = guard.refusal(Action("type", {"id": 1, "text": "10.29"}), typed(text="9.35"), elements)
     assert "press 'Save changes' (id 3) now" in said
+
+
+def test_the_model_is_told_its_earlier_steps_by_name(rig):  # noqa: F811
+    from policy_prompt import turn
+    ran = rig("<a href=/in>Log in</a>", [click("Log in"), click("Log out")], pages={"/in": "<h1>Hello</h1><a href=/out>Log out</a>"},
+              task="Log in and then log out again")
+    assert ran.episode.state.trail == ["pressed 'Log in' (now on /in)", "pressed 'Log out' (now on /out)"]
+    assert "pressed 'Log out' (now on /out)" in turn(ran.views[-1], ran.episode.state)
+
+
+def test_the_words_the_model_reads_follow_the_screen(rig):  # noqa: F811
+    html = "<h1>First</h1>" + "".join(f"<p style='height:4px;margin:0;overflow:hidden'>Row number {n}</p>" for n in range(1, 2001))
+    ran = rig(html, [act("scroll"), act("scroll"), act("scroll"), act("scroll", direction="end"), act("done", answer="ok")],
+              task="What is the last row? Scroll to the end")
+    top, end = ran.views[0].text, ran.views[-1].text
+    assert top.startswith("First") and "Row number 2000" not in top
+    assert "left out" in end and "Row number 2000" in end and len(end) < 6100
+
+
+def test_the_part_around_the_screen_is_cut_out():
+    from context_builder import cut
+    text = " ".join(f"w{n}" for n in range(5000))
+    half = cut(text, 0.5)
+    assert cut(text) == text[:6000] and half.startswith("w0 ") and " w2500 " in half and " w4900 " not in half
+    assert cut(text, 1.0).endswith("w4999") and cut("short", 1.0) == "short"
+
+
+def test_how_many_needs_a_number():
+    asked = SimpleNamespace(task="Which is cheaper, and how many copies of each are in stock?", failures=[])
+    said = lambda answer: done_gate.uncounted(asked, answer)  # noqa: E731
+    assert "gives no number" in said("'Sharp Objects' costs £47.82 and is in stock.")
+    assert "gives no number" in said("Both books are in stock, so at least one copy is there")
+    assert not said("Sharp Objects: 20 copies") and not said("None are left") and not said("The page does not say")
+    asked.failures = [{"reason": said("in stock")}]
+    assert not said("in stock") and not done_gate.uncounted(SimpleNamespace(task="Is it in stock?", failures=[]), "yes")
+
+
+def test_a_secret_that_is_not_saved_says_what_to_do_and_never_its_name():
+    import vault
+    page = SimpleNamespace(url="https://x.test/login")
+    result = vault.fill_secret(page, {"id": 3, "secret_name": "SuperSecretPassword!"})
+    assert not result.success and "use type with that text" in result.reason and "SuperSecret" not in result.reason
+
+
+def test_after_logging_out_it_does_not_log_in_again():
+    import once
+    page = SimpleNamespace(url="https://x.test/login", elements=[{"id": 1, "label": "Username"}, {"id": 2, "text": "Login"}, {"id": 3, "text": "Help"}])
+    state = lambda task, trail: SimpleNamespace(task=task, trail=trail, commits=[], failures=[], worklist=None)  # noqa: E731
+    out, press = ["pressed 'Login' (now on /home)", "pressed 'Logout' (now on /login)"], Action("click_element", {"id": 2})
+    task = "Log in, tell me the message, and then log out again."
+    for action in (press, Action("type", {"id": 1, "text": "tom"})):
+        assert once.again(action, state(task, out), page).startswith("logged_out")
+    assert not once.again(press, state(task, out[:1]), page) and not once.again(Action("click_element", {"id": 3}), state(task, out), page)
+    assert not once.again(press, state("Log out, then log in as Ada", out), page) and not once.again(press, state("Update my profile", out), page)

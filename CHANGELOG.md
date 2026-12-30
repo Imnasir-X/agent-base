@@ -22,7 +22,8 @@ Found by running code against odd pages, files and wordings. Each fix has a test
   CSV files are accepted, see-through and turned pictures look right to the model.
 - **Found on real websites with Gemini.** Its click positions are on a 0-1000 grid and were read as pixels, so a click by
   position missed; sortable column heads were not listed; `scroll` with `direction: "end"` now loads an endless page to its
-  last row; "the page is empty" makes the harness look again for up to 12 s before it asks the person.
+  last row, and the page text the model reads follows the screen (it only ever got the first 6,000 characters); the model
+  sees its earlier steps by name, so it no longer logs in again after logging out; "how many" needs a number; "the page is empty" makes the harness look again for up to 12 s before it asks the person.
 - **Item lists.** A finished item is ticked off by its name, not by its turn, and the first item starts on its own page.
 - **Server.** Stop works while the browser opens; a bad or dead address gives a plain reason.
 

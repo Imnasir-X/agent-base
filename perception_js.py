@@ -380,3 +380,13 @@ FILE_FIELD_JS = r"""(el, near) => {
 
 STAMP_JS, CLEAR_JS, SECRETS_JS, HASH_JS, STATE_JS, SUMMARY_JS, FRAME_JS = map(
     _safe, (STAMP_JS, CLEAR_JS, SECRETS_JS, HASH_JS, STATE_JS, SUMMARY_JS, FRAME_JS))
+
+# [the page's words, how far down the screen stands (0 to 1)]. Of a very long page: the start, and the part around the screen.
+TEXT_JS = """() => {
+  const t = document.body ? document.body.innerText : '', page = document.scrollingElement || document.documentElement;
+  const room = page.scrollHeight - innerHeight, at = room > 0 ? Math.min(1, scrollY / room) : 0;
+  if (t.length <= 20000) return [t, at];
+  const from = Math.max(5000, Math.min(t.length - 15000, Math.round(at * t.length - 7500)));
+  const end = from + 15000;
+  return [t.slice(0, 5000) + (from > 5000 ? '\\n[... left out ...]\\n' : '') + t.slice(from, end), at];
+}"""

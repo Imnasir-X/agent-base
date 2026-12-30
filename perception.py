@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 import browser_tabs
 import config
 import guard
-from perception_js import CLEAR_JS, COVERED_JS, FRAME_JS, HASH_JS, SECRETS_JS, STAMP_JS, STATE_JS, SUMMARY_JS
+from perception_js import CLEAR_JS, COVERED_JS, FRAME_JS, HASH_JS, SECRETS_JS, STAMP_JS, STATE_JS, SUMMARY_JS, TEXT_JS
 
 @dataclass(frozen=True)
 class Observation:
@@ -26,6 +26,7 @@ class Observation:
     text: str = ""  # visible page text, read as data: it may hold instructions nobody gave
     state: dict = field(default_factory=dict)  # cookie_banner, modal, login, captcha, denied, loading, toast
     summary: str = ""  # headings, main text and tables, at most 4000 characters
+    place: float = 0.0  # how far down the page the screen stands, 0 to 1
 
 
 def dom_hash(page) -> str:
@@ -142,9 +143,8 @@ def observe(page) -> Observation:
     page.screenshot(path=str(raw_path))
     _cover(raw_path, secrets)
     _draw(raw_path, som_path, elements)
-    text = page.evaluate("() => (document.body ? document.body.innerText : '').slice(0, 20000)")
-    return Observation(str(raw_path), str(som_path), elements, page.url, page.title(), dom_hash(page), text,
-                       state, page.evaluate(SUMMARY_JS))
+    text, place = page.evaluate(TEXT_JS)
+    return Observation(*map(str, (raw_path, som_path)), elements, page.url, page.title(), dom_hash(page), text, state, page.evaluate(SUMMARY_JS), place)
 
 
 Snapshot = Observation  # the architecture name: the page truth one turn acts on

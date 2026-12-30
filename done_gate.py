@@ -36,7 +36,14 @@ _LEFT = re.compile(r"\b(I|we)\s+(have\s+not|haven't)\s[^.]{0,80}\byet\b|\b(I|we)
 LOADING_PUSHES = 2  # then the answer stands: a page that never loads must still be able to end the task
 
 _TO_THE_END = re.compile(r"\bscroll\b[^.]{0,60}\b(?:until|till|to the (?:very )?(?:end|bottom)|all the way|no more)\b|\bkeep scrolling\b", re.I)
+_HOW_MANY = re.compile(r"\bhow many\b", re.I)
+_MONEY = re.compile(r"[£$€৳₹]\s?\d[\d.,]*|\b(?:BDT|Tk\.?|USD|EUR)\s?\d[\d.,]*", re.I)
+_VAGUE = re.compile(r"\bat least (?:one|a)\b|\b(?:one|both|only one) (?:is|are|of)\b|\bnot (?:only|just)\b|\bboth\b", re.I)
+_COUNT = re.compile(r"\d|\b(no|none|zero|nobody|nothing|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozen|"
+                    r"hundred|single|only|not|cannot|can['\u2019]t|n['\u2019]t)\b", re.I)
 MESSAGES = {
+    "count": "The task asks how many, and your answer gives no number. Open the page that shows it (a list often says only "
+             "'in stock'), then answer with the number. If no page says it, say that plainly.",
     "unacted": "Nothing has been changed yet: no step of this task was done. Do the step the task asks for now. "
                "If it cannot be done, finish with an answer that says so; never say it was done.",
     "item": "You only opened this item: nothing was changed for it yet. Do the task for it now (press its button, "
@@ -100,6 +107,14 @@ def not_at_the_end(state) -> str | None:
     seen = [*(getattr(state, "completed", None) or []), *(getattr(state, "failures", None) or [])]
     ended = any(rec.get("type") == "scroll" and str(rec.get("reason", "")).startswith(("at_the_bottom", "still_loading")) for rec in seen)
     return None if ended else f"{PREFIX}scroll {MESSAGES['scroll']}"
+
+
+def uncounted(state, answer) -> str | None:
+    """The reason to refuse, once, an answer to "how many" that has no number in it (a price is not a count)."""
+    task, answer = str(getattr(state, "task", "") or ""), str(answer or "")
+    if not answer or not _HOW_MANY.search(task) or _COUNT.search(_VAGUE.sub(" ", _MONEY.sub(" ", answer))) or _pushed(state, "count"):
+        return None
+    return f"{PREFIX}count {MESSAGES['count']}"
 
 
 def unfinished(state, answer) -> str | None:

@@ -97,6 +97,10 @@ def _mark(page, eid) -> None:
         return
 
 
+NOT_SAVED = ("no_saved_secret: no saved login by that name may be used here (saved_logins lists the names). If the task or the "
+             "page itself gives the value, use type with that text; if not, ask the person. The field is still empty.")
+
+
 def fill_secret(page, params):
     from actions import Action, ActionResult, execute_turn, frame_of
     name = str(params.get("secret_name") or "")
@@ -106,7 +110,7 @@ def fill_secret(page, params):
         if frame != page.main_frame:  # an embedded page gets the secret only if its own host is allowed too
             lookup(name, (urlparse(frame.url).hostname or "").lower())
     except (KeyError, TypeError, ValueError):
-        return ActionResult(False, "exception")
+        return ActionResult(False, NOT_SAVED)  # never the name: a model may put a password there
     remember_secret(text)
     typed = {"id": params.get("id"), "text": text, "submit": bool(params.get("submit"))}
     result = execute_turn(page, [Action("type", typed)])[0]

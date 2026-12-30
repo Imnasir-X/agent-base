@@ -50,6 +50,7 @@ def reduce(state, event):
     if kind == "user_answer":
         return _answer(state, str(data.get("answer") or ""))
     if kind == "approval_resolved": return _resolved(state, data)  # noqa: E701
+    if kind == "targets": return replace(state, trail=(state.trail + once.steps(data))[-10:])  # noqa: E701
     if kind == "committed": return replace(state, commits=(state.commits + data["items"])[-once.MOST:])  # noqa: E701
     if kind == "outcome":
         return _outcome(state, data)

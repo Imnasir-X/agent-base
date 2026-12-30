@@ -24,6 +24,17 @@ SUMMARY_BUDGET = 4000
 _WORD = re.compile(r"[a-z0-9]+|[ঀ-৿]+")
 
 
+def cut(text: str, place: float = 0.0) -> str:
+    """TEXT_BUDGET characters of the page: its start, and further down the part around the screen (place, 0 to 1). With only
+    the start, whatever a person has to scroll to was never read."""
+    head = TEXT_BUDGET // 4
+    middle = round(place * len(text)) - (TEXT_BUDGET - head) // 2
+    if len(text) <= TEXT_BUDGET or middle <= head:
+        return text[:TEXT_BUDGET]
+    start = min(middle, len(text) - (TEXT_BUDGET - head))
+    return f"{text[:head]}\n[... left out ...]\n{text[start:start + TEXT_BUDGET - head]}"
+
+
 @dataclass(frozen=True)
 class ModelView:
     raw_screenshot_path: str
@@ -56,7 +67,7 @@ def build(snapshot, state, settings) -> ModelView:
     if dropped and snapshot.raw_screenshot_path:
         som = _redraw(snapshot, elements)
     return ModelView(snapshot.raw_screenshot_path, som, hide_secrets(elements), snapshot.url, snapshot.title,
-                     snapshot.dom_hash, hints, dropped, hide_secrets(getattr(snapshot, "text", "") or "")[:TEXT_BUDGET],
+                     snapshot.dom_hash, hints, dropped, cut(hide_secrets(getattr(snapshot, "text", "") or ""), getattr(snapshot, "place", 0.0)),
                      dict(getattr(snapshot, "state", None) or {}), hide_secrets(getattr(snapshot, "summary", "") or "")[:SUMMARY_BUDGET])
 
 

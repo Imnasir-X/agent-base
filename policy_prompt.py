@@ -62,7 +62,7 @@ def turn(observation, state) -> str:
     summary = {
         "task": state.task,
         "subgoal": state.subgoal,
-        "last_3_actions": state.completed[-3:],
+        "steps_so_far": getattr(state, "trail", None) or [], "last_3_actions": state.completed[-3:],
         "last_failure": state.last_failure,
         "skills": hints.get("skills", []),
         "past_successful_steps": hints.get("memory", []),

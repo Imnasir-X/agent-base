@@ -18,7 +18,9 @@ def log_targets(emit, actions, snapshot, before_url, after_url) -> None:
     sigs = lessons.signatures(snapshot.elements)
     targets = [{"type": a.type, "sig": sigs.get(a.params.get("id"))} for a in actions if a.params.get("id") in sigs]
     if targets:
-        emit("targets", targets=targets, url_before=before_url, url_after=after_url)
+        emit("targets", targets=targets, url_before=before_url, url_after=after_url,
+             names=[str(next((el.get("label") if a.type != "click_element" and el.get("label") else el.get("text") for el in snapshot.elements
+                              if el["id"] == a.params.get("id")), "") or "")[:60] for a in actions if a.params.get("id") in sigs])
 
 
 def mark_dead_end(emit, actions, results, snapshot):

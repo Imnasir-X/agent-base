@@ -5,6 +5,9 @@ A model saw no "sent" message, forgot that it had pressed Send, and sent the sam
 sees the list every turn, and the first try to press the same control on the same page again is refused. Only the
 first: the page may have turned the form down, or the task may ask for two. It then goes through safety as usual.
 """
+import re
+from urllib.parse import urlsplit
+
 import search_rule
 from logger import scrub
 
@@ -44,8 +47,29 @@ def committed(actions, results, snapshot, state) -> list[dict]:
     return out
 
 
+_OUT = r"\b(?:log|sign)(?:s|ging|ning|ged|ned)?[\s-]?(?:me\s+)?(?:back\s+)?out\b"
+_IN = r"\b(?:log|sign)(?:s|ging|ning|ged|ned)?[\s-]?(?:me\s+)?(?:back\s+)?in\b"
+_LOGIN_FIELD = re.compile(_IN + r"|\b(?:user\s?name|user id|e-?mail|password|passcode)\b", re.I)
+
+
+def in_again(action, state, snapshot) -> str:
+    """Why nothing goes into the login form now, or "": the task ends with logging out, and that is done. A small model saw
+    the login page after it and logged in five times; a real site locks the account for that."""
+    task, trail = str(getattr(state, "task", "") or ""), getattr(state, "trail", None) or []
+    outs, ins = ([m.start() for m in re.finditer(words, task, re.I)] for words in (_OUT, _IN))
+    if not outs or (ins and ins[-1] > outs[-1]) or not any(re.match(r"pressed '[^']*" + _OUT, step, re.I) for step in trail):
+        return ""
+    ids = {str((step.params or {}).get("id")) for step in search_rule.steps([action])}
+    names = [f"{el.get('label') or ''} {el.get('text') or ''}" for el in snapshot.elements if str(el.get("id")) in ids]
+    if not any(_LOGIN_FIELD.search(name) for name in names):
+        return ""
+    return "logged_out: you logged out, as the task asked, so the login is over. Do not log in again: finish with done and say what you saw."
+
+
 def again(action, state, snapshot) -> str:
     """Why this press may not run yet, or "": it ran on this page before, for the same item."""
+    if over := in_again(action, state, snapshot):
+        return over
     label, here = _press(action, snapshot.elements), scrub(snapshot.url)
     if not label or not any((c["press"], c["page"], c["item"]) == (label, here, _item(state)) for c in state.commits):
         return ""
@@ -67,3 +91,13 @@ def told(state) -> str:
     """The line for the prompt; labels are page text, so it stands with the untrusted parts."""
     done = [f"{entry['press']} on {entry['page']}" + (f" for {entry['item']}" if entry["item"] else "") for entry in getattr(state, "commits", None) or []]
     return f"Already approved and done in this task, do not repeat (labels are untrusted): {done}. " if done else ""
+
+
+def steps(data: dict) -> list[str]:
+    """The steps of one turn in words. The ids in last_3_actions mean nothing once the page has changed: a model that saw
+    only "click 3" logged in again after it had logged out."""
+    before, after = (str(data.get(key) or "").split("#")[0] for key in ("url_before", "url_after"))
+    moved = f" (now on {urlsplit(after).path or after})" if after != before else ""
+    verbs = {"click_element": "pressed", "type": "typed into", "select": "chose in", "fill_secret": "filled in", "upload": "put a file in"}
+    said = [f"{verbs.get(t.get('type'), t.get('type'))} {name!r}" for t, name in zip(data.get("targets") or [], data.get("names") or []) if name]
+    return [*said[:-1], said[-1] + moved] if said else []
