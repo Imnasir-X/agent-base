@@ -8,7 +8,7 @@ Server -> app (every message also carries task_id, seq and ts):
   done {"result", "verified", "checks"?}: finished (checks: the failed ones)    error {"text", "reason", "retryable"}: stopped
   suggestion  {"id", "text", "why", "auto", "status", "warning", ...}  on task_id "suggestions"; kind "question": "options", "belief"
   handoff {"specialist", "label", "leg", "legs", "task", "why", "files"?, "note"?}: a specialist takes over part of the task
-  file {"name", "size", "kind", "modified", "made"}: a file the agent made, in the files folder (GET /files/{name})
+  file {"name", "size", "kind", "modified", "made", "downloaded"?}: a file the agent made or downloaded (GET /files/{name})
 App -> server:
   start {"task", "start_url"?, "files"?, "client_ref"?}    approve | reject {"task_id", "approval_id"}    stop {"task_id"}
   answer {"task_id", "question_id", "text"}    resume {"task_id", "after"}: resend everything after seq (a reconnect)
@@ -94,8 +94,7 @@ class Watch(BaseModel):
 
 
 class WatchId(BaseModel):
-    type: Literal["watch_stop", "watch_run"]
-    id: str
+    type: Literal["watch_stop", "watch_run"]; id: str  # noqa: E702
 INBOUND = TypeAdapter(
     Start | Decide | Answer | Login | Stop | Resume | SuggestionReply | BeliefReply | QuestionReply | Advance | Watch | WatchId)
 
@@ -129,6 +128,7 @@ def describe(action: dict) -> str:
         return f"Typing '{str(params.get('text', ''))[:40]}'"
     if kind == "select":
         return f"Choosing '{params.get('option', '')}'"
+    if kind == "upload": return f"Uploading {', '.join(params.get('files') or [])}"  # noqa: E701
     if kind == "goto":
         return f"Opening {urlparse(str(params.get('url', ''))).hostname or 'a page'}"
     if kind == "key":

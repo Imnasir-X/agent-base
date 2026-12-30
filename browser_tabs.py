@@ -1,8 +1,6 @@
-"""New tabs. A site may open its next step in a new tab (target=_blank, window.open, a login popup); a harness that
-keeps looking at the old one repeats the click for ever. Tabs stands in for the page, so runtime, verifier and server
-keep one `page` object: what it does not define goes to the current tab.
-
-A popup is only QUEUED when it opens. Switching inside the event could send an already approved Enter to another page.
+"""New tabs. A site may open its next step in a new tab; a harness that keeps looking at the old one repeats the click
+for ever. Tabs stands in for the page: what it does not define goes to the current tab.
+A popup is only QUEUED when it opens: switching inside the event could send an already approved Enter to another page.
 The switch happens in follow(), between steps: after an action (after) and before the next look (adopt).
 """
 from contextlib import suppress
@@ -10,15 +8,15 @@ from dataclasses import replace
 from urllib.parse import urlparse
 
 import guard
-
 QUIET = ("no_screen_change", "no_dom_change", "exception")  # the step may have opened a tab that is not here yet
-PUMPS = 15  # of 100 ms each
-BLANK_TRIES = 10
+PUMPS, BLANK_TRIES = 15, 10  # of 100 ms each
+FILE_WINDOW = "needs_file: this opens a file window. To put a file in, return upload with this id and files from attached_files."
 
 
 class Tabs:
-    def __init__(self, page):
-        self._page = page
+    def __init__(self, page, files_dir=None):
+        self._page, self.files_dir = page, files_dir  # where a download is kept (downloads.collect); None: nowhere
+        self.downloads, self.choosers = [], []  # what a step started: a download, or the computer's file window
         self._tabs, self._opener, self._queued = [page], {}, []
         self._routes, self._headers = [], None
         self._watch(page)
@@ -30,6 +28,8 @@ class Tabs:
 
     def _watch(self, tab) -> None:
         tab.on("popup", lambda popup: self._queue(popup, tab))
+        tab.on("download", lambda download: self.downloads.append(download))
+        tab.on("filechooser", lambda chooser: self.choosers.append(chooser))  # listening keeps the real window from opening
 
     def _queue(self, popup, opener) -> None:
         self._watch(popup)  # it may open its own before it is adopted
@@ -57,9 +57,9 @@ class Tabs:
                 raise
 
     def pump(self) -> None:
-        """Let a slow popup arrive: events are only delivered while Playwright is being called."""
+        """Let a slow popup or download arrive: events come only while Playwright is being called."""
         for _ in range(PUMPS):
-            if self._queued or self._page.is_closed():
+            if self._queued or self.downloads or self.choosers or self._page.is_closed():
                 return
             self._page.wait_for_timeout(100)
 
@@ -129,14 +129,16 @@ class Tabs:
 
 def after(page, result):
     """The result of an action, told where the browser ended up. A plain page is left alone; never raises."""
-    if not isinstance(page, Tabs):
-        return result
+    if not isinstance(page, Tabs): return result  # noqa: E701
     try:
         if not result.success and result.reason in QUIET:
             page.pump()
         moved = page.follow()
     except Exception:
         return result
+    if page.choosers:
+        page.choosers.clear()
+        return replace(result, success=False, reason=FILE_WINDOW)
     return replace(result, success=moved[0], reason=moved[1]) if moved else result
 
 

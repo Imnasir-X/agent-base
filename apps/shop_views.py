@@ -32,7 +32,7 @@ def _orders(orders, customers, status, q, page, pages, total, statuses):
     if page < pages:
         pager.append(link(url_with("/shop/orders", status=status, q=q, page=page + 1), "Next page"))
     rows = table(["Order", "Date", "Customer", "Status", "Total"], _order_rows(orders, customers))
-    summary = f'<p class="muted">{esc(total)} orders, page {esc(page)} of {esc(pages)}, newest first.</p>'
+    summary = f'<p class="muted">{esc(total)} orders, page {esc(page)} of {esc(pages)}, newest first. {link("/shop/orders/export.csv", "Export all as CSV")}</p>'
     return "Orders", finder + summary + rows + f'<nav class="pager">{"".join(pager)}</nav>'
 
 

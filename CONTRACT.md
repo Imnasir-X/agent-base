@@ -92,7 +92,7 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 | `done` | `result`, `verified` (bool), `checks`? (list) | the receipt (below); with `verified` false, "not checked". In the sandbox, `checks` lists the preset's failed checks (empty when it passed) |
 | `error` | `text`, `reason`, `retryable` (bool) | error card; a Retry button only if `retryable` |
 | `handoff` | `specialist`, `label`, `leg`, `legs`, `task`, `why`, `files`?, `note`? | the specialist chip; with `legs` > 1, "leg of legs", the part of the task and what was handed over (see below) |
-| `file` | `name`, `size`, `kind`, `modified`, `made` | a file the agent made (a new version, a converted file, a report): a card with an Open button (see "Files both ways") |
+| `file` | `name`, `size`, `kind`, `modified`, `made`, `downloaded`? | a file the agent made (a new version, a converted file, a report) or downloaded from a website (`downloaded: true`): a card with an Open button (see "Files both ways") |
 
 `done` and `error` are final: nothing more comes for that task.
 
@@ -276,6 +276,22 @@ a card with its name, kind and size and an Open button. `kind` is `image`, `pdf`
 - `GET /files/{name}` → the file, with the token like every other call. Pictures and PDFs come as themselves
   (`inline`); everything else as a download (`attachment`). Fetch it with the Authorization header and open it from
   the bytes; a plain link can't carry the token. Only files directly in the folder can be opened (404 otherwise).
+
+**Sending a file to a website.** The agent may put a file into a web page only when it belongs to the task: attached,
+named in full in the task's words ("send cv.pdf to ...", taken from the files folder; a status says "From your files
+folder: cv.pdf"), or made or downloaded during the task. It always asks first, because many sites send a file the moment
+it is chosen. The card is a normal `approval`:
+
+```json
+{"type": "approval", "id": "a14", "action": "Upload cv.pdf", "fields": {"File": "cv.pdf (84 KB)", "Goes to": "jobs.example.com"},
+ "url": "https://jobs.example.com/apply"}
+```
+
+With several files the rows are `File`, `File 2`, ... The page's own Send button then gets its own card, with the chosen
+file among its fields. When a file is needed and none is attached, the task ends and its `result` says which one.
+
+**Downloads.** A file the agent downloads arrives as a `file` message with `"downloaded": true`, in the same folder and with
+the same rules as an attached one. A refused download is a `status`: "Did not keep tool.exe: Only pictures, PDF, Office, text, CSV and JSON files are kept.".
 
 In `--fake` mode the files are real too: the fake says "Got what you attached: ..." and a task with "report" in it
 (preset `fake_report`) sends back `jobs.csv`.

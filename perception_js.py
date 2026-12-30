@@ -118,6 +118,12 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
     const r = el.getBoundingClientRect();  // "off page" is measured in document coordinates: sr-only skip links
     return r.width >= 2 && r.height >= 2 && r.right + scrollX > 0 && r.bottom + scrollY > 0 && seen(el);
   };
+  // a file field: sites lay it invisibly over a button, or hide it and show only its label
+  const fileField = el => el.tagName === 'INPUT' && String(el.type || '').toLowerCase() === 'file';
+  const overlaid = el => { if (!fileField(el)) return false; const r = el.getBoundingClientRect();
+    return r.width >= 2 && r.height >= 2 && r.right + scrollX > 0 && r.bottom + scrollY > 0
+      && el.checkVisibility({visibilityProperty: true}) && !closestUp(el, '[inert]'); };
+  const fileLabel = el => el.tagName === 'LABEL' && !!el.control && fileField(el.control) && !usable(el.control) && !overlaid(el.control);
   const pointer = el => getComputedStyle(el).cursor === 'pointer';
   const clickableByLook = el => pointer(el) && !(up(el) && (pointer(up(el)) || closestUp(up(el), 'a, button, summary, [onclick], [tabindex]:not([tabindex^="-"]), ' + NATIVE)))
     && !all(el.shadowRoot || el).concat(el.shadowRoot ? all(el) : []).some(interactive)
@@ -140,7 +146,7 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
     if (tag === 'textarea' || el.isContentEditable) return 'textbox';
     if (tag !== 'input') return '';
     return {checkbox: 'checkbox', radio: 'radio', range: 'slider', number: 'spinbutton', search: 'searchbox',
-      button: 'button', submit: 'button', reset: 'button', image: 'button'}[type] || 'textbox';
+      button: 'button', submit: 'button', reset: 'button', image: 'button', file: 'button'}[type] || 'textbox';
   };
   const flagged = el => {  // the element itself, or the web component that holds it
     for (let n = el; n; n = n.getRootNode().host) if (n.getAttribute('data-requires-approval') === 'true') return true;
@@ -151,7 +157,7 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
   const forms = all(document).filter(n => n.tagName === 'FORM');
   for (const el of all(document)) {
     if (['HTML', 'BODY', 'IFRAME'].includes(el.tagName)) continue;
-    if (!(interactive(el) || clickableByLook(el)) || !usable(el)) continue;
+    if (!(interactive(el) || clickableByLook(el) || fileLabel(el)) || !(usable(el) || overlaid(el))) continue;
     const r = el.getBoundingClientRect();
     const x = r.x + opts.dx, y = r.y + opts.dy;
     const inView = r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight
@@ -188,9 +194,11 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
     }
     const wrap = el.closest('label');
     if (!labelText && wrap) labelText = wrap.innerText || '';
+    const takes = fileField(el) ? el : tag === 'label' && el.control && fileField(el.control) ? el.control : null;
+    const typed = fileField(el) ? '' : el.value || '';  // a file field's value is a made-up path
     const bits = masked
       ? [by, labelText, attr('placeholder'), attr('name'), attr('aria-label')]
-      : [by, labelText, el.innerText || '', el.value || '', attr('aria-label'), attr('placeholder'), attr('name')];
+      : [by, labelText, el.innerText || '', typed, attr('aria-label'), attr('placeholder'), attr('name')];
     const join = list => list.map(t => String(t).trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ');
     let text = join(bits);
     if (!/[\p{L}\p{N}]{2}/u.test(text)) {  // icon only: title, image alt, svg title
@@ -215,10 +223,12 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
         || (root.getElementById(dialog.getAttribute('aria-labelledby')) || {}).textContent || '') : '',
       requires_approval: flagged(el),
       role, blocked, in_view: inView, disabled: el.matches(':disabled') || attr('aria-disabled') === 'true'};
-    if (!masked && (tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'submit', 'button', 'hidden'].includes(typ)) || el.isContentEditable))
+    if (!masked && (tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'submit', 'button', 'hidden', 'file'].includes(typ)) || el.isContentEditable))
       item.value = String(el.isContentEditable && tag !== 'input' && tag !== 'textarea' ? el.innerText || '' : el.value || '').slice(0, 2000);  // what a commit would publish (mandate.py)
     // what the page holds: a field the agent changed but did not save or apply shows its saved value (done_gate.py)
     if (item.value !== undefined && tag !== 'select' && !el.isContentEditable && el.value !== el.defaultValue) item.saved = String(el.defaultValue || '').slice(0, 200);
+    if (takes) item.file = {accept: (takes.getAttribute('accept') || '').slice(0, 300), multiple: !!takes.multiple,
+      has: [...(takes.files || [])].map(f => f.name)};
     if (tag === 'select' && !masked) {
       const now = el.options[el.selectedIndex], was = [...el.options].find(o => o.defaultSelected) || el.options[0];
       item.chosen = now ? now.text.trim().slice(0, 80) : '';
@@ -332,3 +342,18 @@ FRAME_JS = "(f) => {" + _LIB + r"""
 COVERED_JS = r"""
 (f, points) => points.map(([x, y]) => { const hit = f.ownerDocument.elementFromPoint(x, y); return !!hit && hit !== f; })
 """
+
+# The file field an element stands for: itself, a label's, one inside it, or the only one in the box around it.
+FILE_FIELD_JS = r"""(el, near) => {
+  const isFile = n => n && n.tagName === 'INPUT' && n.type === 'file';
+  if (isFile(el)) return el;
+  const label = el.closest('label');
+  if (label && isFile(label.control)) return label.control;
+  const inside = el.querySelector('input[type="file"]');
+  if (inside || !near) return inside;
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const found = n.querySelectorAll('input[type="file"]');
+    if (found.length) return found.length === 1 ? found[0] : null;
+  }
+  return null;
+}"""

@@ -85,6 +85,9 @@ def send(ctx):
     if not values["subject"]:
         return compose(ctx, "The subject is empty.", values)
     links = {key: int(values[key]) for key in ("forward_of", "reply_to") if values[key].isdigit()}  # like In-Reply-To
+    if ctx.request.files.get("file"):
+        name, data = ctx.request.files["file"]
+        links["attached"] = f"{name} ({max(1, round(len(data) / 1024))} KB)"
     ctx.insert("messages", {"folder": "sent", "from_name": "Sam Reyes", "from_addr": mail_seed.ME, "to": ", ".join(recipients),
                             "subject": values["subject"], "date": ctx.now, "read": True, "tag": "", "body": values["body"], **links})
     return Redirect("/mail/inbox", "Message sent.")

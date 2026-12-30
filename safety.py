@@ -1,7 +1,7 @@
 """Stage 9: the one Safety Policy. It reads the Snapshot (page truth), never the ModelView.
 
 check(actions, snapshot, approver) returns a Verdict:
-  deny   never run, nobody is asked: a goto to a host outside the allowlist,
+  deny   never run, nobody is asked: a goto or an upload to a host outside the allowlist,
          a search that would send the site a private value nobody gave for it
          (private_query, search_rule.py), a risky action whose commit (refund, delete, send ...) the task never
          asked for (out_of_scope: it came from page text, not the person),
@@ -21,6 +21,7 @@ import guard
 import mandate as mandates
 import scope
 import search_rule
+import uploads
 from approver import is_risky
 
 
@@ -32,10 +33,14 @@ class Verdict:
     items: tuple = ()  # mandate items a "mandated" allow spends
 
 
-def _forbidden_goto(actions) -> str | None:
+def _forbidden_host(actions, snapshot) -> str | None:
     for action in actions:
         if action.type == "goto":
             host = (urlparse(str(action.params.get("url") or "")).hostname or "").lower()
+            if host not in guard.allow_hosts():
+                return host or "no_host"
+        if action.type == "upload":  # a widget or form of another site: the file would go there
+            host = uploads.goes_to(next((el for el in snapshot.elements or [] if el.get("id") == action.params.get("id")), {}), snapshot.url)
             if host not in guard.allow_hosts():
                 return host or "no_host"
     return None
@@ -62,7 +67,7 @@ def check(actions, snapshot, approver=None, task: str = "", state=None) -> Verdi
     """state, when given, brings the confirmed mandate and what the episode typed (mandate.covers)."""
     if not actions:
         return Verdict("allow")
-    host = _forbidden_goto(actions)
+    host = _forbidden_host(actions, snapshot)
     if host:
         return Verdict("deny", f"domain:{host}", True)
     leak = search_rule.leak(actions, snapshot, task, state)

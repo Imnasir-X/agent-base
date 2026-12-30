@@ -23,7 +23,7 @@ _PATH = re.compile(rf"(?:[\w.~-]*[/\\])+[\w .-]*\.(?:{_EXT})\b|\b[a-z]:[\w .-]*\
 _EDIT = r"(?:put|write|enter|add|record|save|copy|paste|update|fill|note|insert|set)"
 _SPLIT = re.compile(rf"(?<=[.!?])\s+(?:and\s+)?then\s+|,?\s+(?:and\s+)?then\s+|\s*;\s+(?:then\s+)?|,?\s+and\s+(?={_EDIT}\b[^.]*?\.(?:{_EXT})\b)", re.I)
 _DICTATED = re.compile(r"\b(?:with|saying|says|reads|text|message|caption)\s*:", re.I)
-_SEND = re.compile(r"\b(attach|upload|send|email|e-mail|share|forward|mail)\b", re.I)
+_SEND = re.compile(r"\b(attach|upload|send|email|e-mail|share|forward|mail|apply (?:for|to|at|with))\b", re.I)
 _SOCIAL = re.compile(r"\b(post|posts|posted|posting|publish|tweet|comment|comments|caption|followers?|my page|timeline|feed)\b", re.I)
 
 

@@ -386,6 +386,8 @@ form_batch.py     one act per turn, except several fields of one form; typing in
 propose.py        asks the policy; a reply that cannot be used gets one second chance
 browser_tabs.py   follows a new tab (allowed sites only); page_actions.py: waits that wait, and hover
 once.py           an approved step that went through is remembered and not pressed again by accident
+uploads.py        the person's file into a web page: always on a card, only files that belong to the task
+downloads.py      a file a page gives, kept in the files folder when it is a known kind and really is that kind
 notes.py          what was read on earlier pages; whole_list.py + list_pages.py: "cheapest", "how many" over every page
 search_rule.py    when submitting a form only searches (no card), judged from the page
 model_spare.py    a second model on the same host when the first is busy or slow

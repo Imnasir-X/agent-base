@@ -28,6 +28,7 @@ from PIL import Image
 import areas
 import attachments
 import browser_tabs
+import downloads
 import episode as episodes
 import guard
 import mandate
@@ -67,7 +68,9 @@ FIELDS_JS = """
     label = label || f.getAttribute('aria-label') || f.name || f.placeholder || 'Field';
     const secret = typ === 'password' || f.getAttribute('data-agent-secret') === '1';
     let value = f.tagName === 'SELECT' ? (f.selectedOptions[0] ? f.selectedOptions[0].text : '')
-      : (typ === 'checkbox' || typ === 'radio') ? (f.checked ? 'yes' : 'no') : f.value;
+      : (typ === 'checkbox' || typ === 'radio') ? (f.checked ? 'yes' : 'no')
+      : typ === 'file' ? [...f.files].map(x => x.name).join(', ') : f.value;
+    if (typ === 'file' && !value) continue;  // nothing chosen: nothing to show
     out[label] = secret ? (value ? '••••••' : '') : String(value).slice(0, 200);
   }
   return out;
@@ -79,6 +82,14 @@ FIELD_NAME_JS = """
   const l = el.id && el.getRootNode().querySelector('label[for="' + CSS.escape(el.id) + '"]');
   return [(l ? l.innerText.trim() : '') || el.getAttribute('aria-label') || el.name || el.placeholder || 'Field',
           el.type === 'password' || el.getAttribute('data-agent-secret') === '1'];
+}
+"""
+
+GOES_TO_JS = """
+(el) => {
+  const form = el.form || el.closest('form');
+  const action = form ? Element.prototype.getAttribute.call(form, 'action') : '';
+  return new URL(action || location.href, document.baseURI).hostname;
 }
 """
 
@@ -124,9 +135,10 @@ class Translator:
         self.on_mandated = None  # social legs: count the dictated commits that went out
         self.approved = False  # the next intent is the held step now running: its status line was already sent
         self.read_only = hub.get(task_id).read_only
+        self.files = list  # the task's files now, for the size on an upload card
         self.login = ""  # the host of a login wall the vault has nothing for: the next question is a login card
 
-    def send(self, kind: str, **data) -> None:
+    def send(self, kind: str, /, **data) -> None:  # "kind" is also a field of a file
         self.hub.publish(contract.message(kind, self.task_id, **data))
 
     def labelled(self, actions: list[dict]) -> list[dict]:
@@ -209,8 +221,32 @@ class Translator:
         elif reason == "not_approved":
             self.send("status", text="Refused a risky step: a watch only reads" if self.read_only else "Skipped the step you rejected")
 
+    def _downloaded(self, data, seq) -> None:
+        self.send("file", **data["file"], made=True, downloaded=True)
+
+    def _download_refused(self, data, seq) -> None:
+        self.send("status", text=f"Did not keep {data['name']}: {data['why']}")
+
+    def _upload_card(self, action: dict, seq, url: str) -> None:
+        """Which file, how big, and where it goes: choosing it may already send it."""
+        host = (urlparse(url).hostname or "").lower()
+        with contextlib.suppress(Exception):  # a form, or a frame, of another site
+            host = locate(self.page, action["params"]["id"]).evaluate(GOES_TO_JS, timeout=1000) or host
+        rows = {}
+        for n, name in enumerate(action["params"]["files"], 1):
+            size = 0
+            with contextlib.suppress(OSError):
+                size = os.path.getsize(next(f["path"] for f in self.files() if f["name"] == name))
+            rows["File" if n == 1 else f"File {n}"] = f"{name} ({max(1, round(size / 1024))} KB)"
+        self.pending.update(kind="approval", id=f"a{seq}")
+        self.advice = None
+        self.send("approval", id=f"a{seq}", action="Upload " + ", ".join(action["params"]["files"]),
+                  fields={**rows, "Goes to": host}, url=url)
+
     def _approval_requested(self, data, seq) -> None:
         actions = steps(data.get("actions") or [])
+        if actions and actions[0].get("type") == "upload":
+            return self._upload_card(actions[0], seq, data.get("url", ""))
         target = next(((a.get("params") or {}).get("id") for a in actions if (a.get("params") or {}).get("id")), None)
         fields = {}
         if target is not None:
@@ -414,9 +450,13 @@ class RealRunner:
         stand_in = SimpleNamespace(stop_requested=False)
         with self.lock:  # a stand-in episode, so Stop works while the mandate card waits and between legs
             self.active = {"task_id": record.id, "episode": stand_in, "pending": pending, "inbox": inbox}
-        given = attachments.for_model(paths)  # pictures and document excerpts, for every browser leg's model
         if paths:
             self.hub.publish(contract.message("status", record.id, text="Got what you attached: " + ", ".join(p.name for p in paths)))
+        words = " ; ".join(leg.task for leg in legs if leg.specialist != "office") if not record.read_only else ""
+        named = [p for p in downloads.named(self.files_dir, words) if p not in paths]  # "send cv.pdf to ...": no need to attach it
+        if named:
+            self.hub.publish(contract.message("status", record.id, text="From your files folder: " + ", ".join(p.name for p in named)))
+        given = attachments.for_model([*paths, *named][:attachments.MAX_FILES])  # for every browser leg's model
         owner = areas.load(Path(self.data_dir) / "areas.json")  # read once per task, like Settings
         draft = any(area["dial"] == "draft" for area in areas.named(owner, record.task, start))
         items = self._mandate(record, pending, inbox, draft)
@@ -444,6 +484,8 @@ class RealRunner:
                                           final, stand_in, leg.specialist, owner, given)
                 if result is None:  # the leg ended the task: its error, stop or done was sent
                     return
+                if leg.specialist == "office" and (self.files_dir / result["where"]).is_file():  # the next leg may send it
+                    given = [*[f for f in given if f["name"] != result["where"]], *attachments.for_model([self.files_dir / result["where"]])]
                 note = Note(leg.specialist, found=result.get("answer", ""), where=result.get("where", ""),
                             done=result.get("done", ""), checked=result.get("checked"))
         finally:
@@ -452,7 +494,7 @@ class RealRunner:
 
     def _open(self, context, record, start: str):
         host = (urlparse(start).hostname or "").lower()
-        page = browser_tabs.Tabs(context.new_page())
+        page = browser_tabs.Tabs(context.new_page(), None if record.read_only else self.files_dir)  # a watch keeps nothing
         self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
         for site in self.sites:
             site.prepare(page, record)
@@ -475,6 +517,7 @@ class RealRunner:
         steps = int(os.environ.get("HARNESS_TASK_STEPS", "20"))
         episode = episodes.start(TaskState.new(task, "server"), Settings.from_env(steps), log, mandate=items,
                                  rules=areas.brief(areas.named(owner, task, page.url)), attachments=list(given))
+        translator.files = lambda: episode.state.attachments
         with self.lock:
             self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
         if specialist == "social":

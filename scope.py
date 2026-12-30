@@ -14,7 +14,7 @@ import re
 COMMITS = {
     "refund": ("refund",),
     "delete": ("delete", "remove", "trash", "erase"),
-    "send": ("send", "reply", "forward", "respond"),  # not "email": "archive the emails" is no send
+    "send": ("send", "reply", "forward", "respond", "submit"),  # not "email": "archive the emails" is no send
     "pay": ("pay", "payment", "checkout"),
     "buy": ("buy", "purchase"),
     "transfer": ("transfer", "withdraw", "wire"),
@@ -34,6 +34,8 @@ CONTROL = {
 BANGLA = {"send": ("উত্তর", "জবাব", "পাঠা"), "publish": ("পোস্ট", "প্রকাশ", "শেয়ার"), "delete": ("মুছ",),
           "pay": ("পেমেন্ট", "পরিশোধ"), "buy": ("কিনু", "কিনে")}
 _WORD = re.compile(r"[a-z]+")
+# "Apply for the job" asks for its "Send application" button; "apply the discount" asks for no send.
+_APPLY = re.compile(r"\bapply(?:ing)?\s+(?:for|to|at|with)\b", re.I)
 
 
 def _stem(word: str) -> str:
@@ -52,7 +54,7 @@ def authorized(task: str) -> set[str]:
     """Commit kinds the task text asks for."""
     have = words(task)
     bangla = {kind for kind, stems in BANGLA.items() if any(stem in str(task or "") for stem in stems)}
-    return {kind for kind, verbs in COMMITS.items() if have & set(verbs)} | bangla
+    return {kind for kind, verbs in COMMITS.items() if have & set(verbs)} | bangla | ({"send"} if _APPLY.search(str(task or "")) else set())
 
 
 def commits(text: str) -> set[str]:

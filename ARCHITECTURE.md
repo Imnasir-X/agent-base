@@ -81,6 +81,8 @@ Around the loop:
 | `user_answer` | `human` | the answer joins the ask_user action |
 | `handoff` | runtime, before the policy (`handoff_rules`) | the page needs the person (CAPTCHA, or a login with no stored secret): the question goes out like an ask_user, and the reply is kept in `handoffs` |
 | `targets`, `recovery`, `verify`, `progress` | runtime, hooks | audit only (read by failure analysis and UIs) |
+| `attachments` | `episode.start`, `downloads.collect` | the task's files: what the model reads and may upload |
+| `downloaded`, `download_refused` | `downloads.collect` | audit; the server turns them into the app's file card or a status line |
 | `outcome` | runtime | results → completed / failures, `step + 1` (not for a guard stop), held turns set `pending_approval` |
 | `replan` | runtime (no-plan rule) | forget an unproven `done`, once |
 | `plan` | `planner.start` / `planner.revise` | a plan version; the first unfinished step becomes active |
@@ -182,6 +184,20 @@ in a query are still refused, and everything that pays, sends or deletes still a
 A risky step that ran is written to the log as `committed` (button, page, worklist item). The policy reads that list every
 turn, and the first try to press the same button on the same page for the same item is refused (`already_done`). A second
 try goes through safety again, since a page may have turned the form down or the task may ask for two.
+
+### Files in the browser (`uploads.py`, `downloads.py`)
+
+- `upload {"id", "files": [names]}`. Names only: the path is added by `uploads.ready()` just before the step runs, so a
+  model or a page can never point at another file. Allowed are the task's files: attached, named in full in the task and
+  in the files folder, made by an earlier office leg, or downloaded in this task.
+- Always on a card with the file and the host it goes to, because many sites send a file the moment it is chosen. No
+  mandate and no area dial covers it. A wrong file, a wrong kind or several files for a single field are refused before
+  anyone is asked; a form or frame of a site outside the allowlist is denied.
+- The element may be the file field, its label, a drop box, or a button that opens the computer's file window. Tabs listens
+  for that window, so it never opens on the person's screen. `file` in the element list says what the field takes and has.
+- A chosen but unsent file holds back `done` (`done_gate.unsaved`); the same file on the same page is questioned once (`once.py`).
+- A download that a step started is kept if `attachments.py` takes its kind and its bytes match its name; anything else is
+  cancelled. At most 10 per task, 25 MB and 60 s each. A watch keeps none. Its text is data, like page text.
 
 ### Notes, whole lists and loops (`notes.py`, `whole_list.py`, `list_pages.py`, `guard.py`)
 

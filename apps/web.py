@@ -27,6 +27,8 @@ import re
 import secrets
 import threading
 from dataclasses import dataclass, field
+from email.parser import BytesParser
+from email.policy import HTTP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
@@ -43,6 +45,7 @@ class Request:
     form: dict
     actor: str = "user"
     headers: dict = field(default_factory=dict)  # names in lower case
+    files: dict = field(default_factory=dict)  # field name -> (file name, bytes), from a multipart form
     json: object = None  # the parsed body of an application/json POST; None if absent or not JSON
 
 
@@ -64,6 +67,14 @@ class Json:
     """A handler's answer for an API route: sent as application/json, never rendered."""
     data: object
     status: int = 200
+
+
+@dataclass
+class Download:
+    """A handler's answer that the browser saves as a file."""
+    name: str
+    body: bytes
+    kind: str = "text/csv"
 
 
 class Store:
@@ -228,6 +239,8 @@ class AppServer:
             if isinstance(result, Json):
                 body = json.dumps(result.data, ensure_ascii=False).encode("utf-8")
                 return result.status, {"Content-Type": "application/json"}, body
+            if isinstance(result, Download):
+                return 200, {"Content-Type": result.kind, "Content-Disposition": f'attachment; filename="{result.name}"'}, result.body
             flash = self.store.flash.pop(app.name, "")
         body = app.views.render(result.name, result.data, flash=flash, path=request.path)
         return _html(result.status, body)
@@ -274,17 +287,19 @@ class _Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if self._control(method, parsed.path):
             return
-        form, payload = {}, None
+        form, payload, files = {}, None, {}
         if method == "POST":
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(length)
             if self.headers.get_content_type() == "application/json":
                 payload = _json_body(raw)
+            elif self.headers.get_content_type() == "multipart/form-data":
+                form, files = _multipart(self.headers["Content-Type"], raw)
             else:
                 form = _flat(parse_qs(raw.decode("utf-8"), keep_blank_values=True))
         actor = "agent" if self.headers.get("X-Actor", "") == "agent" else "user"  # "world" never comes over HTTP
         request = Request(method, parsed.path.rstrip("/") or "/", _flat(parse_qs(parsed.query)), form, actor,
-                          {key.lower(): value for key, value in self.headers.items()}, payload)
+                          {key.lower(): value for key, value in self.headers.items()}, files, payload)
         self._send(*self.server_ref.handle(request))
 
     def do_GET(self):
@@ -299,6 +314,17 @@ def _json_body(raw: bytes):
         return json.loads(raw.decode("utf-8"))
     except ValueError:
         return None
+
+
+def _multipart(kind: str, raw: bytes) -> tuple[dict, dict]:
+    form, files = {}, {}
+    for part in BytesParser(policy=HTTP).parsebytes(b"Content-Type: " + kind.encode() + b"\r\n\r\n" + raw).iter_parts():
+        name, data = part.get_param("name", header="content-disposition"), part.get_payload(decode=True) or b""
+        if part.get_filename():
+            files[name] = (part.get_filename(), data)
+        elif part.get_param("filename", header="content-disposition") is None:  # an empty file field sends filename=""
+            form[name] = data.decode("utf-8")
+    return form, files
 
 
 def _flat(parsed: dict) -> dict:

@@ -31,6 +31,8 @@ def _message(message):
             f"<strong>To:</strong> {esc(m['to'])}<br><strong>Date:</strong> {esc(m['date'])}<br>"
             f"<strong>Folder:</strong> {esc(NAMES[m['folder']])}</p>")
     body = f'<div class="note">{esc(m["body"])}</div>'
+    if m.get("attached"):
+        body += f"<p><strong>Attachment:</strong> {esc(m['attached'])}</p>"
     acts = [link(f"/mail/compose?reply={m['id']}", "Reply"), link(f"/mail/compose?forward={m['id']}", "Forward")]
     if m["folder"] != "archive":
         acts.append(button(f"/mail/message/{m['id']}/move", "Archive", {"to": "archive"}))
@@ -45,4 +47,5 @@ def _compose(values, error):
     err = f'<p role="alert">{esc(error)}</p>' if error else ""
     inner = field("To", "to", values.get("to", "")) + field("Subject", "subject", values.get("subject", "")) + area("Message", "body", values.get("body", ""))
     hidden = {key: values[key] for key in ("forward_of", "reply_to") if values.get(key)}
-    return "Compose", err + form("/mail/send", inner, "Send", hidden=hidden)
+    inner += field("Attach a file", "file", kind="file")
+    return "Compose", err + form("/mail/send", inner, "Send", hidden=hidden, files=True)

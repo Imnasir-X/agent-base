@@ -891,7 +891,7 @@ function givenFiles(t) {  // what the person attached, under their message
 }
 function fileCard(m) {  // a file the agent made
   return el("div", { class: "made", "data-file": m.name }, kindOf(m.name) === "image" ? thumb(m.name, "pic") : el("span", { class: "th" }, icon("file")),
-    el("div", { class: "nm" }, el("b", {}, m.name), el("span", {}, "Made for you · " + WORDS[kindOf(m.name)] + " · " + size(m.size || 0))),
+    el("div", { class: "nm" }, el("b", {}, m.name), el("span", {}, (m.downloaded ? "Downloaded · " : "Made for you · ") + WORDS[kindOf(m.name)] + " · " + size(m.size || 0))),
     el("button", { class: "open", onclick: () => openFile(m.name) }, icon("down", "s"), "Open"));
 }
 async function openFiles(note) {
@@ -925,7 +925,7 @@ function turn(t) {
       } else if (m.type === "file") nodes.push(fileCard(m));
       else if (m.type === "done") nodes.push(receipt(t, m, leg));
       else if (m.type === "error") nodes.push(el("div", { class: "bubble agent err" }, m.text,
-        m.retryable ? el("div", { class: "pills" }, el("button", { class: "pillbtn", onclick: () => startTask(t.task, t.start_url) }, "Try again")) : null));
+        m.retryable ? el("div", { class: "pills" }, el("button", { class: "pillbtn", onclick: () => startTask(t.task, t.start_url, t.files) }, "Try again")) : null));
     }
   });
   return el("section", { class: "turn", id: "t-" + t.id }, ...nodes);

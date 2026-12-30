@@ -22,6 +22,11 @@ KINDS = {".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", "
          ".json": "text", ".tex": "text"}
 VIDEO = (".mp4", ".mov", ".webm", ".avi", ".mkv", ".m4v")
 MAX_BYTES, MAX_FILES, EXCERPT, IMAGE_SIDE = 25 * 1024 * 1024, 10, 3000, 1280
+_OFFICE = "application/vnd.openxmlformats-officedocument."
+MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
+        ".pdf": "application/pdf", ".docx": _OFFICE + "wordprocessingml.document", ".xlsx": _OFFICE + "spreadsheetml.sheet",
+        ".pptx": _OFFICE + "presentationml.presentation", ".txt": "text/plain", ".md": "text/markdown", ".csv": "text/csv",
+        ".json": "application/json", ".tex": "application/x-tex"}
 _BAD = re.compile(r"[^\w .()+,-]", re.UNICODE)
 
 

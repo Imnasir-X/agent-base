@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-30 — File upload and download in the browser
+
+- **`upload`** (`uploads.py`): puts an attached file into a web page, through a file field, its label, a drop box or a
+  button that opens a file window. Always asks first, with the file, its size and the site it goes to.
+- A file named in full in the task ("send cv.pdf to ...") is taken from the files folder without attaching it. A file made
+  by the office specialist can be sent by the next leg.
+- **Downloads** (`downloads.py`): kept in the files folder, shown in the app as a card, readable by the model and ready to
+  be uploaded elsewhere. Programs, archives, videos and files that are not what their name says are not kept.
+- **"Apply for ..." and "Submit ..." now cover a Send button** (`scope.py`): "Send application" was refused as something
+  the task had not asked for.
+- Practice apps: Webmail takes an attachment, Shop exports its orders as CSV.
+- Live with Gemini, one run each: upload on a public test page (attached, and named only), a CV mailed in Webmail, and a
+  download from a public page and from Shop. All five worked. A task that said only "my CV", with nothing attached, stopped and said so.
+
 ## 2026-12-29 — Faster and steadier on real websites (measured with Gemini Flash-Lite)
 
 Six live look-up tasks (`tasks_dictated.json`) all failed before and all pass now; their causes became general rules.

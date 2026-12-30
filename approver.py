@@ -70,8 +70,8 @@ def is_risky(actions, observation) -> bool:
             return True  # a raw point that grounding could not snap: target unknown
         if action.type == "key" and str(params.get("key") or "").lower() in ("enter", "return"):
             return True
-        if action.type == "approval_needed":
-            return True  # the policy itself asked for a person
+        if action.type in ("approval_needed", "upload"):
+            return True  # the policy asked for a person; or a file leaves the computer, often the moment it is chosen
         if action.type != "click_element":
             continue
         el = _el(observation, params.get("id"))

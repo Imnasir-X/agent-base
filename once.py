@@ -14,6 +14,8 @@ PRESSES = ("click_element", "key", "composite", "type")
 
 def _press(action, elements) -> str:
     """The control's own words, or "" when the action presses nothing that can be named."""
+    if action.type == "upload":
+        return scrub("upload " + ", ".join(action.params["files"]))[:120]
     if action.type not in PRESSES or (action.type == "type" and not (action.params or {}).get("submit")):
         return ""
     for step in reversed(search_rule.steps([action])):
@@ -56,7 +58,7 @@ def sent(state, url: str, button: str) -> bool:
     """True when this button was approved and pressed here and no field was changed since: a form sent by JavaScript
     keeps its text, which must not read as "you did not press Send" (done_gate.unsaved)."""
     same = [c for c in getattr(state, "commits", None) or [] if c["page"] == scrub(url) and c["press"].lower() == button.strip().lower()]
-    return bool(same) and not any(rec.get("type") in ("type", "select") for rec in state.completed[same[-1]["after"]:])
+    return bool(same) and not any(rec.get("type") in ("type", "select", "upload") for rec in state.completed[same[-1]["after"]:])
 
 
 def told(state) -> str:

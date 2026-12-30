@@ -69,9 +69,10 @@ def choose(label: str, name: str, options: list, value="", fid: str = "") -> str
     return f'<label for="{esc(fid)}">{esc(label)}</label><select id="{esc(fid)}" name="{esc(name)}">{"".join(opts)}</select>'
 
 
-def form(action: str, inner: str, submit: str, method: str = "post", hidden: dict | None = None) -> str:
+def form(action: str, inner: str, submit: str, method: str = "post", hidden: dict | None = None, files: bool = False) -> str:
     extra = "".join(f'<input type="hidden" name="{esc(k)}" value="{esc(v)}">' for k, v in (hidden or {}).items())
-    return f'<form method="{method}" action="{esc(action)}">{extra}{inner}<p><button type="submit">{esc(submit)}</button></p></form>'
+    kind = ' enctype="multipart/form-data"' if files else ""
+    return f'<form method="{method}" action="{esc(action)}"{kind}>{extra}{inner}<p><button type="submit">{esc(submit)}</button></p></form>'
 
 
 def button(action: str, text: str, hidden: dict | None = None) -> str:

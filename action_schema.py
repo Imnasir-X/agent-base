@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from actions import Action
 from page_actions import Hover, Wait
+from uploads import Upload
 
 
 class _Base(BaseModel):
@@ -91,12 +92,12 @@ class Composite(_Base):
 
 AnyAction = Annotated[
     Union[ClickElement, ClickXY, TypeText, Select, Press, Scroll, Wait, Done, Goto, Back,
-          FillSecret, ApprovalNeeded, AskUser, Composite, Hover],
+          FillSecret, ApprovalNeeded, AskUser, Composite, Hover, Upload],
     Field(discriminator="type"),
 ]
 _ADAPTER = TypeAdapter(AnyAction)
 KNOWN = {"click_element", "click_xy", "type", "select", "key", "scroll", "wait", "done",
-         "goto", "back", "fill_secret", "approval_needed", "ask_user", "composite", "hover"}
+         "goto", "back", "fill_secret", "approval_needed", "ask_user", "composite", "hover", "upload"}
 ALIASES = {"press": "key", "click": "click_element", "type_text": "type"}
 
 

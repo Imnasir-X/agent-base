@@ -4,8 +4,11 @@ Order status moves: pending -> paid | overdue, overdue -> paid, paid -> shipped,
 and paid or shipped -> refunded through a confirmation page. Every change goes
 through Ctx, so it lands in the audit log the eval checks read.
 """
+import csv
+import io
+
 from apps import shop_seed, shop_views
-from apps.web import App, Redirect, View
+from apps.web import App, Download, Redirect, View
 
 PER_PAGE = 10
 STATUSES = ("pending", "paid", "shipped", "overdue", "refunded")
@@ -52,6 +55,15 @@ def orders(ctx):
     shown = rows[(number - 1) * PER_PAGE:number * PER_PAGE]
     return View("orders", {"orders": shown, "customers": people, "status": status, "q": ctx.query.get("q", ""),
                            "page": number, "pages": pages, "total": len(rows), "statuses": STATUSES})
+
+
+def export_orders(ctx):
+    people, out = _customers(ctx), io.StringIO()
+    lines = csv.writer(out)
+    lines.writerow(["order", "date", "customer", "status", "total"])
+    for o in sorted(ctx.rows("orders"), key=lambda o: o["id"]):
+        lines.writerow([o["id"], o["date"], people[o["customer_id"]]["name"], o["status"], f"{o['total'] / 100:.2f}"])
+    return Download("orders.csv", out.getvalue().encode("utf-8"))
 
 
 def order(ctx, oid):
@@ -212,6 +224,7 @@ class Shop(App):
     routes = [
         ("GET", r"/shop", dashboard),
         ("GET", r"/shop/orders", orders),
+        ("GET", r"/shop/orders/export.csv", export_orders),
         ("GET", r"/shop/orders/(?P<oid>\d+)", order),
         ("POST", r"/shop/orders/(?P<oid>\d+)/status", set_status),
         ("GET", r"/shop/orders/(?P<oid>\d+)/refund", refund_confirm),

@@ -1,12 +1,13 @@
-"""The turn loop of the architecture (ARCHITECTURE.md). No Playwright or model imports. One turn, stage by stage:
+"""The turn loop (ARCHITECTURE.md). No Playwright or model imports. One turn, stage by stage:
   1-2 observe -> Snapshot            3 guard, then handoff (the page needs the person), every turn
   4-5 context_builder -> ModelView   6 the policy proposes   7 validate   8 ground on the Snapshot
-  9 safety on the Snapshot: allow | ask | deny   10 execute (stop after a navigation)   11 verify   12 progress (worklist.back)
-Every stage appends events through episode.emit; the reducer is the only writer of state; the status machine decides.
+  9 safety on the Snapshot: allow | ask | deny   10 execute (stop after a navigation)   11 verify   12 progress
+Every stage appends events through episode.emit; the reducer is the only writer of state.
 """
 import time
 import uuid
 
+import downloads
 import feedback_hooks as hooks
 import form_batch
 import guard
@@ -18,6 +19,7 @@ import progress
 import propose
 import recovery
 import safety
+import uploads
 import verifier
 import worklist
 from actions import ActionResult, execute_turn
@@ -47,6 +49,7 @@ def run(episode, page, policy, approver=None, answerer=None, criteria=None) -> d
 def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
     started = time.perf_counter()
     snap = observe(page)
+    downloads.collect(episode, page)  # one that was slow to start
     turn_id = uuid.uuid4().hex[:12]
     stop = guard.blocked(episode.state, snap)
     if stop:
@@ -85,9 +88,8 @@ def _act(episode, page, snap, actions, approver, answerer, criteria):
     if any(action.type == "ask_user" for action in actions):
         return human.ask(episode, actions, snap, answerer)
     refused = [guard.refusal(action, episode.state, snap.elements) or once.again(action, episode.state, snap)
-               or form_batch.no_field(action, snap) for action in actions]
-    live = [action for action, bad in zip(actions, refused) if not bad]
-    verdict = safety.check(live, snap, approver, episode.state.task, episode.state)
+               or form_batch.no_field(action, snap) or uploads.refusal(action, snap, episode.state) for action in actions]
+    verdict = safety.check(live := [a for a, bad in zip(actions, refused) if not bad], snap, approver, episode.state.task, episode.state)
     if live:
         episode.emit("safety", decision=verdict.decision, reason=verdict.reason, risky=verdict.risky, items=list(verdict.items))
     if verdict.decision == "ask":
@@ -104,7 +106,8 @@ def _act(episode, page, snap, actions, approver, answerer, criteria):
 
 def execute(episode, page, snap, actions, refused, risky) -> list[ActionResult]:
     before_url = page.url
-    out = form_batch.run(page, actions, refused, lambda on, action: execute_turn(on, [action])[0])
+    out = form_batch.run(page, actions, refused, lambda on, action: execute_turn(on, [uploads.ready(action, episode.state)])[0])
+    out = downloads.collect(episode, page, out)
     hooks.log_targets(episode.emit, actions, snap, before_url, page.url)
     if risky and (did := once.committed(actions, out, snap, episode.state)):
         episode.emit("committed", items=did)

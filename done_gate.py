@@ -23,12 +23,12 @@ PREFIX = "done_check:"
 # ..." ask for information, and a push-back there would steer the model toward a step nobody asked for.
 _LEAD = r"^\s*(?:please\s+|now\s+|then\s+)?(?:do\s+an?\s+|issue\s+an?\s+|go\s+and\s+)?"
 _ALWAYS_RISKY = re.compile(_LEAD + r"(refund|send|reply|forward|delete|remove|pay|transfer|withdraw|post|publish|share|"
-                           r"buy|purchase|submit|schedule)\b", re.I)
+                           r"buy|purchase|submit|schedule|upload)\b", re.I)
 _DOING = re.compile(_LEAD + r"(mark|archive|raise|lower|update|change|set|move|label|tag|delete|remove|refund|send|"
                     r"reply|add|apply|approve|close|cancel|ship|publish|forward)\b", re.I)
 _EVERY = re.compile(r"\b(every|all|each)\b", re.I)
 _QUESTION = re.compile(r"\?\s*$")
-ACTING = ("click_element", "click_xy", "type", "select", "key", "composite")
+ACTING = ("click_element", "click_xy", "type", "select", "key", "composite", "upload")
 _NOT_YET = re.compile(r"\bstill\s+loading\b|(?:\bnot|n['\u2019]t)\s+(?:yet\s+|been\s+|fully\s+)*(?:appeared|loaded)\b", re.I)
 _LEFT = re.compile(r"\b(I|we)\s+(have\s+not|haven't)\s[^.]{0,80}\byet\b|\b(I|we)\s+(still|also|now|next)\s+(need|have)\s+to\b|\b(I|we)('ll|\s+will)\s+(now|next|then)\b|"
                    r"\bstill\s+need(s)?\s+to\s+(be\s+)?(look|check|find|open|search|read|visit|do|go)", re.I)
@@ -117,9 +117,9 @@ UNSAVED_JS = r"""() => {
     if (!button || !(button.offsetWidth || button.offsetHeight)) continue;
     const changed = [];
     for (const el of form.querySelectorAll('input, textarea, select')) {
-      if (el.disabled || ['hidden', 'submit', 'button', 'reset', 'file'].includes(el.type)) continue;
+      if (el.disabled || ['hidden', 'submit', 'button', 'reset'].includes(el.type)) continue;
       const moved = el.tagName === 'SELECT' ? [...el.options].some(o => o.selected !== o.defaultSelected)
-        : ['checkbox', 'radio'].includes(el.type) ? el.checked !== el.defaultChecked : el.value !== el.defaultValue;
+        : el.type === 'file' ? el.files.length > 0 : ['checkbox', 'radio'].includes(el.type) ? el.checked !== el.defaultChecked : el.value !== el.defaultValue;
       const label = (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || el.name || 'a field';
       if (moved) changed.push(label.trim().slice(0, 40));
     }
