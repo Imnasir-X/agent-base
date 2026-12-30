@@ -185,6 +185,16 @@ A risky step that ran is written to the log as `committed` (button, page, workli
 turn, and the first try to press the same button on the same page for the same item is refused (`already_done`). A second
 try goes through safety again, since a page may have turned the form down or the task may ask for two.
 
+### What a press does, and whether it worked (`press_words.py`, `fresh.py`, `outcome.py`, `page_dialogs.py`)
+
+- **Before.** A press is risky by its label, by what its script sends, or by the address behind it, so a bin icon, a
+  `goto /order/7/delete` and Enter in a form all come on a card. An approval covers the page as it was shown: words, form
+  values and target. Clocks and "3 min ago" may move.
+- **After.** A step is judged by address, page, text, focus, picture and open requests, for up to 6 s while an answer is
+  on its way. A send that shows nothing is still remembered as sent, so it is not sent twice.
+- **The page's own windows.** An alert is read to the model. A confirm gets OK only when the person approved the press and
+  the question stays inside the task; else No, and the next press comes on a card that shows the question.
+
 ### Files in the browser (`uploads.py`, `downloads.py`)
 
 - `upload {"id", "files": [names]}`. Names only: the path is added by `uploads.ready()` just before the step runs, so a

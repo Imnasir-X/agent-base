@@ -104,7 +104,10 @@ class CardDesk:
                     card["status"] = "expired"
                     return {"ok": False, "reason": "it was answered in the meantime"}
             elif card["when"] and card["when"] <= self.now:
-                card["when"] = sources.next_slot(int(card["when"][11:13]), self.now, self.reader.posts())
+                later = sources.next_slot(int(card["when"][11:13]), self.now, self.reader.posts())
+                if not later:  # an empty time would publish at the next tap
+                    return {"ok": False, "reason": "that time has passed and every day this week has a post: pick a time"}
+                card["when"] = later
                 return {"ok": False, "reason": f"that time has passed; it now says {card['when']}: accept again"}
         except ConnectorError as error:
             return {"ok": False, "reason": str(error)}

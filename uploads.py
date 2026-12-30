@@ -13,7 +13,9 @@ from urllib.parse import urlparse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 import attachments
+import press_words
 from actions import Action, ActionResult, locate, register_action
+from approver import is_risky
 from page_actions import settle
 from perception_js import FILE_FIELD_JS
 
@@ -82,6 +84,8 @@ def refusal(action: Action, snapshot, state) -> str:
         return f"not_attached: {stranger[:80]!r} is not a file of this task. You can upload only: {list(given)}."
     if gone := next((name for name in names if not Path(given[name]["path"]).is_file()), ""):
         return f"file_gone: {gone!r} is not in the files folder any more. Finish with done and say so."
+    if not field and not press_words.picks_file(el) and is_risky([Action("click_element", {"id": el["id"]})], snapshot):
+        return f"not_a_file_field: {str(el.get('text') or '')[:40]!r} does something else. Find the file field or the attach button."
     if field and len(names) > 1 and not field["multiple"]:
         return "one_file_only: this field takes one file. Upload one."
     if wrong := next((name for name in names if not _takes(field.get("accept") or "", name)), ""):
@@ -91,8 +95,7 @@ def refusal(action: Action, snapshot, state) -> str:
 
 def needs(given) -> str:
     if not given:
-        return ("needs_file: this asks for a file and none is attached to the task. Finish with done and tell the person which "
-                "file to attach.")
+        return "needs_file: this asks for a file and none is attached. Finish with done and tell the person which file to attach."
     return f"needs_file: this opens a file window. Return upload with this id and files, one or more of {list(given)}."
 
 

@@ -17,6 +17,7 @@ import re
 from dataclasses import dataclass, field
 
 import config
+from logger import hide_secrets
 
 TEXT_BUDGET = 6000
 SUMMARY_BUDGET = 4000
@@ -54,9 +55,9 @@ def build(snapshot, state, settings) -> ModelView:
     som = snapshot.som_screenshot_path
     if dropped and snapshot.raw_screenshot_path:
         som = _redraw(snapshot, elements)
-    return ModelView(snapshot.raw_screenshot_path, som, elements, snapshot.url, snapshot.title,
-                     snapshot.dom_hash, hints, dropped, (getattr(snapshot, "text", "") or "")[:TEXT_BUDGET],
-                     dict(getattr(snapshot, "state", None) or {}), (getattr(snapshot, "summary", "") or "")[:SUMMARY_BUDGET])
+    return ModelView(snapshot.raw_screenshot_path, som, hide_secrets(elements), snapshot.url, snapshot.title,
+                     snapshot.dom_hash, hints, dropped, hide_secrets(getattr(snapshot, "text", "") or "")[:TEXT_BUDGET],
+                     dict(getattr(snapshot, "state", None) or {}), hide_secrets(getattr(snapshot, "summary", "") or "")[:SUMMARY_BUDGET])
 
 
 def _budget(elements: list[dict], task: str, limit: int) -> list[dict]:

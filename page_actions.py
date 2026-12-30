@@ -73,6 +73,9 @@ class Hover(BaseModel):
         return self
 
 
+LATE_MS = 12000
+
+
 def busy(page) -> bool:
     """True while a frame a person can see shows that it is loading."""
     with suppress(Exception):
@@ -105,6 +108,14 @@ def _pause(page, ms: int) -> None:
 def _wait(page, params) -> ActionResult:
     params = in_millis(params)
     kind, ms = params.get("kind"), int(params.get("milliseconds") or 0)
+    if kind == "content":  # asked for by the harness (propose.patient): a page that fills itself late
+        had = len(page.inner_text("body"))
+        for _ in range(LATE_MS // POLL_MS):
+            page.wait_for_timeout(POLL_MS)
+            if len(page.inner_text("body")) > had + 40:
+                page.wait_for_timeout(300)
+                return ActionResult(True, "more_loaded: the page has shown more now. Look again.")
+        return ActionResult(True, "nothing_more: the page showed nothing more in 12 seconds")
     if kind == "network_idle":
         page.wait_for_load_state("networkidle", timeout=5000)
     elif kind == "text":
@@ -115,8 +126,7 @@ def _wait(page, params) -> ActionResult:
 
 
 def _seen(page) -> tuple:
-    text = page.evaluate("() => document.body ? document.body.innerText : ''")
-    return dom_hash(page), text, page.screenshot(type="png")
+    return dom_hash(page), page.evaluate("() => document.body ? document.body.innerText : ''"), page.screenshot(type="png")
 
 
 def _hover(page, params) -> ActionResult:

@@ -2,18 +2,19 @@
   1-2 observe -> Snapshot            3 guard, then handoff (the page needs the person), every turn
   4-5 context_builder -> ModelView   6 the policy proposes   7 validate   8 ground on the Snapshot
   9 safety on the Snapshot: allow | ask | deny   10 execute (stop after a navigation)   11 verify   12 progress
-Every stage appends events through episode.emit; the reducer is the only writer of state.
-"""
+Every stage appends events through episode.emit; the reducer is the only writer of state."""
 import time
 import uuid
 
 import downloads
 import feedback_hooks as hooks
 import form_batch
+import fresh
 import guard
 import handoff_rules
 import human
 import once
+import page_dialogs
 import planner
 import progress
 import propose
@@ -36,8 +37,7 @@ def run(episode, page, policy, approver=None, answerer=None, criteria=None) -> d
     if episode.status == CREATED:
         episode.move(RUNNING, settings=episode.settings.as_dict())
     while episode.status == RUNNING:
-        stop = "user_stop" if episode.stop_requested else "budget_exhausted" if episode.state.step >= episode.settings.budget() else None
-        if stop:
+        if stop := "user_stop" if episode.stop_requested else "budget_exhausted" if episode.state.step >= episode.settings.budget() else None:
             episode.move(STOPPED, stop)
             break
         turn(episode, page, policy, approver, answerer, criteria, tally)
@@ -48,11 +48,10 @@ def run(episode, page, policy, approver=None, answerer=None, criteria=None) -> d
 
 def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
     started = time.perf_counter()
-    snap = observe(page)
+    page_dialogs.flag(snap := observe(page), episode.state)
     downloads.collect(episode, page)  # one that was slow to start
     turn_id = uuid.uuid4().hex[:12]
-    stop = guard.blocked(episode.state, snap)
-    if stop:
+    if stop := guard.blocked(episode.state, snap):
         record_intent(episode, turn_id, snap, [], None)
         record_outcome(episode, turn_id, [], started, 0, stop, None, None)
         episode.move(STOPPED, stop)
@@ -73,8 +72,7 @@ def turn(episode, page, policy, approver, answerer, criteria, tally) -> None:
     try:
         if not error:
             results, error, goal = _act(episode, page, snap, actions, approver, answerer, criteria)
-    except Exception as exc:
-        error = scrub(str(exc))
+    except Exception as exc: error = scrub(str(exc))  # noqa: E701
     latency = record_outcome(episode, turn_id, results, started, len(actions), error, getattr(policy, "last_usage", None), goal)
     tally["turns"] += 1
     tally["latency_ms"] += latency
@@ -106,7 +104,9 @@ def _act(episode, page, snap, actions, approver, answerer, criteria):
 
 def execute(episode, page, snap, actions, refused, risky) -> list[ActionResult]:
     before_url = page.url
-    out = form_batch.run(page, actions, refused, lambda on, action: execute_turn(on, [uploads.ready(action, episode.state)])[0])
+    page_dialogs.arm(page, episode.state.task if risky else None)
+    out = form_batch.run(page, actions, refused, lambda on, action: fresh.refused(on, action, snap, risky)
+                         or execute_turn(on, [uploads.ready(action, episode.state)])[0])
     out = downloads.collect(episode, page, out)
     hooks.log_targets(episode.emit, actions, snap, before_url, page.url)
     if risky and (did := once.committed(actions, out, snap, episode.state)):

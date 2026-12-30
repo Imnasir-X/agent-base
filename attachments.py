@@ -13,6 +13,7 @@ import base64
 import io
 import json
 import re
+import unicodedata
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -27,13 +28,32 @@ MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp
         ".pdf": "application/pdf", ".docx": _OFFICE + "wordprocessingml.document", ".xlsx": _OFFICE + "spreadsheetml.sheet",
         ".pptx": _OFFICE + "presentationml.presentation", ".txt": "text/plain", ".md": "text/markdown", ".csv": "text/csv",
         ".json": "application/json", ".tex": "application/x-tex"}
-_BAD = re.compile(r"[^\w .()+,-]", re.UNICODE)
+_JOINERS = "\u200c\u200d"  # Bangla and other scripts write some letters with them
+
+
+def _plain(name: str) -> str:
+    """Letters of any script (with their vowel signs), digits and a few marks; the rest becomes "_"."""
+    return "".join(c if c.isalnum() or c in " .()+,-_" + _JOINERS or unicodedata.category(c)[0] == "M" else "_"
+                   for c in unicodedata.normalize("NFC", name))
+
+
+def text_of(data: bytes) -> str | None:
+    """A text file's words, whatever Windows program wrote it (Notepad, Excel), or None when it is no text."""
+    kinds = ("utf-16",) if data[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp1252")
+    for kind in kinds:
+        try:
+            text = data.decode(kind)
+        except UnicodeDecodeError:
+            continue
+        odd = re.search(r"[\x00-\x08\x0e-\x1a\x1c-\x1f]", text) or (kind == "utf-16" and all(c > "\u0e00" for c in text))
+        return None if odd else text
+    return None
 
 
 def safe_name(name: str) -> str:
     """A plain file name, or ValueError with a reason the app can show."""
     base = re.sub(r"\s+", " ", Path(str(name or "").replace("\\", "/")).name).strip()
-    base = _BAD.sub("_", base).strip(". ")
+    base = _plain(base).strip(". ")
     suffix = Path(base).suffix.lower()
     if suffix in VIDEO:
         raise ValueError("Videos aren't supported yet: the agent can't watch them.")
@@ -62,11 +82,7 @@ def _really(kind: str, data: bytes) -> bool:
                 return "[Content_Types].xml" in archive.namelist()
         except zipfile.BadZipFile:
             return False
-    try:
-        data.decode("utf-8")
-        return b"\x00" not in data
-    except UnicodeDecodeError:
-        return False
+    return text_of(data) is not None
 
 
 def kind_of(name: str) -> str:
@@ -81,6 +97,8 @@ def store(folder, name: str, data: bytes) -> dict:
         raise ValueError(f"Files can be up to {MAX_BYTES // (1024 * 1024)} MB.")
     if not _really(kind_of(name), data):
         raise ValueError(f"{name} doesn't look like a real {Path(name).suffix} file.")
+    if name.endswith((".md", ".tex")):  # the ones the agent edits: one spelling
+        data = text_of(data).encode("utf-8")
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     stem, suffix, n = Path(name).stem, Path(name).suffix, 1
@@ -140,7 +158,7 @@ def _excerpt(path: Path) -> str:
     kind = kind_of(path.name)
     try:
         if kind == "text":
-            text = path.read_text(encoding="utf-8", errors="replace")
+            text = text_of(path.read_bytes()) or ""
             if path.suffix.lower() == ".json":
                 text = json.dumps(json.loads(text), ensure_ascii=False, indent=1)
         elif kind == "pdf":
@@ -164,10 +182,13 @@ def for_model(paths) -> list[dict]:
 
 def picture(path, side: int = IMAGE_SIDE) -> str:
     """An attached picture as base64 JPEG, at most `side` pixels on its long edge, for a model."""
-    from PIL import Image
+    from PIL import Image, ImageOps
     with Image.open(path) as image:
-        image = image.convert("RGB")
+        image = ImageOps.exif_transpose(image).convert("RGBA")  # a phone keeps the turn beside the picture
         image.thumbnail((side, side))
+        paper = Image.new("RGB", image.size, "white")  # black on see-through would be black on black
+        paper.paste(image, mask=image.getchannel("A"))
+        image = paper
         out = io.BytesIO()
         image.save(out, "JPEG", quality=82)
     return base64.b64encode(out.getvalue()).decode()

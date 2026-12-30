@@ -2,6 +2,7 @@
 import copy
 
 from office.files import tool
+from office.replace import replaced
 
 
 def find_paragraph(doc, match):
@@ -17,15 +18,24 @@ def find_paragraph(doc, match):
 
 
 def all_paragraphs(doc):
-    """Body, table cell, header and footer paragraphs."""
-    yield from doc.paragraphs
-    for table in doc.tables:
+    """Body, table cell, header and footer paragraphs, each once: a merged cell is listed for every column it spans, and
+    a section without its own header shows the one before."""
+    parts = [doc, *(part for s in doc.sections for part in (s.header, s.footer, s.first_page_header, s.first_page_footer)
+                    if not part.is_linked_to_previous)]
+    seen = []
+    for part in parts:
+        for paragraph in (*part.paragraphs, *_in_tables(part.tables)):
+            if not any(paragraph._p is p for p in seen[-400:]):
+                seen.append(paragraph._p)
+                yield paragraph
+
+
+def _in_tables(tables):
+    for table in tables:
         for row in table.rows:
             for cell in row.cells:
                 yield from cell.paragraphs
-    for section in doc.sections:
-        yield from section.header.paragraphs
-        yield from section.footer.paragraphs
+                yield from _in_tables(cell.tables)
 
 
 def _clear_formatting(paragraph) -> None:
@@ -63,32 +73,10 @@ def insert_paragraph(doc, text: str, after=None, before=None, style: str | None 
     return {"changed": "paragraph added", "text": text[:60], "style": style or "Normal"}
 
 
-def _replace_in(paragraph, old: str, new: str) -> int:
-    """Replace in a paragraph, across runs, keeping the formatting of the run where each match starts."""
-    count, start = 0, 0
-    while True:
-        runs = paragraph.runs
-        text = "".join(run.text for run in runs)
-        at = text.find(old, start)
-        if at < 0:
-            return count
-        end, position = at + len(old), 0
-        for run in runs:
-            value = run.text
-            low, high = position, position + len(value)
-            position = high
-            if high <= at or low >= end:
-                continue
-            head = value[:at - low] + new if low <= at else ""
-            run.text = head + (value[end - low:] if high > end else "")
-        count, start = count + 1, at + len(new)
-
-
 @tool("docx")
 def replace_text(doc, old: str, new: str) -> dict:
-    if not old:
-        raise ValueError("nothing to replace")
-    return {"changed": "text replaced", "count": sum(_replace_in(p, old, new) for p in all_paragraphs(doc))}
+    """Everywhere in the document, as a whole word or number ("500" leaves "5000" alone)."""
+    return replaced(list(all_paragraphs(doc)), old, new)
 
 
 @tool("docx")

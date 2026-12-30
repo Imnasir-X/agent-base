@@ -1,10 +1,10 @@
-"""Hard stops before a run touches a real site.
-
-A step ceiling, a repeat-failure stop, a domain allowlist. The loop calls blocked() after observe, before the action runs.
-"""
+"""Hard stops before a run touches a real site: a step ceiling, a repeat-failure stop, a domain allowlist. The loop calls
+blocked() after observe, before the action runs."""
 import json
 import os
 from urllib.parse import urlparse
+
+import press_words
 
 
 def ceiling() -> int:
@@ -18,7 +18,7 @@ def allow_hosts() -> set[str]:
 
 def _same(rec: dict) -> tuple:
     params = rec.get("params") or {}
-    return (rec.get("type"), str(params.get("id")), rec.get("reason"))
+    return (rec.get("type"), str(params.get("id")), rec.get("reason"), rec.get("at"))
 
 
 QUIET = ("wait", "scroll", "ask_user")  # a success of these is not a way out of a loop
@@ -48,8 +48,6 @@ def act(rec: dict) -> tuple:
 
 def _failed(state) -> list[dict]:
     return [rec for rec in state.failures or [] if rec.get("reason") != "stale_after_navigation"]
-
-
 def _no_way_out_since(state, rec: dict) -> bool:
     return all(done.get("type") in QUIET for done in (state.completed or [])[rec.get("after", 0):])
 
@@ -86,8 +84,6 @@ def looping(urls: list[str]) -> str | None:
         if len(last) == 6 and len(set(last)) == period and all(last[i] == last[i - period] for i in range(period, 6)):
             return ", ".join(last[:period])
     return None
-
-
 LOOP = ("You are going round in circles between the same pages ({pages}). Stop paging back and forth: use the search "
         "box or a filter, or open a different page.")
 
@@ -132,9 +128,13 @@ def refusal(action, state, elements=()) -> str:
     if action.type != "type" or len(pages) < 2 or pages[0] != pages[1]:
         return ""
     for last in _last_fill(state.completed):
-        if last.get("type") == "type" and str((last.get("params") or {}).get("id")) == str(params.get("id")):
-            return (f"already_typed: the last turn typed {str(last['params'].get('text', ''))[:60]!r} into this field; "
-                    "it now shows your own value, not the original. Do not type it again: save or submit.")
+        old = last.get("params") or {}
+        now = next((el.get("value") for el in elements if str(el.get("id")) == str(params.get("id"))), None)
+        if old.get("submit") or (now is not None and now != str(old.get("text", ""))):
+            continue  # it was sent (another search), or the field gave its text away (a tag): this is new text
+        if last.get("type") == "type" and str(old.get("id")) == str(params.get("id")):
+            return (f"already_typed: the last turn typed {str(old.get('text', ''))[:60]!r} into this field; "
+                    f"it now shows your own value, not the original. Do not type it again: {press_words.save_hint(params.get('id'), elements)}.")
     return ""
 
 

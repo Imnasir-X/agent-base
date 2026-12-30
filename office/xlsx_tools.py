@@ -16,9 +16,15 @@ def cells_of(sheet, ref: str) -> list:
     return [sheet.cell(row, col) for row in range(low_row, high_row + 1) for col in range(low_col, high_col + 1)]
 
 
+def _cell(sheet, name: str):
+    """The cell, or the first one of the merged block it lies in: only that one holds a value."""
+    block = next((r for r in sheet.merged_cells.ranges if name.upper() in r), None)
+    return sheet.cell(block.min_row, block.min_col) if block else sheet[name]
+
+
 @tool("xlsx")
 def set_value(book, sheet: str, cell: str, value) -> dict:
-    target = book[sheet][cell]
+    target = _cell(book[sheet], cell)
     before = target.value
     target.value = value
     if isinstance(value, str):
@@ -31,7 +37,7 @@ def set_formula(book, sheet: str, cell: str, formula: str) -> dict:
     formula = formula if formula.startswith("=") else "=" + formula
     if _UNSAFE.search(formula):
         raise ValueError(f"refused: formula reaches outside the workbook: {formula}")
-    target = book[sheet][cell]
+    target = _cell(book[sheet], cell)
     before = target.value
     target.value = formula
     return {"changed": "formula", "sheet": sheet, "cell": cell, "from": before, "to": formula}

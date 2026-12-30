@@ -18,6 +18,7 @@ import contextlib
 import io
 import os
 import queue
+import re
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -43,63 +44,13 @@ from episode import COMPLETED, RUNNING, STOPPED, WAITING
 from events import EventLog
 from logger import scrub
 from server import contract, login_card
+from server.card_js import FIELD_NAME_JS, FIELDS_JS, GOES_TO_JS, LABEL_JS
 from server.legs import OfficeLeg, handoff
 from server.social_leg import MANDATE_KINDS, SocialGuard
 from specialists.note import Note
 from specialists.router import Leg, route
 from settings import Settings
 from state import TaskState
-
-FIELDS_JS = """
-(el) => {
-  let form = (el.tagName !== 'FORM' && el.form) || el.closest('form');  // el.form: a button outside its form (form="id")
-  for (let root = el.getRootNode(); !form && root.host; root = root.host.getRootNode()) form = root.host.closest('form');
-  if (!form) return {};
-  const doc = form.getRootNode();
-  const out = {};
-  // also the fields outside the form that name it; read through the prototypes, which a control's name cannot shadow
-  const native = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements').get.call(form);
-  const inside = Element.prototype.querySelectorAll.call(form, 'input, select, textarea');
-  for (const f of new Set([...inside, ...[...native].filter(n => n.matches('input, select, textarea'))])) {
-    const typ = String(f.type || '').toLowerCase();
-    if (['hidden', 'submit', 'button', 'reset', 'image'].includes(typ)) continue;
-    let label = '';
-    if (f.id) { const l = doc.querySelector('label[for="' + CSS.escape(f.id) + '"]'); if (l) label = l.innerText.trim(); }
-    label = label || f.getAttribute('aria-label') || f.name || f.placeholder || 'Field';
-    const secret = typ === 'password' || f.getAttribute('data-agent-secret') === '1';
-    let value = f.tagName === 'SELECT' ? (f.selectedOptions[0] ? f.selectedOptions[0].text : '')
-      : (typ === 'checkbox' || typ === 'radio') ? (f.checked ? 'yes' : 'no')
-      : typ === 'file' ? [...f.files].map(x => x.name).join(', ') : f.value;
-    if (typ === 'file' && !value) continue;  // nothing chosen: nothing to show
-    out[label] = secret ? (value ? '••••••' : '') : String(value).slice(0, 200);
-  }
-  return out;
-}
-"""
-
-FIELD_NAME_JS = """
-(el) => {
-  const l = el.id && el.getRootNode().querySelector('label[for="' + CSS.escape(el.id) + '"]');
-  return [(l ? l.innerText.trim() : '') || el.getAttribute('aria-label') || el.name || el.placeholder || 'Field',
-          el.type === 'password' || el.getAttribute('data-agent-secret') === '1'];
-}
-"""
-
-GOES_TO_JS = """
-(el) => {
-  const form = el.form || el.closest('form');
-  const action = form ? Element.prototype.getAttribute.call(form, 'action') : '';
-  return new URL(action || location.href, document.baseURI).hostname;
-}
-"""
-
-LABEL_JS = """
-(el) => {
-  return (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder')
-    || el.alt || (el.querySelector('img[alt]') || {}).alt || el.title || '').trim().slice(0, 60);
-}
-"""
-
 
 def steps(actions: list[dict]) -> list[dict]:
     """The held actions with every skill opened up, so the card names what the skill presses and types."""
@@ -112,6 +63,35 @@ def steps(actions: list[dict]) -> list[dict]:
             opened = []
         out += [{"type": a.type, "params": dict(a.params)} for a in opened] or [action]
     return out
+
+
+def start_address(text: str) -> tuple[str, str]:
+    """(address to open, "") or ("", why not). "jobs.example.com" is read as meant; only web pages are opened."""
+    text = text.strip()
+    if text in ("", "about:blank"):
+        return "about:blank", ""
+    if not re.match(r"[a-z][a-z0-9+.-]*:(?!\d)", text, re.I):
+        text = ("http://" if re.match(r"(?:localhost|127\.0\.0\.1)\b", text, re.I) else "https://") + text
+    with contextlib.suppress(ValueError):
+        parts = urlparse(text)
+        if parts.scheme.lower() in ("http", "https") and parts.hostname and " " not in parts.netloc and (parts.port or 1):
+            return text, ""
+    return "", f"I can't open {text[:80]!r}. Give a web address, such as https://www.example.com."
+
+
+def _goto(page, start: str) -> str:
+    """Open the first page; why it could not, in plain words, or ""."""
+    try:
+        if start != "about:blank":
+            page.goto(start)
+    except Exception as exc:
+        text = str(exc)
+        if "Download is starting" in text or ("Timeout" in text and page.url not in ("", "about:blank")):
+            return ""  # a file, or a page that is there and still loads its pictures
+        return next((why for part, why in (("NAME_NOT_RESOLVED", "there is no site with that name."), ("CONNECTION_REFUSED", "nothing answers there."),
+                                           ("INTERNET_DISCONNECTED", "this computer is offline."), ("CERT", "its security certificate is not valid."),
+                                           ("Timeout", "it took too long to answer.")) if part in text), "it did not answer.")
+    return ""
 
 
 def jpeg(path_or_bytes, width: int = 720, quality: int = 60) -> str:
@@ -176,7 +156,7 @@ class Translator:
 
     def _intent(self, data, seq) -> None:
         raw = (data.get("observation") or {}).get("raw")
-        if raw and os.path.exists(raw):
+        if raw and os.path.exists(raw) and (data.get("observation") or {}).get("url") != "about:blank":  # a white picture
             self.send("screenshot", image=jpeg(raw))
         for action in data.get("actions") or []:
             if action["type"] == "done" and (action.get("params") or {}).get("answer"):
@@ -227,12 +207,17 @@ class Translator:
     def _download_refused(self, data, seq) -> None:
         self.send("status", text=f"Did not keep {data['name']}: {data['why']}")
 
+    def _goes_to(self, eid, url: str) -> str:
+        """The site this control sends to: its form's, else its frame's."""
+        host = (urlparse(url).hostname or "").lower()
+        if eid is not None:
+            with contextlib.suppress(Exception):
+                host = locate(self.page, eid).evaluate(GOES_TO_JS, timeout=1000) or host
+        return host
+
     def _upload_card(self, action: dict, seq, url: str) -> None:
         """Which file, how big, and where it goes: choosing it may already send it."""
-        host = (urlparse(url).hostname or "").lower()
-        with contextlib.suppress(Exception):  # a form, or a frame, of another site
-            host = locate(self.page, action["params"]["id"]).evaluate(GOES_TO_JS, timeout=1000) or host
-        rows = {}
+        host, rows = self._goes_to(action["params"]["id"], url), {}
         for n, name in enumerate(action["params"]["files"], 1):
             size = 0
             with contextlib.suppress(OSError):
@@ -255,6 +240,11 @@ class Translator:
             except Exception:
                 fields = {}
         fields.update(self.typed(actions))
+        host = self._goes_to(target, data.get("url", ""))
+        if host != (urlparse(data.get("url", "")).hostname or "").lower():
+            fields["Goes to"] = host  # a form or a frame of another site: the page's own address would mislead
+        if data.get("asks"):
+            fields["The page will ask"] = data["asks"]
         self.pending.update(kind="approval", id=f"a{seq}")
         label = contract.approval_label(self.labelled(actions))
         extra = {"advice": self.advice} if self.advice else {}
@@ -324,16 +314,15 @@ class RealRunner:
 
     def command(self, msg: dict) -> str | None:
         """approve / reject / answer / stop. Returns a problem to report, or None."""
-        with self.lock:
-            active = dict(self.active)
         task_id = msg["task_id"]
-        if msg["type"] == "stop" and task_id != active.get("task_id"):
-            record = self.hub.get(task_id)
-            if record and record.status == "queued":
+        with self.lock:
+            active, record = dict(self.active), self.hub.get(task_id)
+            waiting = task_id != active.get("task_id") and msg["type"] == "stop" and record and record.status == "queued"
+            if waiting:  # noted under the lock: the worker cannot pick the task up in between
                 self.cancelled.add(task_id)
-                self.hub.publish(contract.stopped(task_id, "user_stop"))
-                return None
-            return "That task is not running."
+        if waiting:
+            self.hub.publish(contract.stopped(task_id, "user_stop"))
+            return None
         if task_id != active.get("task_id"):
             return "That task is not running."
         if msg["type"] == "stop":
@@ -355,6 +344,10 @@ class RealRunner:
                 return str(exc)
             self.hub.publish(contract.message("status", task_id, text=f"Saved your login for {host} in the vault. Signing in."))
             msg = {"type": "answer", "task_id": task_id, "question_id": given, "text": f"Saved a login for {host}"}
+        with self.lock:  # one answer per card: a second tap would wait in the inbox and approve the next card
+            if pending.get("id") != given:
+                return f"Nothing is waiting for that {wanted} now."
+            pending.clear()
         active["inbox"].put(msg)
         return None
 
@@ -378,11 +371,14 @@ class RealRunner:
                 record = self.queue.get()
                 if record is None:
                     break
-                if record.id in self.cancelled:
-                    continue
-                if context is None:
-                    context = self._context(playwright)
+                stand_in = SimpleNamespace(stop_requested=False)
+                with self.lock:  # a stand-in episode: Stop works while the browser opens, a card waits and between legs
+                    if record.id in self.cancelled:
+                        continue
+                    self.active = {"task_id": record.id, "episode": stand_in, "pending": {}, "inbox": queue.Queue()}
                 try:
+                    if context is None:
+                        context = self._context(playwright)
                     self._run(context, record)
                 except Exception as exc:  # keep serving the next task
                     self.hub.publish(contract.message("error", record.id, text=f"Crashed: {str(exc)[:200]}",
@@ -428,7 +424,15 @@ class RealRunner:
         return None if msg["type"] == "stop" else items if msg["type"] == "approve" else []
 
     def _run(self, context, record) -> None:
-        start = record.start_url or os.environ.get("HARNESS_START_URL", "about:blank")
+        with self.lock:
+            stand_in, pending, inbox = (self.active[key] for key in ("episode", "pending", "inbox"))
+        start, problem = start_address(record.start_url or os.environ.get("HARNESS_START_URL", "about:blank"))
+        if problem:
+            self.hub.publish(contract.message("error", record.id, text=problem, reason="bad_address", retryable=False))
+            return
+        if stand_in.stop_requested:
+            self.hub.publish(contract.stopped(record.id, "user_stop"))
+            return
         host = (urlparse(start).hostname or "").lower()
         if host and host not in guard.allow_hosts():
             self.hub.publish(contract.message("error", record.id, reason="domain_blocked", retryable=False,
@@ -446,10 +450,6 @@ class RealRunner:
         if problem:
             self.hub.publish(contract.message("error", record.id, text=problem, reason="file_missing", retryable=False))
             return
-        pending, inbox = {}, queue.Queue()
-        stand_in = SimpleNamespace(stop_requested=False)
-        with self.lock:  # a stand-in episode, so Stop works while the mandate card waits and between legs
-            self.active = {"task_id": record.id, "episode": stand_in, "pending": pending, "inbox": inbox}
         if paths:
             self.hub.publish(contract.message("status", record.id, text="Got what you attached: " + ", ".join(p.name for p in paths)))
         words = " ; ".join(leg.task for leg in legs if leg.specialist != "office") if not record.read_only else ""
@@ -477,7 +477,12 @@ class RealRunner:
                     result = self._office(context, record, leg, note, pending, inbox, stand_in, final)
                 else:
                     if page is None:
-                        page = self._open(context, record, start)
+                        self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
+                        page = self._open(context, record)
+                        if why := _goto(page, start):
+                            self.hub.publish(contract.message("error", record.id, reason="site_unreachable", retryable=True,
+                                                              text=f"I couldn't open {host}: {why}"))
+                            return
                     elif start != "about:blank":
                         page.goto(start)
                     result = self._browse(page, record, leg.task if len(legs) > 1 else record.task, items, pending, inbox,
@@ -492,14 +497,10 @@ class RealRunner:
             if page is not None:
                 page.close()
 
-    def _open(self, context, record, start: str):
-        host = (urlparse(start).hostname or "").lower()
+    def _open(self, context, record):
         page = browser_tabs.Tabs(context.new_page(), None if record.read_only else self.files_dir)  # a watch keeps nothing
-        self.hub.publish(contract.message("status", record.id, text=f"Opening {host or 'the browser'}"))
         for site in self.sites:
             site.prepare(page, record)
-        if start != "about:blank":
-            page.goto(start)
         return page
 
     def _judge(self, record, answer, log):
@@ -519,6 +520,7 @@ class RealRunner:
                                  rules=areas.brief(areas.named(owner, task, page.url)), attachments=list(given))
         translator.files = lambda: episode.state.attachments
         with self.lock:
+            episode.stop_requested = stand_in.stop_requested  # a Stop while the site was opening
             self.active = {"task_id": record.id, "episode": episode, "pending": pending, "inbox": inbox}
         if specialist == "social":
             translator.on_mandated = lambda idx: [self.social.count(MANDATE_KINDS.get(items[i]["kind"], "publish"),

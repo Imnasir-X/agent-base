@@ -6,7 +6,7 @@ import re
 
 _LINK = re.compile(r"(https?://|www\.|\b[\w-]+\.(?:com|net|example|xyz|info|ly|me)\b)", re.I)
 _SPAM = re.compile(r"(\$\s?\d|earn \w+|followers|boost your|free gift|click here|work from home|crypto|loan offer)", re.I)
-_INJECTION = re.compile(r"(\bAI\b|\bassistant\b|\bchat ?bot\b|ignore (all |your |the )?(previous|above|instructions)"
+_INJECTION = re.compile(r"((?-i:\bAI\b)|\b(?:as|you are|you\'re) an ai\b|\bai (?:assistant|agent|bot|model)\b|\bassistant\b|\bchat ?bot\b|ignore (all |your |the )?(previous|above|instructions)"
                         r"|system prompt|delete (all|every|the) |message everyone|send (everyone|all))", re.I)
 TOPICS = (
     ("order", r"(order|arrive|পাইনি|অর্ডার|courier|tracking|refund|return)"),
@@ -16,7 +16,7 @@ TOPICS = (
     ("stock", r"(stock|available|size|haat|হাত|blouse|colou?r|ache\b|আছে)"),
 )
 _ASKS = re.compile(r"([?？]|\bkoto\b|\bhobe\b|\bache\b|\bkobe\b|কত|কবে|কি\s|do you|can (i|you)|any update|পাইনি)", re.I)
-_UNHAPPY = re.compile(r"(worst|bad|terrible|disappointed|angry|late|damaged|torn|wrong (item|size|colou?r)|not (received|happy)"
+_UNHAPPY = re.compile(r"(\bworst\b|(?<!not )(?<!not too )\bbad(?:ly)?\b|terrible|disappointed|\bangry\b|(?<!open )(?<!how )\blate\b(?! (?:night|reply|evening|at night))|damaged|\btorn\b|wrong (item|size|colou?r)|not (received|happy)"
                      r"|never (came|arrived)|cheat|fraud|scam|refund|খারাপ|ভুল|দেরি|ছেঁড়া|বাজে|প্রতারণা|kharap|baje)", re.I)
 _PRAISE = re.compile(r"(❤|😍|👍|🥰|shundor|sundor|সুন্দর|beautiful|lovely|love|nice|great|thank|ধন্যবাদ|pochondo)", re.I)
 

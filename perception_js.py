@@ -1,8 +1,20 @@
 """Page scripts for perception.py: stamp the elements, hash the DOM, read page states and a summary.
 Every script walks open shadow roots. perception.py runs them once per frame."""
+import re
+
+METHODS = ("getAttribute|setAttribute|hasAttribute|removeAttribute|getAttributeNames|matches|closest|querySelectorAll|querySelector|"
+           "getElementById|getBoundingClientRect|checkVisibility|getRootNode|elementFromPoint")
+
+
+def _safe(script: str) -> str:
+    """A form's control named "matches" hides the form's own matches(), and a form named "querySelector" the document's:
+    every such call goes through the prototype, which a page's names cannot reach."""
+    return re.sub(rf"(?<![\w.])(\w+)\.({METHODS})\(", r"$own(\1).\2.call(\1, ", script)
+
 
 # Shared helpers: parents that cross shadow boundaries, a walk over every element, "can a person see it".
 _LIB = r"""
+  const $own = n => n instanceof Document ? Document.prototype : n instanceof Element ? Element.prototype : ShadowRoot.prototype;
   const up = n => n.assignedSlot || n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
   const closestUp = (n, sel) => { for (; n; n = up(n)) if (n.matches(sel)) return n; return null; };
   const within = (outer, n) => { for (; n; n = up(n)) if (n === outer) return true; return false; };
@@ -113,7 +125,10 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
     'menuitemradio', 'textbox', 'searchbox', 'slider', 'spinbutton', 'treeitem'];
   const NATIVE = 'a, button, input:not([type="hidden"]), select, textarea, summary, [contenteditable]:not([contenteditable="false"]), '
     + ROLES.map(r => '[role="' + r + '"]').join(', ');
-  const interactive = el => el.matches(NATIVE) || el.matches('[onclick]') || (el.hasAttribute('tabindex') && el.tabIndex >= 0);
+  // a column head that sorts its table: often only a script knows, and no hand cursor says so
+  const sorts = el => el.tagName === 'TH' && !el.querySelector(NATIVE) && /\S/.test(el.innerText || '')
+    && (el.hasAttribute('aria-sort') || /sort/i.test([el.className, el.title, ...Object.keys(el.dataset)].join(' ')) || /sort/i.test((el.closest('table') || el).className));
+  const interactive = el => sorts(el) || el.matches(NATIVE) || el.matches('[onclick]') || (el.hasAttribute('tabindex') && el.tabIndex >= 0);
   const usable = el => {
     const r = el.getBoundingClientRect();  // "off page" is measured in document coordinates: sr-only skip links
     return r.width >= 2 && r.height >= 2 && r.right + scrollX > 0 && r.bottom + scrollY > 0 && seen(el);
@@ -124,6 +139,8 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
     return r.width >= 2 && r.height >= 2 && r.right + scrollX > 0 && r.bottom + scrollY > 0
       && el.checkVisibility({visibilityProperty: true}) && !closestUp(el, '[inert]'); };
   const fileLabel = el => el.tagName === 'LABEL' && !!el.control && fileField(el.control) && !usable(el.control) && !overlaid(el.control);
+  const tick = c => !!c && c.tagName === 'INPUT' && ['checkbox', 'radio'].includes(c.type);
+  const tickLabel = el => el.tagName === 'LABEL' && tick(el.control) && !el.control.disabled && !usable(el.control);
   const pointer = el => getComputedStyle(el).cursor === 'pointer';
   const clickableByLook = el => pointer(el) && !(up(el) && (pointer(up(el)) || closestUp(up(el), 'a, button, summary, [onclick], [tabindex]:not([tabindex^="-"]), ' + NATIVE)))
     && !all(el.shadowRoot || el).concat(el.shadowRoot ? all(el) : []).some(interactive)
@@ -157,7 +174,7 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
   const forms = all(document).filter(n => n.tagName === 'FORM');
   for (const el of all(document)) {
     if (['HTML', 'BODY', 'IFRAME'].includes(el.tagName)) continue;
-    if (!(interactive(el) || clickableByLook(el) || fileLabel(el)) || !(usable(el) || overlaid(el))) continue;
+    if (!(interactive(el) || clickableByLook(el) || fileLabel(el) || tickLabel(el)) || !(usable(el) || overlaid(el))) continue;
     const r = el.getBoundingClientRect();
     const x = r.x + opts.dx, y = r.y + opts.dy;
     const inView = r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight
@@ -211,7 +228,7 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
     const form = (tag !== 'form' && el.form) || closestUp(el, 'form');  // el.form: a control outside its form that names it (form="id")
     const typ = attr('type').toLowerCase();
     const {search = false, ...finder} = form ? facts(form, el) : {};
-    const submit = !search && (typ === 'submit' || (!!form && ((tag === 'button' && typ !== 'button') || typ === 'image')));
+    const submit = !search && (typ === 'submit' || (tag === 'label' && !!el.control && sends(el.control)) || (!!form && ((tag === 'button' && typ !== 'button') || typ === 'image')));
     const role = (attr('role').trim().split(/\s+/)[0]) || implicit(el);
     const item = {id, tag, text: text.slice(0, 140), x: Math.round(x), y: Math.round(y),
       w: Math.round(r.width), h: Math.round(r.height), masked, submit, search,
@@ -227,6 +244,10 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
       item.value = String(el.isContentEditable && tag !== 'input' && tag !== 'textarea' ? el.innerText || '' : el.value || '').slice(0, 2000);  // what a commit would publish (mandate.py)
     // what the page holds: a field the agent changed but did not save or apply shows its saved value (done_gate.py)
     if (item.value !== undefined && tag !== 'select' && !el.isContentEditable && el.value !== el.defaultValue) item.saved = String(el.defaultValue || '').slice(0, 200);
+    // for the approver: a script that sends the form, a link that runs a script, and where a link leads
+    if (/submit\s*\(/i.test(['onclick', 'onchange', 'oninput', 'href'].map(attr).join(' ') + (form ? attrOf(form, 'onchange') || '' : ''))) item.sends = true;
+    if (tag === 'a') { const to = attr('href').trim(); if (!to || to === '#' || /^javascript:/i.test(to)) item.scripted = true;
+      else try { const u = new URL(to, document.baseURI); item.path = (u.pathname + u.search).slice(0, 200); } catch (e) {} }
     if (takes) item.file = {accept: (takes.getAttribute('accept') || '').slice(0, 300), multiple: !!takes.multiple,
       has: [...(takes.files || [])].map(f => f.name)};
     if (tag === 'select' && !masked) {
@@ -236,6 +257,7 @@ STAMP_JS = "(opts) => {" + _LIB + _FORM + r"""
     }
     if (tag === 'input' && (typ === 'checkbox' || typ === 'radio')) item.checked = !!el.checked;
     else if (['checkbox', 'radio', 'switch', 'menuitemcheckbox'].includes(role)) item.checked = attr('aria-checked') === 'true';
+    else if (tag === 'label' && tick(el.control)) item.checked = el.control.checked;
     out.push(item);
     id += 1;
   }
@@ -262,9 +284,7 @@ SECRETS_JS = "(opts) => {" + _LIB + r"""
 HASH_JS = "() => {" + _LIB + r"""
   const root = document.documentElement.cloneNode(true);
   root.querySelectorAll('*').forEach(el => {
-    [...el.attributes].forEach(attr => {
-      if (attr.name.startsWith('data-agent-')) el.removeAttribute(attr.name);
-    });
+    for (const name of el.getAttributeNames()) if (name.startsWith('data-agent-')) el.removeAttribute(name);
   });
   const els = all(document);
   const shadows = els.filter(el => el.shadowRoot).map(el => el.shadowRoot.innerHTML.replace(/ data-agent-[a-z]+="[^"]*"/g, ''));
@@ -357,3 +377,6 @@ FILE_FIELD_JS = r"""(el, near) => {
   }
   return null;
 }"""
+
+STAMP_JS, CLEAR_JS, SECRETS_JS, HASH_JS, STATE_JS, SUMMARY_JS, FRAME_JS = map(
+    _safe, (STAMP_JS, CLEAR_JS, SECRETS_JS, HASH_JS, STATE_JS, SUMMARY_JS, FRAME_JS))

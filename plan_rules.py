@@ -15,23 +15,40 @@ stay done. A rules plan cannot think of a new route; plan_model can.
 import re
 
 import plan_recipes
-from plan import Plan, PlanError, Step, plan_from
+from plan import MAX_STEPS, Plan, PlanError, Step, plan_from
 from plan_steps import commits
 
-_SPLIT = re.compile(r"\s*\bthen\b\s*|\s*,\s*(?=(?:and\s+)?(?:type|click|select|press|choose|open|submit)\b)", re.I)
+_SPLIT = re.compile(r"\s*\bthen\b\s*|\s*,?\s*(?:\u098f\u09b0\s?\u09aa\u09b0|\u09a4\u09be\u09b0\s?\u09aa\u09b0)\s*|\s*,\s*(?=(?:and\s+)?(?:type|click|select|press|choose|open|submit)\b)", re.I)
 _TYPE = re.compile(r"^type '([^']*)' into (.+?)$", re.I)
 _SELECT = re.compile(r"^(?:select|choose) '([^']*)'", re.I)
 _TAIL = re.compile(r"^(?:and\s+)?(?:submit|press enter)\.?$", re.I)
 
 
+_QUOTED = re.compile(r"(?<!\w)'(?:[^']|(?<=\w)'(?=\w))+'(?!\w)|\"[^\"]+\"|“[^”]+”|‘[^’]+’(?!\w)")
+_NOT = re.compile(r"^(?:but\s+)?(?:do not|don't|never|without)\b", re.I)
+
+
+def _split(task: str) -> list[str]:
+    """At "then" and before a verb, never inside quoted words ("Type 'milk, then eggs'")."""
+    masked, out, start = _QUOTED.sub(lambda m: "\x00" * len(m.group(0)), task), [], 0
+    for cut in _SPLIT.finditer(masked):
+        out.append(task[start:cut.start()])
+        start = cut.end()
+    return [*out, task[start:]]
+
+
 def clauses(task: str) -> list[str]:
-    parts = [part.strip(" ,.") for part in _SPLIT.split(task or "") if part and part.strip(" ,.")]
+    parts = [part.strip(" ,.") for part in _split(task or "") if part and part.strip(" ,.")]
     out: list[str] = []
     for part in parts:
-        if _TAIL.match(part) and out:
+        if _NOT.match(part) and out:
+            out[-1] = f"{out[-1]}, {part}"  # what not to do is no step of its own
+        elif _TAIL.match(part) and out:
             out[-1] = f"{out[-1]} and {part.split()[-1].lower()}"
         else:
             out.append(re.sub(r"^and\s+", "", part, flags=re.I))
+    if len(out) > 1 and _NOT.match(out[0]):
+        out[:2] = [f"{out[1]} ({out[0][0].lower() + out[0][1:]})"]
     return out or [task.strip()]
 
 
@@ -55,7 +72,12 @@ def make(task: str, url: str = "") -> Plan:
             return plan_from({"steps": steps}, "rules", 1, "first plan")
         except PlanError:  # e.g. a goal over the length limit: fall back to the wording
             pass
-    return plan_from({"steps": [step_for(goal).__dict__ for goal in clauses(task)]}, "rules", 1, "first plan")
+    goals = clauses(task)
+    if len(goals) > MAX_STEPS:  # the last step carries the rest: nothing the person asked is dropped
+        goals = [*goals[:MAX_STEPS - 1], ", then ".join(goals[MAX_STEPS - 1:])]
+    steps = [step_for(goal).__dict__ for goal in goals]
+    return plan_from({"steps": [{**s, "goal": s["goal"] if len(s["goal"]) <= 200 else s["goal"][:199].rstrip() + "…"} for s in steps]},
+                     "rules", 1, "first plan")
 
 
 def revise(state, reason: str) -> Plan:

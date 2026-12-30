@@ -342,7 +342,7 @@ agent.py          run_episode(): starts an Episode and hands it to runtime.run
 runtime.py        the turn loop: observe, guard, context, policy, validate, ground, safety, execute, verify, progress
 episode.py        episode state machine; emit() is the only way state changes
 events.py         append-only event log (raw in memory, scrubbed JSONL on disk)
-reducer.py        reduce(state, event) -> new state, pure
+reducer.py        reduce(state, event) -> new state, pure (plan events: plan_state.py)
 settings.py       run settings, read once per episode
 context_builder.py Snapshot -> ModelView (lessons filter, element budget)
 safety.py         the one Safety Policy: allow / ask / deny on the Snapshot
@@ -390,6 +390,11 @@ uploads.py        the person's file into a web page: always on a card, only file
 downloads.py      a file a page gives, kept in the files folder when it is a known kind and really is that kind
 notes.py          what was read on earlier pages; whole_list.py + list_pages.py: "cheapest", "how many" over every page
 search_rule.py    when submitting a form only searches (no card), judged from the page
+press_words.py    which presses send something: the words, the script and the address behind a control
+fresh.py          an approval covers one page as it was shown; a clock may move, a price may not
+outcome.py        did the step work? It waits for a slow answer before it says "nothing changed"
+page_moves.py     select, scroll and keys, with reasons a model can act on
+page_dialogs.py   alert, confirm and prompt windows: read to the model; "Delete this?" needs the person's yes
 model_spare.py    a second model on the same host when the first is busy or slow
 speed.py          where the seconds of a turn go: python speed.py --task shop_new_product --by-task
 skill_params.py   typed skill params and the load-time library checks
@@ -413,7 +418,8 @@ server/           the phone app's server: app.py (FastAPI, WebSocket, auth), hub
                   feed.py (proactive suggestion cards over Sam's world), ws.py (WebSocket command routing),
                   legs.py (the office leg, handoff messages), handoff_demo.py (a checked handoff preset),
                   static/app.html (the app in a browser)
-specialists/      router.py (a task -> legs, one specialist each), note.py (what one leg hands the next, as data)
+dictation.py      what the person dictated, word for word (mandate.py turns it into approvals)
+specialists/      router.py (a task -> legs, one specialist each), names.py (the files a task names), note.py (what one leg hands the next, as data)
 CONTRACT.md       every message between the app and the server
 bench.py          machine profile, model speed probe, task eval with timing, compare two machines; bench_images/ probes
 export_sft.py     successful runs -> MAI-UI SFT samples (the adapter's prompt, 0-999 targets checked by parsing back)

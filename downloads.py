@@ -58,7 +58,8 @@ def collect(episode, page, results=()) -> list:
         with suppress(Exception):
             download.delete()  # the browser's own copy
         if results:
-            results[-1] = replace(results[-1], success=told[0], reason=told[1])
+            # a refused file never undoes a press that worked: "Send" would look failed and go out twice
+            results[-1] = replace(results[-1], success=told[0] or results[-1].success, reason=told[1])
     return results
 
 

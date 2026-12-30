@@ -50,7 +50,7 @@ def save(host: str, username: str, password: str) -> tuple[str, str]:
     if not host or not username.strip() or not password:
         raise ValueError("Fill in both the username and the password.")
     logger.remember(username.strip())
-    logger.remember(password)
+    logger.remember_secret(password)
     user_name, pass_name = names(host)
     vault_store.put(user_name, username.strip(), sites(host))
     vault_store.put(pass_name, password, sites(host))

@@ -7,7 +7,7 @@ import re
 from office import guards
 from office.actions import apply
 from office.files import kind_of, load
-from office.rules_cells import cell_calls
+from office.rules_cells import cell_calls, leftover
 from office.rules_docx import docx_calls
 from office.rules_pptx import pptx_calls
 from office.rules_replace import replace_calls
@@ -26,6 +26,9 @@ def propose(instruction: str, path) -> list[tuple[str, dict]]:
     if kind not in _PLAN:
         return []  # no rules for LaTeX or Markdown yet: a model does those
     calls = cell_calls(text, load(path)) if kind == "xlsx" else []
+    if calls and leftover(text):
+        more = xlsx_calls(text, path)
+        return [*calls, *more] if more else []  # half of what was asked is not done quietly
     calls = calls or _PLAN[kind](text, path)
     if kind != "xlsx":
         calls += replace_calls(text, kind, load(path))

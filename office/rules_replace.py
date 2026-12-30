@@ -2,7 +2,9 @@
 import re
 
 from office.docx_tools import all_paragraphs
+from office.pptx_tools import frames
 from office.rules_words import QUOTE, has, slide_number
+from office.rules_words import whole as _whole
 
 _END = r"(?=[.,;।]?(?:\s|$))"
 _PAIRS = (
@@ -35,10 +37,6 @@ def pairs(instruction: str) -> list[tuple[str, str]]:
         if len(same) == 1:
             found.append((old, same[0]))
     return found
-
-
-def _whole(value: str) -> re.Pattern:
-    return re.compile(rf"(?<![\w০-৯]){re.escape(value)}(?![\w০-৯])")
 
 
 def _lines(shape) -> list[str]:
@@ -92,6 +90,10 @@ def _pptx(instruction, prs) -> list:
         return [("set_text", {"slide": slide_number(instruction), "shape": "title", "text": quoted[0]})]
     edits, wrong = {}, pairs(instruction)
     every = "\n".join(line for _, s in _shapes(prs, instruction) for line in _lines(s))
+    inner = "\n".join(f.text for f in frames(prs, inner=True))  # tables and groups
+    if slide_number(instruction) is None and any(_whole(old).search(inner) for old, _ in wrong):
+        return [("replace_text", {"old": old, "new": new}) for old, new in wrong
+                if not old.isdigit() or len(_whole(old).findall(every + "\n" + inner)) == 1]
     for number, shape in _shapes(prs, instruction):
         lines = _lines(shape)
         for old, new in wrong:

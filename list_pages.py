@@ -34,6 +34,8 @@ def stated(kind: str, answer: str, text: str) -> bool:
     the number is on the page (if not, the model counted this page's rows itself)."""
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
     text = re.sub(r"\bpage\s*\d+\s*of\s*\d+", " ", text, flags=re.I)
+    if kind == "count" and any(re.search(rf"(?<![\d.]){re.escape(n)}(?![\d.])", text) for n in re.findall(r"\d+\.\d+", answer)):
+        return True  # "4.5 stars": a figure written on the page, not a number of rows
     for n in re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d{3})", "", answer)):
         if kind == "count":
             pattern = rf"(?<![\d.\-/:#]){n}(?![\d\-/:]|\.\d)"
@@ -78,13 +80,10 @@ def turn_page(page, action, state) -> ActionResult | None:
             pushed = any(str(rec.get("reason", "")).startswith("long_list") for rec in state.failures)
             return None if pushed else ActionResult(False, whole_list.LONG.format(pages=pager["pages"]))
         seen = {note["page"] for note in listed} | {page.url}
-        before = "" if pager["href"] else _body(page)
+        before = _body(page)
         page.locator('[data-agent-next="1"]').first.click(timeout=3000)
         page.wait_for_load_state()
-        if not pager["href"]:
-            page.wait_for_timeout(300)
-        stayed = page.url in seen if pager["href"] else _body(page) == before
-        if stayed:
+        if not worklist.arrived(page, before, seen if pager["href"] else None):
             return None
         if find(page) is None:
             return ActionResult(True, whole_list.LAST)

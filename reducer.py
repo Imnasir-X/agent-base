@@ -25,6 +25,7 @@ from actions import ActionResult
 import guard
 import notes
 import once
+import plan_state
 import whole_list
 import worklist as work
 from planner import next_subgoal
@@ -48,7 +49,7 @@ def reduce(state, event):
         return replace(state, handoffs={**state.handoffs, key: {"asks": asks, "reply": None}}, handoff_open=key)
     if kind == "user_answer":
         return _answer(state, str(data.get("answer") or ""))
-    if kind == "approval_resolved": return replace(state, pending_approval=None)  # noqa: E701
+    if kind == "approval_resolved": return _resolved(state, data)  # noqa: E701
     if kind == "committed": return replace(state, commits=(state.commits + data["items"])[-once.MOST:])  # noqa: E701
     if kind == "outcome":
         return _outcome(state, data)
@@ -56,9 +57,9 @@ def reduce(state, event):
         kept = [rec for rec in state.completed if rec.get("type") != "done"]
         return replace(state, completed=kept, replanned=True)
     if kind == "plan":
-        return _plan(state, data)
+        return plan_state.plan(state, data)
     if kind in ("step_done", "step_failed"):
-        return _step(state, int(data["index"]), kind[5:])
+        return plan_state.step(state, int(data["index"]), kind[5:])
     if kind == "mandate":
         return replace(state, mandate=[dict(item, used=0) for item in data.get("items") or []])
     if kind in ("rules", "attachments"):
@@ -101,30 +102,19 @@ def _outcome(state, data: dict):
         state = replace(state, pending_approval=[_copy(a) for a in state.proposed])
     if state.plan:
         state = replace(state, step_turns=state.step_turns + 1)
+    if error in HELD and not results:  # it waits for a person: nothing ran, so nothing failed
+        return replace(state, proposed=[], step=state.step + 1)
     new = apply_results(state, state.proposed, results)
     return replace(new, last_failure=guard.told(new))
 
 
-def _activate(steps: list[dict], index: int) -> list[dict]:
-    return [{**step, "status": "active"} if i == index and step.get("status") != "done" else step
-            for i, step in enumerate(steps)]
-
-
-def _plan(state, data: dict):
-    steps = [dict(step) for step in data.get("steps") or []]
-    index = next((i for i, step in enumerate(steps) if step.get("status") != "done"), len(steps))
-    new = replace(state, plan=_activate(steps, index), step_index=index, step_turns=0,
-                  plan_version=int(data.get("version") or 1), plan_source=str(data.get("source") or ""))
-    return replace(new, subgoal=next_subgoal(new, None))
-
-
-def _step(state, index: int, status: str):
-    steps = [{**step, "status": status} if i == index else dict(step) for i, step in enumerate(state.plan)]
-    if status == "done":
-        new = replace(state, plan=_activate(steps, index + 1), step_index=index + 1, step_turns=0)
-    else:
-        new = replace(state, plan=steps)
-    return replace(new, subgoal=next_subgoal(new, None))
+def _resolved(state, data: dict):
+    """A yes that still fits the page changes nothing here: the step's own outcome follows. Else the policy hears why not."""
+    held, new = state.pending_approval or [], replace(state, pending_approval=None)
+    if not held or (data.get("granted") and data.get("page_unchanged", True)):
+        return new
+    told = apply_results(new, held, [ActionResult(False, once.CHANGED if data.get("granted") else "not_approved")] * len(held))
+    return replace(told, step=state.step, last_failure=guard.told(told))
 
 
 def apply_results(state, actions: list[dict], results: list[ActionResult]):

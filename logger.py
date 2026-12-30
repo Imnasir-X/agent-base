@@ -4,10 +4,13 @@ remember() holds secret and OTP strings in memory. _write scrubs a copy, so
 the live action params stay intact for the browser.
 """
 import json
+import re
 
 import config
 
 _HELD: list[str] = []
+_SECRET: set[str] = set()  # values from the vault: the model must not read these back from a page either
+_CODE = re.compile(r"\b(?:code|otp|pin|passcode)\b|কোড|পিন|ওটিপি", re.I)
 
 
 def remember(text: str) -> None:
@@ -16,6 +19,26 @@ def remember(text: str) -> None:
     if len(text) < 2 or text in _HELD or text.strip().rstrip(".!").lower() in ("done", "skip"):
         return
     _HELD.append(text)
+    # "the code is 482 913": the model types 482913, so that is held as well
+    digits = [re.sub(r"\D", "", part) for part in re.findall(r"\d[\d -]*\d", text)] if _CODE.search(text) or not re.search(r"[^\W\d]", text) else []
+    _HELD.extend(d for d in digits if 4 <= len(d) <= 10 and d not in _HELD)
+
+
+def remember_secret(text: str) -> None:
+    remember(text)
+    if len(text) >= 4:  # shorter would blank ordinary text
+        _SECRET.add(text)
+
+
+def hide_secrets(value):
+    """What the model reads: a page that shows a typed password in plain text shows dots instead."""
+    if isinstance(value, str):
+        for secret in _SECRET:
+            value = value.replace(secret, "••••••")
+        return value
+    if isinstance(value, dict):
+        return {key: hide_secrets(item) for key, item in value.items()}
+    return [hide_secrets(item) for item in value] if isinstance(value, list) else value
 
 
 def held() -> set[str]:

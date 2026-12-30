@@ -9,6 +9,8 @@ import search_rule
 from logger import scrub
 
 MOST = 20
+CHANGED = "page_changed: the person said yes, but the page had changed by then, so nothing was pressed. Look again and propose it anew."
+PRESSED = ("", "no_screen_change", "no_dom_change")  # it was pressed; a send by script may show nothing for a while
 PRESSES = ("click_element", "key", "composite", "type")
 
 
@@ -36,7 +38,7 @@ def committed(actions, results, snapshot, state) -> list[dict]:
     """What a risky turn did, for the "committed" event."""
     out = []
     for action, result in zip(actions, results):
-        label = _press(action, snapshot.elements) if result.success else ""
+        label = _press(action, snapshot.elements) if result.success or result.reason in PRESSED else ""
         if label:
             out.append({"press": label, "page": scrub(snapshot.url), "item": _item(state), "after": len(state.completed)})
     return out
@@ -49,8 +51,8 @@ def again(action, state, snapshot) -> str:
         return ""
     if any(str(rec.get("reason", "")).startswith(f"already_done: {label!r}") and rec.get("at") == snapshot.url for rec in state.failures):
         return ""
-    return (f"already_done: {label!r} on this page was approved and pressed before in this task, and it worked. Doing it again would "
-            "do it twice. If the task is finished, return done. Press it again only if the page showed an error, or the task "
+    return (f"already_done: {label!r} on this page was approved and pressed before in this task. Doing it again would do it twice, also when the "
+            "page showed nothing. If the task is finished, return done. Press it again only if the page showed an error, or the task "
             "asks for more than one.")
 
 

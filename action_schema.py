@@ -49,7 +49,7 @@ class Press(_Base):
 
 class Scroll(_Base):
     type: Literal["scroll"]
-    direction: Literal["up", "down"] = "down"
+    direction: Literal["up", "down", "end"] = "down"  # end: to the last row, also when the page loads more as you scroll
     id: int | None = Field(default=None, ge=1)
 
 

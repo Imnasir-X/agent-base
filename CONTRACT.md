@@ -96,6 +96,9 @@ Every one of these also carries `task_id` (string), `seq` (int) and `ts` (unix s
 
 `done` and `error` are final: nothing more comes for that task.
 
+Rows the server may add to an approval's `fields`: **Goes to** (the form sends to another site than the page shows) and
+**The page will ask** (the question of the page's own confirm window; Approve answers it with OK).
+
 ### The receipt (built from the messages above)
 
 Nothing new crosses the wire for it; the app builds it, and the Flutter app should too. While a task runs, the
@@ -128,6 +131,7 @@ Examples:
 - `budget_exhausted` / `step_limit`: ran out of steps
 - `repeated_failure`
 - `model_error`
+- `bad_address`: the start address is not a web address (not retryable); `site_unreachable`: the site did not open (retryable). `text` says why in plain words
 - `model_unavailable`: the model's API stayed busy or its daily limit is used up. Nothing was done; show the text and
   a Retry button for later
 - `plan_failed`
@@ -361,7 +365,8 @@ The server answers some commands with a `notice` message:
   Match it to your pending chat item by `client_ref`.
 - **A refused command** gets `ok: false` with text you can show as a snackbar. A command is refused when it is
   malformed, names an unknown task, uses a stale approval or question id, or goes to a task that has already
-  finished. A refused command never ends the task.
+  finished. A refused command never ends the task. A second tap on the same Approve gets the same refusal: one card takes
+  one answer.
 
 ## Proactive suggestions (the "For you" screen)
 

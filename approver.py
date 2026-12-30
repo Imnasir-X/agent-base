@@ -7,15 +7,10 @@ the snapshot does not hold (fail closed). Eval mode returns False and does not r
 """
 import os
 
+import press_words
 from search_rule import BANG as _BANG
 from search_rule import DANGER as _DANGER
 from search_rule import only_searches
-
-_WORDS = ("checkout", "pay", "payment", "delete", "send", "buy", "purchase", "submit", "order",
-          "refund", "remove", "transfer", "withdraw", "publish", "schedule", "share")
-_POST = ("post", "post now", "post it", "reply", "comment", "পোস্ট", "প্রকাশ")  # a button named just this publishes
-_PHRASES = ("place order", "buy now", "submit order", "confirm order")
-
 
 NATIVE = ("a", "button", "input", "select", "textarea", "option", "label", "summary")
 
@@ -37,12 +32,12 @@ def _blob(action, el) -> str:
 
 
 def _words(text: str) -> bool:
-    if any(phrase in text for phrase in _PHRASES):
+    if any(phrase in text for phrase in press_words.PHRASES):
         return True
     if any(piece in text for piece in _BANG):
         return True
     tokens = set(text.split())
-    return any(word in tokens for word in _WORDS)
+    return any(word in tokens for word in press_words.WORDS)
 
 
 def _danger(text: str) -> bool:
@@ -68,10 +63,14 @@ def is_risky(actions, observation) -> bool:
             continue
         if action.type == "click_xy":
             return True  # a raw point that grounding could not snap: target unknown
-        if action.type == "key" and str(params.get("key") or "").lower() in ("enter", "return"):
+        if action.type == "key" and ("\n" in str(params.get("key")) or "\r" in str(params.get("key")) or press_words.ENTER.search(str(params.get("key") or "").strip().lower())):
             return True
+        if action.type == "goto" and press_words.leads(str(params.get("url") or "").partition("//")[2].partition("/")[2]):
+            return True  # a typed address can delete just as a link can
         if action.type in ("approval_needed", "upload"):
             return True  # the policy asked for a person; or a file leaves the computer, often the moment it is chosen
+        if action.type in ("select", "type") and _el(observation, params.get("id")).get("sends") and press_words.posts(_el(observation, params.get("id"))):
+            return True  # choosing sends the form
         if action.type != "click_element":
             continue
         el = _el(observation, params.get("id"))
@@ -80,8 +79,8 @@ def is_risky(actions, observation) -> bool:
         found = bool(el.get("submit")) and only_searches(el, url)  # the button of a form that only searches
         if el.get("submit") and not found:
             return True
-        if (el.get("text") or "").strip().lower() in _POST and el.get("tag") != "a":
-            return True  # "Post", "Reply": a control, not a link to the posts page
+        if press_words.acts(el):
+            return True  # "Post", "Send!", "পাঠান", a "Continue" that a script turns into a submit, a link to /delete
         if el.get("in_form") and not el.get("search") and el.get("tag") not in NATIVE:
             return True  # a custom widget (div, span, li) inside a form that posts may submit it: ask
         blob = _blob(action, el)

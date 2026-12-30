@@ -5,6 +5,7 @@ from pptx.util import Pt
 
 from office import textfit
 from office.files import tool
+from office.replace import replaced
 
 CM = textfit.EMU_PER_CM
 _TITLES = ("TITLE", "CENTER_TITLE")
@@ -27,6 +28,30 @@ def find_shape(prs, slide: int, shape: str):
         if shape == "body" and _kind(item) in ("BODY", "OBJECT", "SUBTITLE"):
             return item
     raise ValueError(f"no shape {shape!r} on slide {slide}: {[s.name for s in shapes]}")
+
+
+def _all(shapes):
+    for shape in shapes:
+        yield shape
+        if hasattr(shape, "shapes"):  # a group
+            yield from _all(shape.shapes)
+
+
+def frames(prs, inner: bool = False):
+    """Every text frame of the deck, those in tables and groups too; inner: only those."""
+    for slide in prs.slides:
+        top = {s.shape_id for s in slide.shapes if s.has_text_frame}
+        for shape in _all(slide.shapes):
+            if getattr(shape, "has_text_frame", False) and not (inner and shape.shape_id in top):
+                yield shape.text_frame
+            if getattr(shape, "has_table", False):
+                yield from (cell.text_frame for row in shape.table.rows for cell in row.cells if not cell.is_spanned)
+
+
+@tool("pptx")
+def replace_text(prs, old: str, new: str) -> dict:
+    """Everywhere in the deck, tables and groups too, as a whole word or number."""
+    return replaced([p for frame in frames(prs) for p in frame.paragraphs], old, new)
 
 
 def _write(shape, text) -> None:

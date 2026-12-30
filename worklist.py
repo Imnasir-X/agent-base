@@ -24,7 +24,7 @@ SHAPE = 'Return {"type": "worklist", "params": {"items": [each item\'s name exac
 _AMOUNT = re.compile(r"^\s*[^\w\s]?\s*\d[\d.,]*\s*[^\w\s]?\s*$")  # 9.35, $9.35, 10%
 _LEAD = r"^\s*(?:please\s+|now\s+|then\s+)?"
 _DOING = re.compile(_LEAD + r"(mark|archive|raise|lower|update|change|set|move|label|tag|delete|remove|refund|"
-                    r"add|apply|approve|close|cancel|ship|publish|forward)\b", re.I)
+                    r"add|apply|approve|close|cancel|ship|publish|forward)\b(?!\s+(?:up|me|us)\b)", re.I)  # "add up all ..." asks a question
 _EVERY = re.compile(r"\b(every|all|each)\b", re.I)
 _DICTATED = re.compile(r"'[^']*'|\"[^\"]*\"|\u2018[^\u2019]*\u2019|\u201c[^\u201d]*\u201d|(?::|\bwith\b|\bsaying\b)\s.*$", re.S)
 POLICIES = ("gemini", *config.CHAT_MODELS)  # adapters whose prompt offers the worklist action (policy_prompt.py)
@@ -57,6 +57,8 @@ def items_of(params: dict) -> list[str] | None:
 def _run(page, params) -> ActionResult:
     if items_of(params) is not None:
         return ActionResult(True, "")
+    if len(raw := (params or {}).get("items") or []) > MAX_ITEMS and not any(isinstance(item, (int, float)) for item in raw):
+        return ActionResult(False, f"worklist_too_long: at most {MAX_ITEMS} items fit in one task. Give the first {MAX_ITEMS}; the last done says how many are left.")
     return ActionResult(False, "worklist_needs_items: give each item's name as shown on the page, not an element id")
 
 
@@ -89,6 +91,20 @@ NEXT_JS = r"""() => {
 }""".replace("PAGER", PAGER)
 
 
+BODY_JS = "() => document.body.innerText"
+
+
+def arrived(page, was: str, seen=None) -> bool:
+    """After a press on Next: is another page's list here? An app that swaps the list in place takes a moment, and may keep
+    its address. was: the text before; seen: the addresses read already, when the control has one."""
+    for _ in range(20):
+        if (seen is None or page.url not in seen) and page.evaluate(BODY_JS) != was:
+            page.wait_for_timeout(200)  # the rest of the rows
+            return True
+        page.wait_for_timeout(100)
+    return False
+
+
 def collecting(worklist) -> bool:
     """True while the list is still being gathered page by page."""
     return bool(worklist) and all(entry["status"] in ("draft", "page") for entry in worklist)
@@ -105,11 +121,12 @@ def more_pages(page, state) -> bool:
         href = page.evaluate(NEXT_JS)
         if href is None or len(pages) >= MAX_PAGES or (href and href in pages):
             return False
+        was = page.evaluate(BODY_JS)
         page.locator('[data-agent-next="1"]').first.click(timeout=3000)
         page.wait_for_load_state()
+        return arrived(page, was, pages if href else None)
     except Exception:
         return False
-    return page.url not in pages or not href
 
 
 def todo(state) -> list[dict]:
@@ -128,12 +145,20 @@ def record(worklist, action: dict, url: str = "", reason: str = ""):
             return new + [{"item": None, "status": "page", "at": url}]  # a page marker: gathering goes on
         return [{**entry, "status": "todo"} for entry in new][:MAX_ITEMS]
     if action.get("type") == "done" and worklist:
-        index = next((i for i, entry in enumerate(worklist) if entry["status"] == "todo"), None)
+        index = _closed(worklist, str((action.get("params") or {}).get("answer") or ""))
         if index is not None:
             return [{**entry, "status": "done"} if i == index else entry for i, entry in enumerate(worklist)]
     if worklist and action.get("type") in ("type", "click_element", "key", "composite"):
         return _edited(worklist, action, url)
     return worklist
+
+
+def _closed(worklist, answer: str) -> int | None:
+    """Which item a done is about: the current one, unless the answer names another open item and not this one. A model
+    that saw #1004 first did it first; ticking off #1017 for it would leave #1017 undone and call it finished."""
+    left = [i for i, entry in enumerate(worklist) if entry["status"] == "todo"]
+    named = [i for i in left if re.search(rf"(?<!\w){re.escape(str(worklist[i]['item']))}(?!\w)", answer, re.I)]
+    return named[0] if len(named) == 1 else left[0] if left else None
 
 
 def _edited(worklist, action: dict, url: str) -> list[dict]:
@@ -169,8 +194,10 @@ def saved_already(action, state) -> str:
 
 
 def back(page, state, reason: str) -> None:
-    """After a done closed one item, open the list again, so the next item starts where the list was made."""
-    left = todo(state) if reason == "next_item" else []
+    """After a done closed one item, or once the list is whole: open the page the next item was listed on."""
+    last = (getattr(state, "completed", None) or [{}])[-1]
+    whole = last.get("type") == "worklist" and last.get("reason") != MORE
+    left = todo(state) if reason == "next_item" or whole else []
     if left and left[0].get("at") and page.url != left[0]["at"]:
         page.goto(left[0]["at"])
 

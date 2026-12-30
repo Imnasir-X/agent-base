@@ -11,10 +11,14 @@ import json
 import os
 import re
 import threading
+import unicodedata
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+_AGO = re.compile(r"\b(?:an?|\d+)\s*\+?\s*(?:s|m|h|d|w|mo|sec|min|hr|second|minute|hour|day|week|month|year)s?\.?\s+ago\b|\bjust now\b|\byesterday\b|"
+                  r"[\d\u09e6-\u09ef]+ (?:\u09ae\u09bf\u09a8\u09bf\u099f|\u0998\u09a3\u09cd\u099f\u09be|\u09a6\u09bf\u09a8) \u0986\u0997\u09c7", re.I)
+_NONE = re.compile(r"^(?:sorry,? )?(?:there (?:are|is|were|was) )?(?:currently )?(?:no|none|nothing|0)\b[^:|]{0,60}?\b(?:found|new|results?|matches|matching|available|yet|right now|at the moment|today|on this page|listed|jobs?|items?)\b[^:|]{0,40}$|^\u0995\u09cb\u09a8\u09cb .*(?:\u09a8\u09c7\u0987|\u09aa\u09be\u0993\u09af\u09bc\u09be \u09af\u09be\u09af\u09bc\u09a8\u09bf)", re.I)
 _MARKER = re.compile(r"^(?:[-*•]|\d{1,3}[.)])\s+")  # "- ", "1. ": a reordered numbered list must not look new
 
 
@@ -34,7 +38,7 @@ class Watch:
 
 def parse_items(answer: str) -> list[str]:
     """A JSON list if the answer is one, else its non-empty lines, else (a single line) split on "; "."""
-    text = str(answer or "").strip()
+    text = re.sub(r"^```\w*\s*|\s*```$", "", str(answer or "").strip())
     try:
         data = json.loads(text)
     except ValueError:
@@ -45,7 +49,17 @@ def parse_items(answer: str) -> list[str]:
         lines = [line for line in text.splitlines() if line.strip()]
         raw = lines if len(lines) > 1 else text.split("; ")
         raw = [_MARKER.sub("", line.strip()) for line in raw]
+        if len(raw) > 1:
+            raw = [line for line in raw if not line.endswith(":")]  # "Here are the 3 results:"
+        if len(raw) == 1 and _NONE.search(raw[0]):
+            return []  # "No new jobs found."
     return list(dict.fromkeys(item for item in (" ".join(x.split()) for x in raw) if item))
+
+
+def same_as(item: str) -> str:
+    """What makes two entries the same one: not its age ("2 days ago"), capitals, dashes or a full stop."""
+    text = _AGO.sub(" ", unicodedata.normalize("NFC", item)).casefold()
+    return " ".join(re.sub(r"[-\u2013\u2014,;:.|\u2022\u00b7()\"'*]+(?=\s|$)|(?<=\s)[-(\"'*]+", " ", text).split()) or item
 
 
 class Watches:
@@ -93,8 +107,11 @@ class Watches:
         """Remember a run's answer and return what is new in it."""
         with self.lock:
             watch, found = self.all[watch_id], parse_items(answer)
-            seen = set(watch.items)
-            new = [item for item in found if item not in seen]
+            seen, new = {same_as(item) for item in watch.items}, []
+            for item in found:
+                if same_as(item) not in seen:
+                    seen.add(same_as(item))
+                    new.append(item)
             watch.items += new
             report = watch.baselined or watch.report_first
             watch.baselined = True

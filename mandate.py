@@ -11,13 +11,8 @@ Anything that differs (other text, a second post, another page) asks as before. 
 """
 import re
 
-KINDS = {
-    "post": ("post", "publish", "পোস্ট", "প্রকাশ"),
-    "reply": ("reply", "respond", "answer", "উত্তর"),
-    "comment": ("comment", "মন্তব্য"),
-    "send": ("send", "পাঠা"),  # not "email" or "message": "the email 'X'" names an email, it is no content
-    "share": ("share", "শেয়ার"),
-    "schedule": ("schedule",)}
+from dictation import NEVER, STOP, parse  # noqa: F401  (parse is part of this module's face)
+
 BUTTONS = {  # commit-button words each kind may press
     "post": ("post", "publish", "share", "পোস্ট", "প্রকাশ"),
     "reply": ("reply", "send", "comment", "post", "উত্তর", "পাঠা"),
@@ -26,61 +21,11 @@ BUTTONS = {  # commit-button words each kind may press
     "share": ("share", "post", "শেয়ার"),
     "schedule": ("schedule",),
 }
-NEVER = ("pay", "buy", "order", "delete", "refund", "remove", "transfer", "withdraw", "purchase", "checkout",
-         "পেমেন্ট", "মুছ", "কিনুন", "অর্ডার")
-_QUOTE = re.compile(r"(?<![\w])'([^']+)'(?![\w])|\"([^\"]+)\"|“([^”]+)”|‘([^’]+)’|«([^»]+)»")
-_WITH = re.compile(r"\b(?:with|saying|that says)\s*:\s*(.+?)(?=\s+and\s+(?:then\s+)?(?:post|reply|send|share|comment|schedule)\b|$)",
-                   re.I)
-_TARGET = re.compile(r"\b(?:to|on|in)\s+((?:the\s+)?[\w\u0980-\u09ff][\w\u0980-\u09ff'.-]*(?:\s+[\w\u0980-\u09ff][\w\u0980-\u09ff'.-]*){0,3})",
-                     re.I)
-# a quote right after these names something ("the email 'Invoice'", "titled 'Q4'"); "forward" never dictates text
-_REFERENCE = re.compile(r"\b(?:the|a|an|this|that|your|my|our|his|her|their|its)\s+(?:\w+\s+)?(?:email|e-mail|message|mail|"
-                        r"post|comment|thread|file|document|page|section|item|order)\s*$|\b(?:titled|called|named|about|"
-                        r"subject|from)\s*$|\bforward|ফরওয়ার্ড", re.I)
-_STOP = {"him", "her", "them", "it", "me", "us", "with", "saying", "and", "then", "the", "a", "my", "our", "page", "thread", "post", "that", "says"}
 
 
 def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", str(text or "")).strip().strip(".!?।,;: ").casefold()
-
-
-def _kind(words: str) -> str | None:
-    """The clause's first commit verb ("Reply to the post ..." is a reply, not a post)."""
-    low, best, at = words.lower(), None, len(words) + 1
-    for kind, verbs in KINDS.items():
-        for verb in verbs:
-            m = re.search(("(?<![a-z])" if verb.isascii() else "") + re.escape(verb), low)
-            if m and m.start() < at:
-                best, at = kind, m.start()
-    return best
-
-
-def _target(text: str) -> str:
-    match = _TARGET.search(text)
-    if not match:
-        return ""
-    words = [w for w in match.group(1).split() if w.lower() not in _STOP]
-    return " ".join(words[:3])
-
-
-def parse(task: str) -> list[dict]:
-    """Mandate items from the task text: [{kind, content, target, count, used}]. Empty when nothing is dictated."""
-    spans = [(m.start(), m.end(), next(g for g in m.groups() if g)) for m in _QUOTE.finditer(task)]
-    spans += [(m.start(1), m.end(1), m.group(1)) for m in _WITH.finditer(task)
-              if not any(s <= m.start(1) < e for s, e, _ in spans)]
-    items, prev = [], 0
-    for start, end, content in sorted(spans):
-        before = re.split(r"\s+and\s+|\s+then\s+|[;.]\s", task[prev:start])[-1]  # this clause only
-        tail = re.split(r"\s+and\s+|[;.]\s", task[end:], maxsplit=1)[0]
-        if _REFERENCE.search(before):  # names an email or post: the clause goes on (its "with:" text may follow)
-            continue
-        prev = end
-        kind = _kind(before)
-        if not kind or any(word in before.lower() for word in NEVER):
-            continue
-        items.append({"kind": kind, "content": content.strip(), "target": _target(before) or _target(tail),
-                      "count": 1, "used": 0})
-    return items
+    text = re.sub("[‘’]", "'", re.sub("[“”]", '"', str(text or "")))
+    return re.sub(r"\s+", " ", text).strip().strip(".!?।,;: ").casefold()
 
 
 def _el(snapshot, eid) -> dict | None:
@@ -109,8 +54,8 @@ def _fits(item: dict, button: dict, published: list[str], page: str) -> bool:
         return False
     if _norm(item["content"]) not in {_norm(text) for text in published}:
         return False
-    tokens = [t for t in re.findall(r"[\w\u0980-\u09ff]{3,}", item.get("target") or "") if t.lower() not in _STOP]
-    return not tokens or any(t.casefold() in page for t in tokens)
+    tokens = [t for t in re.findall(r"[\w\u0980-\u09ff.+-]+@[\w.-]+|[\w\u0980-\u09ff]{2,}", item.get("target") or "") if t.lower() not in STOP]
+    return all(re.search(rf"(?<!\w){re.escape(t.casefold())}", page) for t in tokens)
 
 
 def covers(items: list[dict], actions, snapshot, typed: list[str]) -> list[int] | None:

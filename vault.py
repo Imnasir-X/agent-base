@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 import config
 import vault_store
-from logger import remember
+from logger import remember_secret
 
 
 def _host_ok(host: str, domains) -> bool:
@@ -107,7 +107,7 @@ def fill_secret(page, params):
             lookup(name, (urlparse(frame.url).hostname or "").lower())
     except (KeyError, TypeError, ValueError):
         return ActionResult(False, "exception")
-    remember(text)
+    remember_secret(text)
     typed = {"id": params.get("id"), "text": text, "submit": bool(params.get("submit"))}
     result = execute_turn(page, [Action("type", typed)])[0]
     _mark(page, params.get("id"))

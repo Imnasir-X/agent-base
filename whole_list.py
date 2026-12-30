@@ -7,6 +7,7 @@ This module is pure (which tasks, what the policy is told, what is recorded); li
 The state lives in the log: hints["whole_list"] (planner.context) and the notes.
 """
 import re
+import unicodedata
 from urllib.parse import urlparse
 
 import config
@@ -22,8 +23,9 @@ _MOST = re.compile(r"\b(cheapest|dearest|(most|least) expensive|lowest|highest|l
                    r"oldest|fewest|the most(?! recent)|the least)\b|\u09b8\u09ac\u099a\u09c7\u09af\u09bc\u09c7", re.I)
 # "number of" only as "the number of": "the phone number of Karim" asks for no count.
 _COUNT = re.compile(r"\bhow many\b|(^\s*|\b(the|total)\s+)number of\b|\bcount the\b|"
-                    r"\u0995\u09a4\u0997\u09c1\u09b2\u09cb|\u0995\u09af\u09bc\u099f\u09bf", re.I)
+                    r"\u0995\u09a4\u0997\u09c1\u09b2\u09cb|\u0995\u09af\u09bc(\u099f\u09bf|\u099f\u09be|\u099c\u09a8)|\u0995\u09a4\s?(\u099c\u09a8|\u099f\u09bf|\u099f\u09be)|\u09ae\u09cb\u099f \u0995\u09a4", re.I)
 _TOTAL = re.compile(r"\b(in total|altogether|across all|(all|every|each) (the )?pages?)\b", re.I)
+_OPEN = re.compile(r"^\s*(?:please\s+)?(?:open|go to|click|choose|select|pick)\b", re.I)
 _EVERY = re.compile(r"\b(list|name|find|which)\b.*\b(all|every)\b", re.I)
 START = ("{task} (When the page links to a list of just what is asked, such as a tag, category or status filter, open that "
          "first. If the list this asks about has a next page: do not press Next. Return done with the answer for this page "
@@ -42,7 +44,9 @@ LONG = ("long_list: this list has about {pages} pages, too many to read. Search,
 
 def kind(task: str) -> str | None:
     """"most", "count", "count_all" (a total over all pages is asked), "every", or None: not about a whole list."""
-    bare = _QUOTED.sub(" ", task or "")
+    bare = unicodedata.normalize("NFC", _QUOTED.sub(" ", task or ""))  # Bangla letters come in two spellings
+    if _OPEN.search(bare):
+        return None  # "open the cheapest laptop" asks for a page, not for an answer
     if _ONE_PAGE.search(bare) or worklist.is_batch(task) or done_gate._DOING.search(bare) or done_gate._ALWAYS_RISKY.search(bare):
         return None
     if _MOST.search(bare):
@@ -125,6 +129,8 @@ def page_first(action, state, elements) -> str:
     if not target or not _NEXT_WORDS.match(str(target.get("text") or "")):
         return ""
     url = (state.visited or [""])[-1]
+    if str(target.get("text") or "").strip().isdigit() and (target.get("tag") != "a" or (target.get("path") and not same_list(target["path"], url))):
+        return ""  # a day in a calendar, not a page number
     for rec in state.failures:
         reason = str(rec.get("reason", ""))
         if reason.startswith("long_list") or (reason.startswith("page_first") and rec.get("at") == url):

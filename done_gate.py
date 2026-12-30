@@ -23,9 +23,10 @@ PREFIX = "done_check:"
 # ..." ask for information, and a push-back there would steer the model toward a step nobody asked for.
 _LEAD = r"^\s*(?:please\s+|now\s+|then\s+)?(?:do\s+an?\s+|issue\s+an?\s+|go\s+and\s+)?"
 _ALWAYS_RISKY = re.compile(_LEAD + r"(refund|send|reply|forward|delete|remove|pay|transfer|withdraw|post|publish|share|"
-                           r"buy|purchase|submit|schedule|upload)\b", re.I)
+                           r"buy|purchase|submit|schedule|upload)\b"
+                           r"(?!\s+(?:me|us|what|which|who|how|or|office|code|deadline|date|status|history|price)\b)", re.I)  # "Send me the list"
 _DOING = re.compile(_LEAD + r"(mark|archive|raise|lower|update|change|set|move|label|tag|delete|remove|refund|send|"
-                    r"reply|add|apply|approve|close|cancel|ship|publish|forward)\b", re.I)
+                    r"reply|add|apply|approve|close|cancel|ship|publish|forward)\b(?!\s+(?:up|me|us)\b)", re.I)
 _EVERY = re.compile(r"\b(every|all|each)\b", re.I)
 _QUESTION = re.compile(r"\?\s*$")
 ACTING = ("click_element", "click_xy", "type", "select", "key", "composite", "upload")
@@ -34,6 +35,7 @@ _LEFT = re.compile(r"\b(I|we)\s+(have\s+not|haven't)\s[^.]{0,80}\byet\b|\b(I|we)
                    r"\bstill\s+need(s)?\s+to\s+(be\s+)?(look|check|find|open|search|read|visit|do|go)", re.I)
 LOADING_PUSHES = 2  # then the answer stands: a page that never loads must still be able to end the task
 
+_TO_THE_END = re.compile(r"\bscroll\b[^.]{0,60}\b(?:until|till|to the (?:very )?(?:end|bottom)|all the way|no more)\b|\bkeep scrolling\b", re.I)
 MESSAGES = {
     "unacted": "Nothing has been changed yet: no step of this task was done. Do the step the task asks for now. "
                "If it cannot be done, finish with an answer that says so; never say it was done.",
@@ -45,6 +47,7 @@ MESSAGES = {
                "what it shows. Use wait if it is still loading; say it never loaded only if it still has not.",
     "unfinished": "Your answer says there is still something to do. Do it now; what you found so far is not lost: put it in "
                   "note. Finish with done only when the whole answer is there, or say plainly what cannot be found.",
+    "scroll": "The task says to scroll until the end, and the page may load more. Use scroll with direction end, then answer.",
     "batch": "The task says every/all/each. Go back to the full list (clear any search or filter that hides items) and "
              "check that no matching item is left. Items you already changed are done: do not change them again. "
              "Then finish.",
@@ -90,6 +93,15 @@ def _pushed(state, name: str) -> int:
     return sum(str(rec.get("reason", "")).startswith(PREFIX + name) for rec in getattr(state, "failures", []) or [])
 
 
+def not_at_the_end(state) -> str | None:
+    """The reason to refuse, once, a done of a task that says "scroll until no more load", before the end was reached."""
+    if not _TO_THE_END.search(str(getattr(state, "task", "") or "")) or _pushed(state, "scroll"):
+        return None
+    seen = [*(getattr(state, "completed", None) or []), *(getattr(state, "failures", None) or [])]
+    ended = any(rec.get("type") == "scroll" and str(rec.get("reason", "")).startswith(("at_the_bottom", "still_loading")) for rec in seen)
+    return None if ended else f"{PREFIX}scroll {MESSAGES['scroll']}"
+
+
 def unfinished(state, answer) -> str | None:
     """The reason to refuse, once, a done whose own answer says that work is left ("I still need to look up ...")."""
     if not _LEFT.search(str(answer or "")) or _pushed(state, "unfinished"):
@@ -115,6 +127,7 @@ UNSAVED_JS = r"""() => {
   for (const form of document.querySelectorAll('form')) {
     const button = form.querySelector('button:not([type="button"]):not([type="reset"]), input[type="submit"]');
     if (!button || !(button.offsetWidth || button.offsetHeight)) continue;
+    if (/^\W*(saved|sent|applied|done|updated|added|submitted)\W*$/i.test(button.innerText || button.value || '')) continue;  // saved by script
     const changed = [];
     for (const el of form.querySelectorAll('input, textarea, select')) {
       if (el.disabled || ['hidden', 'submit', 'button', 'reset'].includes(el.type)) continue;
@@ -143,6 +156,9 @@ def unsaved(page, state) -> str | None:
     last = getattr(state, "last_failure", None) or {}
     if str(last.get("reason", "")).startswith(("not_approved", "out_of_scope")):
         return None
+    fills = [rec for rec in getattr(state, "completed", None) or [] if rec.get("type") in ("type", "select", "upload")]
+    if fills and (fills[-1].get("params") or {}).get("submit"):
+        return None  # the last thing typed was sent with Enter: a search by script keeps its text in the field
     forms = [form for form in forms_of(page) if not once.sent(state, page.url, form["button"])] if page is not None else []
     where = page.url.split("#")[0] if forms else ""
     if not forms or _pushed(state, f"unsaved {where} "):

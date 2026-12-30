@@ -71,6 +71,11 @@ def leak(actions, snapshot, task: str = "", state=None) -> str:
     url, elements, typed = getattr(snapshot, "url", ""), {el.get("id"): el for el in snapshot.elements or []}, {}
     asked = [r for r in getattr(state, "completed", None) or [] if r.get("type") == "ask_user"]
     known = "\n".join([task, *(str(r["params"].get("answer") or "") for r in asked), str(getattr(snapshot, "text", "") or "")])
+    for action in actions:  # an address the model wrote can carry a value out as well as a search box can
+        query = unquote(urlparse(str((action.params or {}).get("url") or "")).query).lower() if action.type == "goto" else ""
+        if query and (any(len(s) >= 3 and s.lower() in query and s not in known for s in logger.held())
+                      or any(mail not in known.lower() for mail in _EMAIL.findall(query))):
+            return "private_query: this address would send the site a private value nobody gave for it; use ask_user"
     for action in steps(actions):  # typed: this turn's typing, None for a saved secret
         params = action.params or {}
         eid, el = params.get("id"), elements.get(params.get("id")) or {}

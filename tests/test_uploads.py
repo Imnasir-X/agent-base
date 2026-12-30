@@ -266,3 +266,38 @@ def test_files_named_in_the_task(tmp_path):
     names = lambda task: sorted(p.name for p in downloads.named(tmp_path, task))  # noqa: E731
     assert names("Apply with my cv.docx") == ["My CV.docx"] and names("Send cv.pdf to Karim") == ["cv.pdf"]
     assert names("Send mycv.pdf") == names("Open http://x.test/cv.pdf") == names("Send my CV") == []
+
+
+def test_an_upload_never_presses_send_or_pay(desk):
+    page, given = desk('<form method=post action=/s><button>Send</button></form><button onclick="1">Pay now</button><button onclick="1">Attach</button>', "cv.pdf")
+    snap, state = observe(page), SimpleNamespace(attachments=given)
+    why = {el["text"]: uploads.refusal(Action("upload", {"id": el["id"], "files": ["cv.pdf"]}), snap, state) for el in snap.elements}
+    assert why["Send"].startswith("not_a_file_field") and why["Pay now"].startswith("not_a_file_field") and why["Attach"] == ""
+
+
+def test_a_refused_file_does_not_undo_a_press_that_worked():
+    from actions import ActionResult
+
+    class Bad:
+        suggested_filename = "tool.exe"
+        cancel = delete = staticmethod(lambda: None)
+    episode = SimpleNamespace(state=SimpleNamespace(attachments=[]), emit=lambda *a, **k: None)
+    out = downloads.collect(episode, SimpleNamespace(downloads=[Bad()], files_dir="x"), [ActionResult(True, "")])
+    assert out[0].success and "download_refused" in out[0].reason
+
+
+def test_a_download_in_a_new_tab_leaves_no_empty_tab(browser, monkeypatch, tmp_path):  # noqa: F811
+    monkeypatch.setattr(config, "RUN_DIR", tmp_path / "runs")
+    monkeypatch.setenv("HARNESS_ALLOW_DOMAINS", "form.test")
+    raw = browser.new_page(viewport=config.VIEWPORT)
+    raw.context.route("**/*", lambda route: route.fulfill(body=b"id,total\n1,20\n", headers={"Content-Disposition": 'attachment; filename="o.csv"'})
+                      if "o.csv" in route.request.url else route.fulfill(content_type="text/html", body='<a href="/o.csv" target=_blank>Export</a>'))
+    page = browser_tabs.Tabs(raw, tmp_path / "files")
+    page.goto(HOST)
+    left = ["click"]
+    episode = episodes.start(TaskState.new("Export the orders", "t"), Settings(max_steps=3, ceiling=3), EventLog())
+    runtime.run(episode, page, lambda view, state: [Action("click_element", {"id": view.elements[0]["id"]}) if left and left.pop() else Action("done", {})],
+                lambda actions, snap: True)
+    raw.context.unroute("**/*")
+    assert (tmp_path / "files" / "o.csv").exists() and page.url.startswith(HOST) and episode.state.completed[0]["type"] == "click_element"
+    page.close()

@@ -15,6 +15,25 @@ from policy_prompt import parse, pictures
 from policy_prompt import prompt as _prompt
 
 
+GRID = "with x and y from 0 to 1000 across and down the screenshot"  # how Gemini points, whatever it is told
+
+
+def on_page(actions: list[Action]) -> list[Action]:
+    """Points from the 0-1000 grid to page pixels. Read as pixels, a click by position missed by a fifth of the screen."""
+    size = (config.VIEWPORT["width"], config.VIEWPORT["height"])
+    out = []
+    for action in actions:
+        params = dict(action.params or {})
+        if action.type == "click_xy":
+            for name, length in zip(("x", "y"), size):
+                try:
+                    params[name] = round(min(max(float(params[name]), 0), 999) * length / 1000, 1)
+                except (KeyError, TypeError, ValueError):
+                    pass  # the schema says what is wrong with it
+        out.append(Action(action.type, params))
+    return out
+
+
 def decide(observation, state) -> list[Action]:
     return decide_with_usage(observation, state)[0]
 
@@ -26,14 +45,14 @@ def decide_with_usage(observation, state) -> tuple[list[Action], dict]:
         raise RuntimeError("GEMINI_API_KEY is not set")
     with open(observation.som_screenshot_path, "rb") as handle:
         image = base64.b64encode(handle.read()).decode()
-    prompt, extra = _prompt(observation, state), pictures(state)
+    prompt, extra = _prompt(observation, state).replace("with screenshot pixel x and y", GRID), pictures(state)
 
     def send(model):
         payload = _post(key, image, prompt, extra, model)
         meta = payload.get("usageMetadata") or {}
         usage = {"input_tokens": meta.get("promptTokenCount"), "output_tokens": meta.get("candidatesTokenCount"),
                  "model": model}
-        return _parse(payload), usage
+        return on_page(_parse(payload)), usage
 
     return model_spare.ask("gemini", config.GEMINI_MODEL, send, model_spare.hedge_after("gemini"))
 

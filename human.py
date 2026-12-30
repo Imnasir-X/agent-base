@@ -9,6 +9,8 @@ says exactly what is waiting and on which page.
 import time
 import uuid
 
+import fresh
+import page_dialogs
 from actions import Action, ActionResult
 from episode import RUNNING, WAITING, IllegalTransition
 from logger import remember
@@ -26,8 +28,9 @@ def ask(episode, actions, snapshot, answerer):
 
 def hold(episode, snapshot, actions) -> None:
     """Record what waits for approval, bound to this exact page (its DOM hash)."""
-    episode.emit("approval_requested", url=snapshot.url, dom_hash=snapshot.dom_hash,
-                 actions=[{"type": a.type, "params": dict(a.params)} for a in actions])
+    asks = next((q for a in actions if (q := page_dialogs.question(episode.state, (a.params or {}).get("id"), snapshot.url))), "")
+    episode.emit("approval_requested", url=snapshot.url, asks=asks, dom_hash=snapshot.dom_hash,
+                 actions=[{"type": a.type, "params": dict(a.params)} for a in actions], covers=fresh.sign(actions, snapshot), calm=fresh.calm(getattr(snapshot, "text", "")))
 
 
 def answer(episode, reply: str) -> None:
@@ -59,12 +62,12 @@ def resolve_approval(episode, page, granted: bool) -> list[ActionResult]:
     if request is None:
         raise RuntimeError("no approval is waiting")
     snap = observe(page)
-    same = snap.dom_hash == request.data["dom_hash"]
+    actions = [Action(item["type"], dict(item["params"])) for item in request.data["actions"]]
+    same = fresh.same_page(request.data, actions, snap)
     episode.emit("approval_resolved", granted=bool(granted), page_unchanged=same)
     episode.move(RUNNING, "approved" if granted and same else "rejected" if not granted else "page_changed")
     if not (granted and same):
         return []
-    actions = [Action(item["type"], dict(item["params"])) for item in request.data["actions"]]
     started, turn_id = time.perf_counter(), uuid.uuid4().hex[:12]
     runtime.record_intent(episode, turn_id, snap, actions, None)
     results = runtime.execute(episode, page, snap, actions, [False] * len(actions), True)

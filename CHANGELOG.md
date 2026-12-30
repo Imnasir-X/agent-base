@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-30 — Deep test round: faults found by trying to break it, and fixed
+
+Found by running code against odd pages, files and wordings. Each fix has a test (`tests/test_deep_*.py`).
+
+- **Approvals.** Icon-only buttons, Enter and Space, typed-and-sent forms, and addresses such as `/order/7/delete` now ask.
+  The card shows where a form sends to, repeated field names, cut text and hidden amounts. It is void when the page's
+  words change, not when a clock ticks. One card takes one answer.
+- **Secrets.** Codes and passwords are hidden from logs and from the model; a private value may not leave in an address.
+- **Steps.** Slow answers are waited for; a send that shows nothing is not repeated; select, scroll and keys say why they
+  failed; confirm windows are answered by the person, not closed unseen; pages whose field names clash with the browser's
+  own can be read; lists that swap in place are followed.
+- **Spreadsheets.** The named sheet is used (values went to the wrong one), "add 500" adds, phone numbers keep their zero,
+  merged cells work, and a request that is only half understood is not half done.
+- **Documents and decks.** A rename happens once per place, never inside other words or numbers, keeps pictures, and
+  reaches links, tables and groups.
+- **Routing and dictation.** "... and email it to Karim" goes to the browser after the file work. "Don't post", "Should I
+  reply" and "If ..." are no longer read as orders to publish.
+- **Social.** A draft past its time is never published at once. Owner words work in Bangla. A broken rules file stops posts.
+- **Watches and files.** New ages, dashes or an intro line are not "new results". Bangla file names stay whole, Excel's
+  CSV files are accepted, see-through and turned pictures look right to the model.
+- **Found on real websites with Gemini.** Its click positions are on a 0-1000 grid and were read as pixels, so a click by
+  position missed; sortable column heads were not listed; `scroll` with `direction: "end"` now loads an endless page to its
+  last row; "the page is empty" makes the harness look again for up to 12 s before it asks the person.
+- **Item lists.** A finished item is ticked off by its name, not by its turn, and the first item starts on its own page.
+- **Server.** Stop works while the browser opens; a bad or dead address gives a plain reason.
+
 ## 2026-12-30 — File upload and download in the browser
 
 - **`upload`** (`uploads.py`): puts an attached file into a web page, through a file field, its label, a drop box or a

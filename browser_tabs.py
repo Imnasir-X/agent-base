@@ -8,6 +8,7 @@ from dataclasses import replace
 from urllib.parse import urlparse
 
 import guard
+import page_dialogs
 QUIET = ("no_screen_change", "no_dom_change", "exception")  # the step may have opened a tab that is not here yet
 PUMPS, BLANK_TRIES = 15, 10  # of 100 ms each
 FILE_WINDOW = "needs_file: this opens a file window. To put a file in, return upload with this id and files from attached_files."
@@ -17,6 +18,7 @@ class Tabs:
     def __init__(self, page, files_dir=None):
         self._page, self.files_dir = page, files_dir  # where a download is kept (downloads.collect); None: nowhere
         self.downloads, self.choosers = [], []  # what a step started: a download, or the computer's file window
+        self.said, self.approved = [], None  # the page's alert and confirm windows (page_dialogs.py)
         self._tabs, self._opener, self._queued = [page], {}, []
         self._routes, self._headers = [], None
         self._watch(page)
@@ -28,13 +30,13 @@ class Tabs:
 
     def _watch(self, tab) -> None:
         tab.on("popup", lambda popup: self._queue(popup, tab))
+        tab.on("dialog", lambda dialog: page_dialogs.answer(self, dialog))
         tab.on("download", lambda download: self.downloads.append(download))
         tab.on("filechooser", lambda chooser: self.choosers.append(chooser))  # listening keeps the real window from opening
 
     def _queue(self, popup, opener) -> None:
         self._watch(popup)  # it may open its own before it is adopted
         self._queued.append((popup, opener))
-
     def route(self, url, handler, **options) -> None:
         """Also set on the context: a popup's first request leaves before the popup can be given its own route."""
         self._routes.append((url, handler, options))
@@ -53,8 +55,7 @@ class Tabs:
         try:
             self._page.wait_for_timeout(ms)
         except Exception:
-            if not self._page.is_closed():
-                raise
+            if not self._page.is_closed(): raise  # noqa: E701
 
     def pump(self) -> None:
         """Let a slow popup or download arrive: events come only while Playwright is being called."""
@@ -70,8 +71,7 @@ class Tabs:
         return back or next((t for t in reversed(self._tabs) if t is not tab and not t.is_closed()), None)
 
     def _adopt(self, popup, opener) -> None:
-        for url, handler, options in self._routes:
-            popup.route(url, handler, **options)
+        for url, handler, options in self._routes: popup.route(url, handler, **options)  # noqa: E701
         if self._headers is not None:
             popup.set_extra_http_headers(self._headers)
         self._tabs.append(popup)
@@ -87,14 +87,16 @@ class Tabs:
         queued, self._queued = self._queued, []
         for popup, opener in queued:
             with suppress(Exception):  # it closed while we looked
-                if popup.is_closed():
-                    continue
+                if popup.is_closed(): continue  # noqa: E701
                 with suppress(Exception):
                     popup.wait_for_load_state("domcontentloaded", timeout=3000)
                 for _ in range(BLANK_TRIES):
-                    if popup.url not in ("", "about:blank"):
+                    if popup.url not in ("", "about:blank") or self.downloads:
                         break
                     popup.wait_for_timeout(100)
+                if self.downloads and popup.url in ("", "about:blank"):
+                    popup.close()  # it opened only to download: there is no page in it
+                    continue
                 host = (urlparse(popup.url).hostname or "").lower()
                 if host and host not in guard.allow_hosts():
                     popup.close()
@@ -103,15 +105,13 @@ class Tabs:
                 self._adopt(popup, opener)
                 switched = (True, f"new_tab: now on {popup.url}")
         return switched or blocked or closed
-
     def go_back(self, **options):
         """A new tab has no history: back closes it and returns to the page that opened it."""
         before = self._page.url
         response = self._page.go_back(**options)
         opener = self._opener.get(self._page) and self._opener_of(self._page)
         if response is None and self._page.url == before and opener:
-            self._page.close()
-            self._page = opener
+            self._page.close(); self._page = opener  # noqa: E702
         return response
 
     def close(self) -> None:
@@ -139,7 +139,7 @@ def after(page, result):
     if page.choosers:
         page.choosers.clear()
         return replace(result, success=False, reason=FILE_WINDOW)
-    return replace(result, success=moved[0], reason=moved[1]) if moved else result
+    return replace(result, success=moved[0], reason=moved[1]) if moved else page_dialogs.told(page, result)
 
 
 def adopt(page) -> None:

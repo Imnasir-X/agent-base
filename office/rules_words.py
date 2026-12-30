@@ -5,6 +5,13 @@ QUOTE = re.compile(r"""(?<!\w)['"‘“](.+?)['"’”](?!\w)""")
 _ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "প্রথম": 1, "দ্বিতীয়": 2, "তৃতীয়": 3, "চতুর্থ": 4}
 
 
+def whole(value: str) -> re.Pattern:
+    """This text standing by itself: "500" is not in "5000" or "1,500", nor "Art" in "Article"."""
+    before = r"(?<!\w)(?<!\d[.,])" if value[:1].isdigit() else r"(?<!\w)"
+    after = r"(?!\w)(?![.,]\d)" if value[-1:].isdigit() else r"(?!\w)"
+    return re.compile(before + re.escape(value) + after)
+
+
 def has(pattern: str, text: str) -> bool:
     return bool(re.search(pattern, text, re.I))
 
